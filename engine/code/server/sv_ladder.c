@@ -92,7 +92,7 @@ typedef struct ladderRequest_s {
  * from the match-upload multi handle.  This avoids any interaction with the
  * upload queue and lets us fire it even before sv_ladderEnabled is set.
  * ──────────────────────────────────────────────────────────────────────────── */
-#define LADDER_REGISTER_BODY_MAX        512
+#define LADDER_REGISTER_BODY_MAX        1024
 #define LADDER_REGISTER_RESPONSE_MAX    2048  /* JSON response is ~60 bytes; 2 KB gives ample margin */
 #define LADDER_REGISTER_URL_MAX         256
 
@@ -108,6 +108,7 @@ typedef struct {
         char            url[LADDER_REGISTER_URL_MAX];
         char            serverName[68];                         /* registered server name */
         char            profileName[PROFILE_MAX_NAME];
+        char            profileId[37];                          /* non-empty for player registration */
         char            response[LADDER_REGISTER_RESPONSE_MAX];
         size_t          responseLength;
 } svLadderRegState_t;
@@ -2572,7 +2573,7 @@ static void SV_LadderResetState( void ) {
 
 /* ── URL helper: derive register.php URL from sv_ladderUrl ───────────────── */
 
-static void SV_LadderBuildRegisterUrl( char *out, size_t outSize ) {
+static void SV_LadderBuildRegisterUrl( char *out, size_t outSize, const char *endpoint ) {
         const char *matchUrl;
         const char *tail;
         size_t      baseLen;
@@ -2584,7 +2585,7 @@ static void SV_LadderBuildRegisterUrl( char *out, size_t outSize ) {
                    : "https://ladder.q3rally.com/index.php/matches";
 
         /* Strip /index.php/matches (or just /matches) off the end, then
-         * append /register.php.
+         * append the registration endpoint.
          * Accepted suffixes (case-sensitive):
          *   /index.php/matches
          *   /matches             */
@@ -2602,13 +2603,82 @@ static void SV_LadderBuildRegisterUrl( char *out, size_t outSize ) {
                 }
         }
 
-        if ( baseLen + sizeof( "/register.php" ) > outSize ) {
+        if ( baseLen + strlen( endpoint ) + 1 > outSize ) {
                 return;
         }
 
         Com_Memcpy( out, matchUrl, baseLen );
         out[baseLen] = '\0';
-        Q_strcat( out, outSize, "/register.php" );
+        Q_strcat( out, outSize, endpoint );
+}
+
+static qboolean SV_LadderValidRegistrationId( const char *id ) {
+        int i;
+
+        if ( strlen( id ) != 36 || id[14] != '4' || !strchr( "89abAB", id[19] ) ) {
+                return qfalse;
+        }
+        for ( i = 0; i < 36; ++i ) {
+                if ( i == 8 || i == 13 || i == 18 || i == 23 ) {
+                        if ( id[i] != '-' ) {
+                                return qfalse;
+                        }
+                } else if ( !strchr( "0123456789abcdefABCDEF", id[i] ) ) {
+                        return qfalse;
+                }
+        }
+        return qtrue;
+}
+
+static qboolean SV_LadderRegistrationToken( const char *profileId, const char *url, char token[65] ) {
+        static const char hex[] = "0123456789abcdef";
+        char cvarName[80];
+        char saved[LADDER_REGISTER_URL_MAX + 65];
+        byte random[32];
+        size_t i;
+
+        Com_sprintf( cvarName, sizeof( cvarName ), "sv_ladderRegistration_%s_%08x",
+                     profileId, SV_LadderProfileHash( url ) );
+        Cvar_Get( cvarName, "", CVAR_ARCHIVE | CVAR_PROTECTED );
+        Cvar_VariableStringBuffer( cvarName, saved, sizeof( saved ) );
+        /* Verify the full endpoint as well as the hash in the cvar name. */
+        if ( strspn( saved, hex ) == 64 && saved[64] == ' ' && strcmp( saved + 65, url ) == 0 ) {
+                Q_strncpyz( token, saved, 65 );
+                return qtrue;
+        }
+        if ( !Sys_RandomBytes( random, sizeof( random ) ) ) {
+                return qfalse;
+        }
+        for ( i = 0; i < sizeof( random ); ++i ) {
+                token[i * 2] = hex[random[i] >> 4];
+                token[i * 2 + 1] = hex[random[i] & 15];
+        }
+        token[64] = '\0';
+        Com_sprintf( saved, sizeof( saved ), "%s %s", token, url );
+        Cvar_Set( cvarName, saved );
+        Com_WriteConfiguration();
+        return qtrue;
+}
+
+static qboolean SV_LadderSecureRegistrationUrl( const char *url ) {
+        const char *port;
+
+        if ( Q_stricmpn( url, "https://", 8 ) == 0 ) {
+                return qtrue;
+        }
+        /* Permit local integration tests and local service installations. */
+        if ( strncmp( url, "http://127.0.0.1", 16 ) != 0 ) {
+                return qfalse;
+        }
+        port = url + 16;
+        if ( *port == ':' ) {
+                ++port;
+                if ( *port < '0' || *port > '9' ) {
+                        return qfalse;
+                }
+                port += strspn( port, "0123456789" );
+        }
+        return *port == '/' ? qtrue : qfalse;
 }
 
 /* ── Simple percent-encoding for form values ─────────────────────────────── */
@@ -2758,6 +2828,7 @@ static void SV_LadderFinishRegister( CURLcode result, long responseCode ) {
         char                cbufCmd[256];
         char                apiKey[LADDER_REGISTER_KEY_MAX];
         char                errMsg[128];
+        qboolean            playerRegistration = reg->profileId[0] != '\0';
 
         /* ── cURL transport error ────────────────────────────────────── */
         if ( result != CURLE_OK ) {
@@ -2774,7 +2845,15 @@ static void SV_LadderFinishRegister( CURLcode result, long responseCode ) {
         /* ── HTTP error ──────────────────────────────────────────────── */
         if ( responseCode < 200 || responseCode >= 300 ) {
                 Com_Printf( "Ladder: registration HTTP %ld\n", responseCode );
-                Com_sprintf( errMsg, sizeof( errMsg ), "HTTP %ld", responseCode );
+                if ( playerRegistration && responseCode == 429 ) {
+                        Q_strncpyz( errMsg, "Too many registrations. Please try again later.", sizeof( errMsg ) );
+                } else if ( playerRegistration && responseCode == 404 ) {
+                        Q_strncpyz( errMsg, "The Ladder service does not support player activation yet.", sizeof( errMsg ) );
+                } else if ( playerRegistration && responseCode == 409 ) {
+                        Q_strncpyz( errMsg, "Player registration is inactive. Contact a Ladder admin.", sizeof( errMsg ) );
+                } else {
+                        Com_sprintf( errMsg, sizeof( errMsg ), "HTTP %ld", responseCode );
+                }
                 Com_sprintf( cbufCmd, sizeof( cbufCmd ),
                              "ladder_register_result err \"%s\"\n", errMsg );
                 Cbuf_AddText( cbufCmd );
@@ -2792,8 +2871,12 @@ static void SV_LadderFinishRegister( CURLcode result, long responseCode ) {
                 SV_LadderExtractJsonString( reg->response, "status",
                                             statusField, sizeof( statusField ) );
 
-                if ( Q_stricmp( statusField, "pending" ) != 0 &&
-                     Q_stricmp( statusField, "active" ) != 0 ) {
+                if ( Q_stricmp( statusField, "active" ) != 0 &&
+                     ( playerRegistration || Q_stricmp( statusField, "pending" ) != 0 ) ) {
+                        if ( playerRegistration ) {
+                                Cbuf_AddText( "ladder_register_result err \"Player activation was not confirmed.\"\n" );
+                                return;
+                        }
                         SV_LadderExtractJsonString( reg->response, "error",
                                                     errorField, sizeof( errorField ) );
                         if ( !errorField[0] ) {
@@ -2817,8 +2900,29 @@ static void SV_LadderFinishRegister( CURLcode result, long responseCode ) {
                 return;
         }
 
-        /* Sanitise: truncate at first non-hex character */
-        {
+        if ( playerRegistration ) {
+                char profileId[37];
+                char profileName[PROFILE_MAX_NAME];
+                char serverName[sizeof( reg->serverName )];
+
+                if ( strlen( apiKey ) != 64 || strspn( apiKey, "0123456789abcdef" ) != 64 ) {
+                        Cbuf_AddText( "ladder_register_result err \"Invalid API key in response.\"\n" );
+                        return;
+                }
+                Cvar_VariableStringBuffer( "cl_uuid", profileId, sizeof( profileId ) );
+                Cvar_VariableStringBuffer( "profile_active", profileName, sizeof( profileName ) );
+                if ( Q_stricmp( profileId, reg->profileId ) || Q_stricmp( profileName, reg->profileName ) ) {
+                        Cbuf_AddText( "ladder_register_result err \"The active profile changed. Please retry.\"\n" );
+                        return;
+                }
+                SV_LadderExtractJsonString( reg->response, "serverName", serverName, sizeof( serverName ) );
+                if ( !serverName[0] || strlen( serverName ) > 64 ) {
+                        Cbuf_AddText( "ladder_register_result err \"Invalid server name in response.\"\n" );
+                        return;
+                }
+                Q_strncpyz( reg->serverName, serverName, sizeof( reg->serverName ) );
+        } else {
+                /* Keep the legacy endpoint compatible with older server setups. */
                 size_t i;
                 for ( i = 0; apiKey[i]; ++i ) {
                         char c = apiKey[i];
@@ -2845,7 +2949,7 @@ static void SV_LadderFinishRegister( CURLcode result, long responseCode ) {
         }
         /* Set sv_ladderUrl to the default match endpoint only when not yet
          * configured – preserves a custom URL set by the operator.          */
-        if ( sv_ladderUrl && !sv_ladderUrl->string[0] ) {
+        if ( !sv_ladderUrl || !sv_ladderUrl->string[0] ) {
                 Cvar_Set( "sv_ladderUrl",
                           "https://ladder.q3rally.com/index.php/matches" );
         }
@@ -2910,6 +3014,8 @@ void SV_LadderRegister_f( void ) {
         char                encName[192];
         char                encEmail[384];
         char                encServer[204];
+        char                registrationToken[65];
+        qboolean            playerRegistration = Q_stricmp( Cmd_Argv( 0 ), "ladder_register_player" ) == 0;
         CURL               *easy;
         struct curl_slist  *headers = NULL;
 
@@ -2920,19 +3026,19 @@ void SV_LadderRegister_f( void ) {
         }
 
         /* ── Argument validation ─────────────────────────────────────── */
-        if ( Cmd_Argc() < 5 ) {
-                Com_Printf( "Usage: ladder_register <ownerName> <ownerEmail>"
-                            " <serverName> agree\n" );
+        if ( Cmd_Argc() < ( playerRegistration ? 4 : 5 ) ) {
+                Com_Printf( "Usage: ladder_register_player <ownerName> <serverName> agree\n"
+                            "       ladder_register <ownerName> <ownerEmail> <serverName> agree\n" );
                 Cbuf_AddText( "ladder_register_result err \"Missing arguments.\"\n" );
                 return;
         }
 
         Q_strncpyz( ownerName,  Cmd_Argv( 1 ), sizeof( ownerName  ) );
-        Q_strncpyz( ownerEmail, Cmd_Argv( 2 ), sizeof( ownerEmail  ) );
-        Q_strncpyz( serverName, Cmd_Argv( 3 ), sizeof( serverName  ) );
-        Q_strncpyz( agree,      Cmd_Argv( 4 ), sizeof( agree       ) );
+        Q_strncpyz( ownerEmail, playerRegistration ? "" : Cmd_Argv( 2 ), sizeof( ownerEmail ) );
+        Q_strncpyz( serverName, Cmd_Argv( playerRegistration ? 2 : 3 ), sizeof( serverName ) );
+        Q_strncpyz( agree, Cmd_Argv( playerRegistration ? 3 : 4 ), sizeof( agree ) );
 
-        if ( !ownerName[0] || !ownerEmail[0] || !serverName[0] ) {
+        if ( !ownerName[0] || ( !playerRegistration && !ownerEmail[0] ) || !serverName[0] ) {
                 Cbuf_AddText( "ladder_register_result err \"Empty field.\"\n" );
                 return;
         }
@@ -2943,7 +3049,8 @@ void SV_LadderRegister_f( void ) {
         }
 
         /* ── Build URL and POST body ─────────────────────────────────── */
-        SV_LadderBuildRegisterUrl( reg->url, sizeof( reg->url ) );
+        SV_LadderBuildRegisterUrl( reg->url, sizeof( reg->url ),
+                                   playerRegistration ? "/register_player.php" : "/register.php" );
         if ( !reg->url[0] ) {
                 Cbuf_AddText( "ladder_register_result err \"Internal URL error.\"\n" );
                 return;
@@ -2955,12 +3062,32 @@ void SV_LadderRegister_f( void ) {
                                    sizeof( reg->profileName ) );
 
         SV_LadderUrlEncode( ownerName,  encName,   sizeof( encName   ) );
-        SV_LadderUrlEncode( ownerEmail, encEmail,  sizeof( encEmail  ) );
         SV_LadderUrlEncode( serverName, encServer, sizeof( encServer ) );
 
-        Com_sprintf( reg->body, sizeof( reg->body ),
-                     "server_name=%s&owner_name=%s&owner_email=%s&agree=1",
-                     encServer, encName, encEmail );
+        reg->profileId[0] = '\0';
+        if ( playerRegistration ) {
+                if ( !SV_LadderSecureRegistrationUrl( reg->url ) ) {
+                        Cbuf_AddText( "ladder_register_result err \"Player registration requires HTTPS.\"\n" );
+                        return;
+                }
+                Cvar_VariableStringBuffer( "cl_uuid", reg->profileId, sizeof( reg->profileId ) );
+                if ( !reg->profileName[0] || !SV_LadderValidRegistrationId( reg->profileId ) ) {
+                        Cbuf_AddText( "ladder_register_result err \"Select a player profile first.\"\n" );
+                        return;
+                }
+                if ( !SV_LadderRegistrationToken( reg->profileId, reg->url, registrationToken ) ) {
+                        Cbuf_AddText( "ladder_register_result err \"Could not initialize player registration.\"\n" );
+                        return;
+                }
+                Com_sprintf( reg->body, sizeof( reg->body ),
+                             "server_name=%s&owner_name=%s&player_id=%s&registration_token=%s&agree=1",
+                             encServer, encName, reg->profileId, registrationToken );
+        } else {
+                SV_LadderUrlEncode( ownerEmail, encEmail, sizeof( encEmail ) );
+                Com_sprintf( reg->body, sizeof( reg->body ),
+                             "server_name=%s&owner_name=%s&owner_email=%s&agree=1",
+                             encServer, encName, encEmail );
+        }
 
         /* ── Initialise cURL ─────────────────────────────────────────── */
         if ( !SV_LadderEnsureCurl() ) {
@@ -2985,7 +3112,7 @@ void SV_LadderRegister_f( void ) {
         sv_curl_easy_setopt( easy, CURLOPT_POSTFIELDSIZE,  (long)strlen( reg->body ) );
         sv_curl_easy_setopt( easy, CURLOPT_WRITEFUNCTION,  SV_LadderRegWriteCallback );
         sv_curl_easy_setopt( easy, CURLOPT_WRITEDATA,      reg );
-        sv_curl_easy_setopt( easy, CURLOPT_FOLLOWLOCATION, 1L );
+        sv_curl_easy_setopt( easy, CURLOPT_FOLLOWLOCATION, playerRegistration ? 0L : 1L );
         sv_curl_easy_setopt( easy, CURLOPT_MAXREDIRS,      5L );
         SV_LadderRestrictProtocols( easy );
         sv_curl_easy_setopt( easy, CURLOPT_CONNECTTIMEOUT, 15L );
@@ -3056,6 +3183,7 @@ void SV_LadderInit( void ) {
          * the lifetime of the engine (SV_LadderShutdown keeps them). */
         if ( !commandsAdded ) {
                 Cmd_AddCommand( "ladder_register",       SV_LadderRegister_f );
+                Cmd_AddCommand( "ladder_register_player", SV_LadderRegister_f );
                 Cmd_AddCommand( "ladder_register_abort", SV_LadderRegisterAbort_f );
                 Cmd_AddCommand( "ladder_profile_activate", SV_LadderProfileActivate_f );
                 Cmd_AddCommand( "ladder_profile_forget",   SV_LadderProfileForget_f );

@@ -124,7 +124,7 @@ endif
 export CROSS_COMPILING
 
 ifndef VERSION
-VERSION=v0.8.4
+VERSION=v0.8.5
 endif
 
 ifndef CLIENTBIN

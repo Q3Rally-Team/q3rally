@@ -28,7 +28,6 @@ Copyright (C) 2002-2026 Q3Rally Team
 #define ID_WIZARD_NO        11
 #define ID_WIZARD_NEVER     14
 #define ID_OWNER_NAME       12
-#define ID_OWNER_EMAIL      13
 
 typedef enum { WIZARD_PAGE_CONFIRM = 0, WIZARD_PAGE_DONE } wizardPage_t;
 typedef enum {
@@ -41,7 +40,6 @@ typedef enum {
 static struct {
     menuframework_s menu;
     menufield_s     ownerName;
-    menufield_s     ownerEmail;
     menutext_s      btnYes;
     menutext_s      btnNo;
     menutext_s      btnNever;
@@ -83,19 +81,16 @@ static void LadderWizard_DrawButton( void *self );
 #define WIZARD_TEXT_SERVERNAME_NORMALIZED    "Note: Server name was normalized for the service."
 #define WIZARD_TEXT_CONFIRM_QUESTION         "Enable offline Ladder tracking for this profile?"
 #define WIZARD_TEXT_OWNER_LABEL              "Owner:"
-#define WIZARD_TEXT_EMAIL_LABEL              "Email:"
 #define WIZARD_TEXT_SUBMITTING               "Submitting... please wait."
 #define WIZARD_TEXT_CANCEL_HINT              "Cancel only closes this dialog."
 #define WIZARD_TEXT_NEVER_HINT               "\"Never show again\" suppresses it permanently."
 #define WIZARD_TEXT_SUCCESS                  "Registration successful!"
-#define WIZARD_TEXT_PENDING_APPROVAL         "Key saved. Server approval may be required."
 #define WIZARD_TEXT_FAILED                   "Registration failed."
 #define WIZARD_TEXT_FAILED_HINT              "Please check data/connection and try again."
 #define WIZARD_TEXT_DISMISSED_LOG            "Ladder wizard permanently dismissed via 'Never show again'.\n"
 
 #define WIZARD_CONTENT_PAD_X        24
 #define WIZARD_FORM_TOP_Y           ( WIZARD_PANEL_Y + 116 )
-#define WIZARD_FORM_ROW_H           28
 #define WIZARD_FORM_LABEL_OFFSET_Y  -12
 #define WIZARD_FIELD_SAFE_PAD_PX    ( SMALLCHAR_WIDTH * 2 )
 #define WIZARD_FIELD_MIN_CHARS      10
@@ -120,25 +115,6 @@ static void LadderWizard_RegisterCvars( void ) {
     trap_Cvar_Register( &ui_ladderWizardDismissedProfiles,
                         "ladder_wizard_dismissed_profiles", "",
                         CVAR_ARCHIVE );
-}
-
-static qboolean LadderWizard_ValidateEmail( const char *email ) {
-    const char *at;
-
-    if ( !email || !email[0] ) {
-        return qfalse;
-    }
-
-    at = strchr( email, '@' );
-    if ( !at || at == email || !at[1] ) {
-        return qfalse;
-    }
-
-    if ( !strchr( at + 1, '.' ) ) {
-        return qfalse;
-    }
-
-    return qtrue;
 }
 
 static qboolean LadderWizard_IsWhitespace( char c ) {
@@ -442,44 +418,33 @@ static qboolean LadderWizard_ContainsToken( const char *haystack, const char *ne
 
 static void LadderWizard_StartRegistration( void ) {
     char ownerName[64];
-    char ownerEmail[128];
     char serverName[64];
     char cmd[384];
 
     Q_strncpyz( ownerName, s_wizard.ownerName.field.buffer, sizeof( ownerName ) );
-    Q_strncpyz( ownerEmail, s_wizard.ownerEmail.field.buffer, sizeof( ownerEmail ) );
 
     if ( !ownerName[0] ) {
         Q_strncpyz( s_wizard.statusLine, "Please enter an owner name.", sizeof( s_wizard.statusLine ) );
         return;
     }
 
-    if ( !LadderWizard_ValidateEmail( ownerEmail ) ) {
-        Q_strncpyz( s_wizard.statusLine, "Please enter a valid owner email.", sizeof( s_wizard.statusLine ) );
-        return;
-    }
-
     LadderWizard_SanitizeArg( ownerName, ownerName, sizeof( ownerName ) );
-    LadderWizard_SanitizeArg( ownerEmail, ownerEmail, sizeof( ownerEmail ) );
     LadderWizard_SanitizeArg( s_wizard.serverName, serverName, sizeof( serverName ) );
 
-    if ( !ownerName[0] || !ownerEmail[0] || !serverName[0] ) {
+    if ( !ownerName[0] || !serverName[0] ) {
         Q_strncpyz( s_wizard.statusLine, "Invalid registration data.", sizeof( s_wizard.statusLine ) );
         return;
     }
 
-    trap_Cvar_Set( "sv_ladderUrl", "https://ladder.q3rally.com/index.php/matches" );
-    trap_Cvar_Set( "sv_hostname", s_wizard.serverName );
-
     Com_sprintf( cmd, sizeof( cmd ),
-                 "ladder_register \"%s\" \"%s\" \"%s\" \"agree\"\n",
-                 ownerName, ownerEmail, serverName );
+                 "ladder_register_player \"%s\" \"%s\" \"agree\"\n",
+                 ownerName, serverName );
     trap_Cmd_ExecuteText( EXEC_APPEND, cmd );
 
     s_wizard.result = WIZARD_RESULT_PENDING;
     s_wizard.submitting = qtrue;
     Q_strncpyz( s_wizard.statusLine,
-                "Submitting registration to /register endpoint...",
+                "Activating your Ladder profile...",
                 sizeof( s_wizard.statusLine ) );
     LadderWizard_UpdateButtons();
 }
@@ -506,10 +471,8 @@ static void LadderWizard_UpdateButtons( void ) {
         s_wizard.btnNever.string = WIZARD_TEXT_NEVER_SHOW;
 
         s_wizard.ownerName.generic.flags &= ~( QMF_INACTIVE | QMF_GRAYED );
-        s_wizard.ownerEmail.generic.flags &= ~( QMF_INACTIVE | QMF_GRAYED );
         if ( s_wizard.submitting ) {
             s_wizard.ownerName.generic.flags |= QMF_INACTIVE;
-            s_wizard.ownerEmail.generic.flags |= QMF_INACTIVE;
         }
 
         s_wizard.btnYes.generic.flags = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
@@ -530,7 +493,6 @@ static void LadderWizard_UpdateButtons( void ) {
             s_wizard.btnNever.string        = "";
             s_wizard.btnNever.generic.flags = QMF_INACTIVE | QMF_HIDDEN;
             s_wizard.ownerName.generic.flags  = QMF_INACTIVE | QMF_HIDDEN;
-            s_wizard.ownerEmail.generic.flags = QMF_INACTIVE | QMF_HIDDEN;
         } else {
             s_wizard.btnYes.string    = "RETRY";
             s_wizard.btnYes.generic.x = WIZARD_SCREEN_W / 2 - 145;
@@ -578,7 +540,6 @@ static qboolean LadderWizard_IsFocusableItem( const menucommon_s *item ) {
 static sfxHandle_t LadderWizard_MoveFocus( int dir ) {
     menucommon_s *order[] = {
         (menucommon_s *)&s_wizard.ownerName,
-        (menucommon_s *)&s_wizard.ownerEmail,
         (menucommon_s *)&s_wizard.btnYes,
         (menucommon_s *)&s_wizard.btnNo,
         (menucommon_s *)&s_wizard.btnNever
@@ -744,16 +705,6 @@ void UI_LadderWizardMenu( void ) {
     /* keep maxchars > widthInChars: long input scrolls instead of growing the field */
     s_wizard.ownerName.field.maxchars = 48;
 
-    s_wizard.ownerEmail.generic.type = MTYPE_FIELD;
-    s_wizard.ownerEmail.generic.flags = QMF_SMALLFONT;
-    s_wizard.ownerEmail.generic.id = ID_OWNER_EMAIL;
-    s_wizard.ownerEmail.generic.name = "Email";
-    s_wizard.ownerEmail.generic.ownerdraw = LadderWizard_DrawField;
-    s_wizard.ownerEmail.generic.x = fieldX;
-    s_wizard.ownerEmail.generic.y = WIZARD_FORM_TOP_Y + WIZARD_FORM_ROW_H;
-    s_wizard.ownerEmail.field.widthInChars = fieldWidthChars;
-    s_wizard.ownerEmail.field.maxchars = 64;
-
     /* YES */
     s_wizard.btnYes.generic.type     = MTYPE_PTEXT;
     s_wizard.btnYes.generic.flags    = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
@@ -791,7 +742,6 @@ void UI_LadderWizardMenu( void ) {
     s_wizard.btnNever.color            = wizardText;
 
     Menu_AddItem( &s_wizard.menu, &s_wizard.ownerName );
-    Menu_AddItem( &s_wizard.menu, &s_wizard.ownerEmail );
     Menu_AddItem( &s_wizard.menu, &s_wizard.btnYes );
     Menu_AddItem( &s_wizard.menu, &s_wizard.btnNo );
     Menu_AddItem( &s_wizard.menu, &s_wizard.btnNever );
@@ -859,6 +809,9 @@ static void LadderWizard_Draw( void ) {
                                UI_CENTER | UI_SMALLFONT, wizardError );
         }
 
+        Frontend_DrawText( cx, WIZARD_PANEL_Y + 158,
+                           "Offline results submitted to the Ladder are public.",
+                           UI_CENTER | UI_SMALLFONT, wizardMuted );
         if ( s_wizard.submitting ) {
             Frontend_DrawText( cx, WIZARD_PANEL_Y + 194,
                                WIZARD_TEXT_SUBMITTING,
@@ -882,14 +835,11 @@ static void LadderWizard_Draw( void ) {
                            "Registration successful!",
                            UI_CENTER | UI_BIGFONT, wizardAccent );
         Frontend_DrawText( cx, WIZARD_PANEL_Y + 132,
-                           "Your client is now registered with the ladder.",
+                           "Your Ladder profile is active. You can upload offline results.",
                            UI_CENTER | UI_SMALLFONT, wizardText );
         Frontend_DrawText( cx, WIZARD_PANEL_Y + 154,
                            "Settings have been saved automatically.",
                            UI_CENTER | UI_SMALLFONT, wizardMuted );
-        Frontend_DrawText( cx, WIZARD_PANEL_Y + 184,
-                           WIZARD_TEXT_PENDING_APPROVAL,
-                           UI_CENTER | UI_SMALLFONT, wizardStatus );
     } else {
         Frontend_DrawText( cx, WIZARD_PANEL_Y + 80,
                            WIZARD_TEXT_FAILED,

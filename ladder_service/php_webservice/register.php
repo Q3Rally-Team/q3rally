@@ -32,7 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'You must agree to the terms.';
     } else {
         foreach (keys_load() as $record) {
-            if (keys_normalize_server_name($record['serverName'] ?? '') === keys_normalize_server_name($serverNameClean)) {
+            if (!isset($record['localPlayerId']) &&
+                keys_normalize_server_name($record['serverName'] ?? '') === keys_normalize_server_name($serverNameClean)) {
                 $error = 'A key for this server name already exists. Contact the admin if you lost your key.';
                 break;
             }

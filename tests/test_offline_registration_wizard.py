@@ -87,9 +87,9 @@ int main(void) {
 }
 ''')
 
-def test_engine_accepts_pending_and_active_but_not_failed_registration():
+def test_engine_requires_active_player_keys_and_accepts_legacy_pending_keys():
     source=(ROOT/'engine/code/server/sv_ladder.c').read_text()
-    start=source.index('if ( Q_stricmp( statusField, "pending" ) != 0')+len('if ( ')
+    start=source.index('if ( Q_stricmp( statusField, "active" ) != 0')+len('if ( ')
     end=source.index(' {',start)
     condition=source[start:end].rstrip()
     assert condition.endswith(')')
@@ -101,9 +101,11 @@ static int Q_stricmp(const char *a,const char *b) {
  while (*a && tolower((unsigned char)*a)==tolower((unsigned char)*b)) {a++;b++;}
  return tolower((unsigned char)*a)-tolower((unsigned char)*b);
 }
-static int rejected(const char *statusField) {return '''+condition+r''';}
+static int rejected(const char *statusField, int playerRegistration) {return '''+condition+r''';}
 int main(void) {
- assert(!rejected("pending") && !rejected("active") && !rejected("ACTIVE"));
- assert(rejected("error") && rejected("revoked") && rejected("") && rejected("success"));
+ assert(!rejected("pending",0) && !rejected("active",0) && !rejected("ACTIVE",0));
+ assert(rejected("pending",1) && !rejected("active",1) && !rejected("ACTIVE",1));
+ assert(rejected("error",0) && rejected("revoked",0) && rejected("",0) && rejected("success",0));
+ assert(rejected("error",1) && rejected("revoked",1) && rejected("",1) && rejected("success",1));
 }
 ''')
