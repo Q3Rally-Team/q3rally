@@ -51,7 +51,7 @@ jobs:
           - {runner: ubuntu-22.04, target: linux-x86_64, arch: x86_64, platform: linux}
           - {runner: ubuntu-22.04, target: linux-x86, arch: x86, platform: linux}
           - {runner: macos-15-intel, target: macos-x86_64, arch: x86_64, platform: darwin}
-          - {runner: macos-14, target: macos-arm64, arch: arm64, platform: darwin}
+          - {runner: macos-15, target: macos-arm64, arch: arm64, platform: darwin}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
