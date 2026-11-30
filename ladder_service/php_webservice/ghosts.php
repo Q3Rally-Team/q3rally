@@ -362,11 +362,18 @@ function handle_ghost_post(): void
 
     $record = ghost_validate_payload($payload);
     if (keys_is_offline($keyRecord)) {
-        // Offline keys run their own server: never an online ghost, and only
-        // ghosts of the player the key belongs to (keys_offline_player).
         $record['source'] = 'offline';
-        if (keys_offline_player($keyRecord, $record['playerId']) !== $record['playerId']) {
+        $localPlayerId = $keyRecord['localPlayerId'] ?? keys_offline_player($keyRecord, $record['playerId']);
+        if ($localPlayerId !== $record['playerId']) {
             throw new LadderApiException(403, 'GHOST_PLAYER_MISMATCH', 'This offline key belongs to another player.');
+        }
+        if (isset($keyRecord['localPlayerId'])) {
+            $record['playerId'] = $keyRecord['playerId'];
+            $record['data'] = preg_replace(
+                '/(^|[\r\n])[ \t]*player_id[ \t]+[^\r\n]*/i',
+                '$1player_id ' . $record['playerId'],
+                $record['data']
+            ) ?? $record['data'];
         }
     }
     $variant = ghost_variant_name($record['trackLength'], $record['trackReversed']);
@@ -687,7 +694,7 @@ function handle_ghost_get(string $ghostId): void
 
     $path = ghost_bucket_dir($parts['map'], $parts['variant'], $parts['vehicle'], $parts['bucket'])
         . '/' . $parts['playerId'] . '.json';
-    if (!is_readable($path)) {
+    if (!is_file($path)) {
         send_error(404, 'Ghost not found.', 'GHOST_NOT_FOUND');
     }
     $raw = file_get_contents($path);

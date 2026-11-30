@@ -465,21 +465,16 @@ static void PW_StartLadderRegister( void ) {
      * The offline server-key registration below is the functional step. */
     s_pw.ladderResult = PW_RESULT_OK;
 
-    /* Register an offline server key via the existing ladder_register command.
-     * ownerEmail uses the in-game placeholder recognised by register.php
-     * (Accept: application/json returns the registration key).          */
     PW_BuildOfflineServerName( s_pw.profileName, s_pw.offlineServerName, sizeof( s_pw.offlineServerName ) );
-    trap_Cvar_Set( "sv_ladderUrl", "https://ladder.q3rally.com/index.php/matches" );
-    trap_Cvar_Set( "sv_hostname", s_pw.offlineServerName );
 
     Com_sprintf( cmd, sizeof( cmd ),
-                 "ladder_register \"%s\" \"ingame@q3rally.com\" \"%s\" \"agree\"\n",
+                 "ladder_register_player \"%s\" \"%s\" \"agree\"\n",
                  s_pw.profileName, s_pw.offlineServerName );
     trap_Cmd_ExecuteText( EXEC_APPEND, cmd );
     s_pw.offlineKeyResult = PW_RESULT_PENDING;
 
     s_pw.submitting = qtrue;
-    Q_strncpyz( s_pw.statusLine, "Connecting to ladder...", sizeof( s_pw.statusLine ) );
+    Q_strncpyz( s_pw.statusLine, "Activating your Ladder profile...", sizeof( s_pw.statusLine ) );
     PW_UpdateButtons();
 }
 
@@ -745,19 +740,16 @@ static void PW_DrawPage3( void ) {
     Frontend_DrawText( PW_FRAME_X + 24, PW_TITLE_Y, "Ladder tracking",
                        UI_LEFT | UI_BIGFONT, pwText );
     Frontend_DrawText( PW_FRAME_X + 24, PW_TITLE_Y + 26,
-                       "Register a key for your offline race results",
+                       "Activate your profile for offline race results",
                        UI_LEFT | UI_SMALLFONT, pwMuted );
 
     if ( s_pw.ladderResult     == PW_RESULT_OK &&
          s_pw.offlineKeyResult == PW_RESULT_OK ) {
-        Frontend_DrawText( PW_CX, PW_BODY_Y + 12, "Offline registration saved",
+        Frontend_DrawText( PW_CX, PW_BODY_Y + 12, "Ladder profile active",
                            UI_CENTER | UI_SMALLFONT, pwSuccess );
         Frontend_DrawText( PW_CX, PW_BODY_Y + 34,
-                           "Your offline tracking key has been saved.",
+                           "Your offline results can now be uploaded.",
                            UI_CENTER | UI_SMALLFONT, pwText );
-        Frontend_DrawText( PW_CX, PW_BODY_Y + 52,
-                           "Server approval may be required before uploads.",
-                           UI_CENTER | UI_SMALLFONT, pwMuted );
         return;
     }
 
@@ -767,7 +759,7 @@ static void PW_DrawPage3( void ) {
     Frontend_DrawText( PW_CX, PW_BODY_Y + 34,
                        "Optional. You can also keep playing without registering.",
                        UI_CENTER | UI_SMALLFONT, pwMuted );
-    Frontend_DrawText( PW_CX, PW_BODY_Y + 54, "ladder.q3rally.com",
+    Frontend_DrawText( PW_CX, PW_BODY_Y + 54, "Submitted offline results are public.",
                        UI_CENTER | UI_SMALLFONT, pwAccent );
 
     if ( s_pw.submitting ) {
@@ -1116,8 +1108,10 @@ void UI_ProfileWizard_OnRegisterResult( qboolean success, const char *errorMsg )
 
 void UI_ProfileWizard_OnOfflineKeyResult( qboolean success, const char *errorMsg ) {
     s_pw.offlineKeyResult = success ? PW_RESULT_OK : PW_RESULT_ERROR;
-    if ( !success && errorMsg && errorMsg[0] && !s_pw.statusLine[0] ) {
-        Q_strncpyz( s_pw.statusLine, errorMsg, sizeof( s_pw.statusLine ) );
+    if ( !success ) {
+        Q_strncpyz( s_pw.statusLine,
+                    ( errorMsg && errorMsg[0] ) ? errorMsg : "Could not activate your Ladder profile.",
+                    sizeof( s_pw.statusLine ) );
     }
     s_pw.submitting = qfalse;
     if ( s_pw.ladderResult     == PW_RESULT_OK &&

@@ -309,6 +309,54 @@ function keys_suspend_inactive(): void
 
 // ── Registration ──────────────────────────────────────────────────────────────
 
+/** Issue an active offline key with its own Ladder ID. The local ID only
+ * selects the player in this key's uploads. A retry proves it owns the request. */
+function keys_register_player(string $serverName, string $ownerName, string $localPlayerId, string $token): array
+{
+    $tokenHash = hash('sha256', $token);
+    return keys_mutate(static function (array &$keys) use ($serverName, $ownerName, $localPlayerId, $tokenHash): array {
+        foreach ($keys as $record) {
+            if (!hash_equals((string)($record['registrationTokenHash'] ?? ''), $tokenHash)) {
+                continue;
+            }
+            if (($record['localPlayerId'] ?? '') !== $localPlayerId || ($record['status'] ?? '') !== 'active') {
+                return [409, ['error' => 'This player registration cannot be resumed.']];
+            }
+            return [200, ['status' => 'active', 'key' => $record['key'], 'serverName' => $record['serverName']]];
+        }
+
+        if (!keys_register_rate_ok()) {
+            return [429, ['error' => 'Too many registrations. Please try again later.']];
+        }
+
+        $uuid = random_bytes(16);
+        $uuid[6] = chr((ord($uuid[6]) & 0x0f) | 0x40);
+        $uuid[8] = chr((ord($uuid[8]) & 0x3f) | 0x80);
+        $hex = bin2hex($uuid);
+        $playerId = substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4) . '-'
+            . substr($hex, 16, 4) . '-' . substr($hex, 20);
+        $key = bin2hex(random_bytes(32));
+        $now = gmdate('c');
+        $keys[] = [
+            'key' => $key,
+            'serverName' => $serverName,
+            'ownerName' => $ownerName,
+            'type' => 'offline',
+            'status' => 'active',
+            'createdAt' => $now,
+            'approvedAt' => $now,
+            'lastUsedAt' => null,
+            'lastUsedIp' => null,
+            'matchCount' => 0,
+            'localPlayerId' => $localPlayerId,
+            'playerId' => $playerId,
+            'playerBoundAt' => $now,
+            'registrationTokenHash' => $tokenHash,
+        ];
+        return [201, ['status' => 'active', 'key' => $key, 'serverName' => $serverName]];
+    });
+}
+
 function keys_register(string $serverName, string $ownerName, string $ownerEmail): string
 {
     $key = bin2hex(random_bytes(32));
@@ -470,7 +518,8 @@ function keys_unbind_player(string $key): bool
 {
     return (bool)keys_mutate(static function (array &$keys) use ($key): bool {
         foreach ($keys as &$record) {
-            if (isset($record['key']) && hash_equals((string)$record['key'], $key) && isset($record['playerId'])) {
+            if (isset($record['key']) && hash_equals((string)$record['key'], $key) &&
+                isset($record['playerId']) && !isset($record['localPlayerId'])) {
                 unset($record['playerId'], $record['playerBoundAt']);
                 return true;
             }
@@ -493,11 +542,7 @@ function keys_append(array $record): void
  */
 function keys_register_rate_ok(): bool
 {
-    if (keys_ip_counter('register', KEYS_REGISTER_WINDOW) >= KEYS_REGISTER_LIMIT) {
-        return false;
-    }
-    keys_ip_counter('register', KEYS_REGISTER_WINDOW, 'add');
-    return true;
+    return keys_ip_counter('register', KEYS_REGISTER_WINDOW, 'add', true, KEYS_REGISTER_LIMIT) < KEYS_REGISTER_LIMIT;
 }
 
 /**
@@ -513,8 +558,12 @@ function keys_ip_counter(string $bucket, int $window, string $mode = '', bool $p
     $now = time();
 
     $handle = fopen($file, 'c+');
-    if ($handle === false || !flock($handle, LOCK_EX)) {
-        return 0;
+    if ($handle === false) {
+        return $limit;
+    }
+    if (!flock($handle, LOCK_EX)) {
+        fclose($handle);
+        return $limit;
     }
     try {
         $decoded = json_decode((string)stream_get_contents($handle), true);

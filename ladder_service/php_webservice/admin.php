@@ -123,7 +123,7 @@ function action_buttons(array $r, bool $showDelete = false): string
               . "<input type='hidden' name='keyId' value='{$key}'>{$csrf}"
               . '<button type="submit" class="btn-revoke">Revoke</button></form>';
     }
-    if (!empty($r['playerId'])) {
+    if (!empty($r['playerId']) && !isset($r['localPlayerId'])) {
         $out .= '<form method="post" onsubmit="return confirm(\'Release the player binding? The next upload binds the key again.\')">'
               . '<input type="hidden" name="action" value="unbind">'
               . "<input type='hidden' name='keyId' value='{$key}'>{$csrf}"

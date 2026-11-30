@@ -30,15 +30,25 @@ Die aktuelle Contract-Version ist **v1.0.8** (Release-Datum **2026-04-13**).
 Die Keys liegen ab 1.0.13 in `data/private/server_keys.json`. Eine vorhandene
 `data/server_keys.json` wird beim ersten Request automatisch dorthin
 verschoben. Jede Änderung läuft unter einer exklusiven Sperre und ersetzt die
-Datei atomar. Neue Keys (Formular, In-Game-Assistent, `POST /api/v1/register`)
-sind immer Anträge im Status `pending`, bis sie in `admin.php` freigegeben werden;
-pro IP sind 10 Anträge pro Stunde erlaubt.
+Datei atomar. Neue Server-Keys aus dem Formular oder `POST /api/v1/register`
+bleiben bis zur Freigabe in `admin.php` im Status `pending`. Dasselbe gilt
+für ältere Spielversionen, die `register.php` verwenden. Pro IP sind insgesamt
+10 neue Registrierungen pro Stunde erlaubt.
+
+Der native Assistent ab v0.8.5 registriert Spieler per `POST register_player.php`.
+Der Dienst gibt sofort einen aktiven Offline-Key aus und ordnet ihm eine eigene
+Ladder-ID zu. Die lokale Profil-ID wählt den Fahrer in den gemeldeten Offline-
+Ergebnissen aus. Dedicated-Server melden weiterhin mit der sichtbaren Profil-ID
+des Clients. Bestehende Ladder-Einträge unter dieser ID bleiben erhalten.
+Der Spielclient schickt bei einer Wiederholung dasselbe private Registrierungs-
+Token. So erhält er nach einem Timeout denselben Key. Die Antwort mit dem Key
+soll ausschließlich über HTTPS übertragen werden.
 
 Offline-Keys (Typ `offline` oder Servername mit `_OFFLINE`) melden Matches und
 Ghosts immer als `offline`, unabhängig von `server.dedicated`.
 
-Ein Offline-Key gehört einem Spieler (dem Profil, das ihn im Spiel registriert
-hat). Der erste Upload mit genau einem menschlichen Spieler bindet den Key an
+Ein älterer Offline-Key gehört einem Spieler (dem Profil, das ihn im Spiel
+registriert hat). Der erste Upload mit genau einem menschlichen Spieler bindet den Key an
 dessen Spieler-ID; eine ID kann nur an einen Offline-Key gebunden sein. Danach
 zählen Matches dieses Keys nur für diesen Spieler (andere Menschen bleiben ohne
 Profil-Gutschrift im Match), Ghosts anderer Spieler werden mit 403
@@ -92,6 +102,7 @@ kurzen Pfade ohne Prefix, `/api/v1` ist aber die empfohlene Form.
 | Methode | Pfad | Auth | Beschreibung |
 | --- | --- | --- | --- |
 | `POST` | `/api/v1/register` | nein | Registriert einen Server-Key-Antrag (immer `pending`, Freigabe in `admin.php`). |
+| `POST` | `register_player.php` | Registrierungstoken | Aktiviert ein Spielerprofil für Offline-Matches und Ghosts. |
 | `POST` | `/api/v1/matches` | Bearer-Key | Speichert ein Match. Bereits vorhandene IDs werden idempotent mit HTTP 200 quittiert. |
 | `GET` | `/api/v1/matches` | Bearer-Key | Liefert gespeicherte Matches, optional mit `mode`, `limit` und `offset`. |
 | `GET` | `/api/v1/matches/{matchId}` | nein | Gibt das öffentliche Match-JSON zu einer Match-ID zurück. |

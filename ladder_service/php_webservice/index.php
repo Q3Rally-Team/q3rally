@@ -7289,6 +7289,12 @@ function handle_post(array $segments): void
         throw new LadderApiException(422, 'PLAYERS_EMPTY', 'No ingestable players found in payload.');
     }
 
+    if (isset($keyRecord['localPlayerId'])) {
+        // A self-service key cannot claim a match ID in another reporter's namespace.
+        $matchId = 'offline-' . hash('sha256', $keyRecord['playerId'] . ':' . strtolower($matchId));
+        $payload['matchId'] = $matchId;
+    }
+
     $matchPath = DATA_DIR . '/' . $matchId . '.json';
     if (file_exists($matchPath)) {
         send_json(['matchId' => $payload['matchId']], 200);
@@ -7367,6 +7373,24 @@ function handle_post(array $segments): void
  */
 function offline_match_restrict_players(array $payload, array $keyRecord, string $matchId): array
 {
+    if (isset($keyRecord['localPlayerId'])) {
+        $found = false;
+        foreach ($payload['players'] as &$player) {
+            $id = strtolower((string)($player['playerId'] ?? ''));
+            if (!$found && empty($player['isBot']) && $id === $keyRecord['localPlayerId']) {
+                $player['playerId'] = $keyRecord['playerId'];
+                $found = true;
+            } else {
+                unset($player['playerId'], $player['profile'], $player['guid']);
+            }
+        }
+        unset($player);
+        if (!$found) {
+            throw new LadderApiException(403, 'MATCH_PLAYER_MISMATCH', 'The registered player must be in the match.');
+        }
+        return $payload;
+    }
+
     $humans = [];
     foreach ((array)($payload['players'] ?? []) as $player) {
         if (!is_array($player) || !empty($player['isBot'])) {

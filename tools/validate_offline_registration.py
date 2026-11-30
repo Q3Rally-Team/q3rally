@@ -18,24 +18,34 @@ def main():
     executable=args.executable.resolve(strict=True);basepath=args.basepath.resolve(strict=True)
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
     results=[]
-    for status,digit in [('pending','a'),('active','b')]:
+    player_id = '4b5a44da-bada-4f27-a3eb-9fcaba140c40'
+    for label,status,digit in [('pending','pending','a'),('active','active','b'),('player-active','active','c')]:
+        player_registration = label == 'player-active'
         key=digit*64;requests=[]
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_POST(self):
                 fields=parse_qs(self.rfile.read(int(self.headers.get('Content-Length','0'))).decode())
                 requests.append({'path':self.path,'fields':fields,'accept':self.headers.get('Accept','')})
-                body=json.dumps({'status':status,'key':key}).encode()
+                response = {'status': status, 'key': key}
+                if player_registration:
+                    response['serverName'] = 'RegistrationProbe_OFFLINE'
+                body=json.dumps(response).encode()
                 self.send_response(200);self.send_header('Content-Type','application/json')
                 self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
         fixture=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         thread=threading.Thread(target=fixture.serve_forever,daemon=True);thread.start()
-        home=output/status;home.mkdir()
+        home=output/label;home.mkdir()
         game=home/'baseq3r';game.mkdir()
+        registration_command = (
+            f'set cl_uuid "{player_id}"\n'
+            'ladder_register_player "RegistrationProbe" "RegistrationProbe_OFFLINE" "agree"\n'
+            if player_registration else
+            'ladder_register "RegistrationProbe" "probe@example.invalid" "RegistrationProbe_OFFLINE" "agree"\n'
+        )
         (game/'registration-probe.cfg').write_text(
             f'set sv_ladderUrl "http://127.0.0.1:{fixture.server_port}/matches"\n'
-            'map q3r_country01\n'
-            'ladder_register "RegistrationProbe" "probe@example.invalid" "RegistrationProbe_OFFLINE" "agree"\n')
+            'map q3r_country01\n' + registration_command)
         command=[str(executable),'+set','fs_basepath',str(basepath),'+set','fs_homepath',str(home),
             '+set','net_enabled','0','+set','dedicated','1','+set','profile_active','RegistrationProbe',
             '+exec','registration-probe.cfg']
@@ -58,14 +68,20 @@ def main():
                     try:proc.wait(timeout=10)
                     except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=10)
                 fixture.shutdown();fixture.server_close();thread.join(timeout=5)
-        assert saved,(status,code,(home/'stdout.log').read_text(errors='replace')[-4000:])
+        assert saved,(label,code,(home/'stdout.log').read_text(errors='replace')[-4000:])
         assert len(requests)==1,requests
         request=requests[0]
-        assert request['path']=='/register.php' and 'application/json' in request['accept']
+        expected_path = '/register_player.php' if player_registration else '/register.php'
+        assert request['path']==expected_path and 'application/json' in request['accept']
         assert request['fields'].get('server_name')==['RegistrationProbe_OFFLINE']
         assert request['fields'].get('agree')==['1']
-        results.append({'status':status,'http_registration_verified':True,'offline_name_verified':True,'credentials_persisted':True})
-        print(status+': native offline registration and saved credentials PASS',flush=True)
+        if player_registration:
+            assert request['fields'].get('player_id') == [player_id]
+            token, = request['fields']['registration_token']
+            assert len(token) == 64 and int(token, 16) > 0
+            assert 'owner_email' not in request['fields']
+        results.append({'scenario':label,'status':status,'http_registration_verified':True,'offline_name_verified':True,'credentials_persisted':True})
+        print(label+': native offline registration and saved credentials PASS',flush=True)
     (output/'registration-results.json').write_text(json.dumps(results,indent=2)+'\n')
 
 

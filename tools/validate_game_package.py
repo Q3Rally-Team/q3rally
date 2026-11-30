@@ -85,7 +85,7 @@ def main():
         '--case', 'racing', '--case', 'sprint', '--http-probe'], check=True, timeout=240)
     subprocess.run([sys.executable, str(ROOT/'tools/validate_offline_registration.py'),
         '--executable', str(server), '--basepath', str(client.parent),
-        '--output', str(output/'offline-registration')], check=True, timeout=120)
+        '--output', str(output/'offline-registration')], check=True, timeout=180)
     incremental=False
     if args.base_index or args.update_index:
         if not args.base_index or not args.update_index:
@@ -124,6 +124,7 @@ def main():
         'signed_install_verified': True, 'executable_architecture_verified': True,
         'native_client_version_verified': True, 'packaged_lap_and_sprint_bots_http_verified': True,
         'offline_registration_pending_active_verified': True,
+        'player_self_service_registration_verified': True,
         'vehicle_directory_listing_verified': True,
         'incremental_install_and_unchanged_base_verified': incremental,
         'redirected_windows_cold_starts': cold_starts})

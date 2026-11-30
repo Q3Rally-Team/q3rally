@@ -1357,7 +1357,7 @@ qboolean UI_ConsoleCommand( int realTime ) {
 		trap_Argv( 2, payload, sizeof( payload ) );
 		if ( Q_stricmp( status, "ok" ) == 0 ) {
 			/* Route to whichever wizard is currently active.
-			 * The profile wizard fires ladder_register as part of
+			 * The profile wizard fires ladder_register_player as part of
 			 * its Page 3 flow; the standalone ladder wizard fires
 			 * it independently. Only one can be active at a time. */
 			if ( UI_ProfileWizard_IsActive() ) {
