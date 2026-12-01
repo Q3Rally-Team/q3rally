@@ -10,6 +10,8 @@ from unittest.mock import patch
 from launcher.app import Window
 from launcher.core import Manager
 from launcher.core import native_targets
+from launcher.server_browser import ServerBrowser, load_favorites
+from launcher.servers import Server
 
 
 @unittest.skipUnless(os.environ.get("Q3RALLY_TEST_GUI") == "1", "native desktop check")
@@ -77,7 +79,8 @@ with tempfile.TemporaryDirectory() as temporary:
                     self.assertEqual(window.remove['state'], "disabled")
                     self.assertFalse(window.pause.winfo_ismapped())
                     self.assertFalse(window.update_button.winfo_ismapped())
-                    for control in (window.play, window.manage_button, window.refresh_button, window.logs_button, window.folder_button):
+                    for control in (window.play, window.manage_button, window.refresh_button, window.logs_button,
+                                    window.folder_button, window.servers_button):
                         self.assertTrue(control.winfo_ismapped())
                         self.assertGreaterEqual(control.winfo_rootx(), window.root.winfo_rootx())
                         self.assertLessEqual(control.winfo_rootx() + control.winfo_width(),
@@ -111,6 +114,34 @@ with tempfile.TemporaryDirectory() as temporary:
                         self.assertEqual(window.install_directory.get(), str(manager.versions))
                 finally:
                     window.root.destroy()
+
+    def test_server_browser_selects_matching_release_and_saves_favorite(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(Window, "refresh"), \
+                patch.object(ServerBrowser, "refresh"), patch("launcher.app.maximize_window"):
+            manager = Manager(Path(temporary), {}, targets=["windows-x86_64"])
+            window = Window(manager, {"catalog_url": "https://example.invalid/catalog.json"})
+            try:
+                launches = []
+                favorites = manager.root / "server-favorites.json"
+                key = "0.8.5|windows-x86_64"
+                browser = ServerBrowser(window.root, favorites, [
+                    ("0.8.4|windows-x86_64", "0.8.4", "windows-x86_64", True),
+                    (key, "0.8.5", "windows-x86_64", False),
+                ], None, lambda address, selected: launches.append((address, selected)))
+                address = "127.0.0.1:27961"
+                browser.servers[address] = Server(address, "Official", "q3r_rooftop", "Autoball", 4, 8, 1, 21, "0.8.5")
+                browser.render()
+                browser.table.selection_set(address)
+                browser.select_server()
+                window.root.update()
+                self.assertEqual(browser.table.set(address, "bots"), "3")
+                self.assertEqual(browser.join_button.cget("text"), "Install & Join")
+                browser.toggle_favorite()
+                self.assertEqual(load_favorites(favorites), {address})
+                browser.join()
+                self.assertEqual(launches, [(address, key)])
+            finally:
+                window.root.destroy()
 
 
 if __name__ == "__main__":
