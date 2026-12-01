@@ -7,9 +7,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from launcher import __version__
 from launcher.app import Window
 from launcher.core import Manager
-from launcher.core import native_targets
+from launcher.core import native_targets, version_key
 from launcher.server_browser import ServerBrowser, load_favorites
 from launcher.servers import Server
 
@@ -100,7 +101,10 @@ with tempfile.TemporaryDirectory() as temporary:
                     self.assertLessEqual(window.pause.winfo_rooty() + window.pause.winfo_height(),
                                          window.root.winfo_rooty() + window.root.winfo_height())
                     window.busy = False; window.cancellable = False
-                    window.catalog['launchers'] = [{'version': '0.5.0', 'packages': {native_targets()[0]: {}}}]
+                    major, minor, _, _ = version_key(__version__)
+                    window.catalog['launchers'] = [
+                        {'version': f'{major}.{minor + 1}.0', 'packages': {native_targets()[0]: {}}}
+                    ]
                     window.selected(); window.root.update()
                     self.assertFalse(window.pause.winfo_ismapped())
                     self.assertTrue(window.update_button.winfo_ismapped())
