@@ -78,41 +78,52 @@ class Window:
         self.root.geometry(f"{width}x{height}"); self.root.minsize(1000, 700)
         self.root.configure(background=theme.BACKGROUND)
         body, heading, mono = theme.configure(self.root, ttk)
-        self.root.columnconfigure(0, weight=1); self.root.rowconfigure(3, weight=1)
+        self.root.columnconfigure(0, weight=1); self.root.rowconfigure(2, weight=1)
         top = ttk.Frame(self.root)
         top.grid(row=0, column=0, sticky="ew", padx=32, pady=(16, 12))
         top.columnconfigure(0, weight=1)
         ttk.Label(top, text="FREE / OPEN SOURCE / COMMUNITY BUILT", style="Eyebrow.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Label(top, text=f"LAUNCHER {__version__}", style="Eyebrow.TLabel").grid(row=0, column=1, sticky="e")
-        header = tk.Canvas(self.root, height=114, background=theme.PANEL, highlightthickness=0)
+        header_height = 96
+        header = tk.Canvas(self.root, height=header_height, background=theme.PANEL, highlightthickness=0)
         header.grid(row=1, column=0, sticky="ew")
         def paint_header(event):
             header.delete("all")
             for x in range(max(460, event.width - 480), event.width + 140, 18):
-                header.create_line(x, 114, x + 114, 0, fill="#1c1c1c")
-            header.create_rectangle(0, 0, 5, 114, fill=theme.ACCENT, outline="")
-            header.create_text(32, 38, anchor="w", text="Q3RALLY", fill=theme.TEXT, font=(heading, 37, "bold"))
-            header.create_text(34, 83, anchor="w", text="IT'S DAMN FAST, BABY.", fill=theme.ACCENT, font=(mono, 11))
-            header.create_text(event.width - 32, 57, anchor="e", text="YOUR NEXT RACE.", fill=theme.MUTED, font=(heading, 20, "bold"))
+                header.create_line(x, header_height, x + header_height, 0, fill="#1c1c1c")
+            header.create_rectangle(0, 0, 5, header_height, fill=theme.ACCENT, outline="")
+            header.create_text(32, 34, anchor="w", text="Q3RALLY", fill=theme.TEXT, font=(heading, 37, "bold"))
+            header.create_text(34, 72, anchor="w", text="IT'S DAMN FAST, BABY.", fill=theme.ACCENT, font=(mono, 11))
+            header.create_text(event.width - 32, header_height // 2, anchor="e",
+                               text="YOUR NEXT RACE.", fill=theme.MUTED, font=(heading, 20, "bold"))
         header.bind("<Configure>", paint_header)
-        intro = ttk.Frame(self.root)
-        intro.grid(row=2, column=0, sticky="ew", padx=32, pady=(25, 18))
+        self.tabs = ttk.Notebook(self.root, style="Launcher.TNotebook")
+        self.tabs.grid(row=2, column=0, sticky="nsew")
+        self.tabs.enable_traversal()
+        self.play_tab = ttk.Frame(self.tabs)
+        self.server_tab = ttk.Frame(self.tabs)
+        self.tabs.add(self.play_tab, text="Play", underline=0)
+        self.tabs.add(self.server_tab, text="Servers", underline=0)
+        self.play_tab.columnconfigure(0, weight=1)
+        self.play_tab.rowconfigure(1, weight=1)
+        self.server_tab.columnconfigure(0, weight=1)
+        self.server_tab.rowconfigure(0, weight=1)
+        intro = ttk.Frame(self.play_tab)
+        intro.grid(row=0, column=0, sticky="ew", padx=32, pady=(12, 12))
         intro.columnconfigure(0, weight=1)
-        ttk.Label(intro, text="PLAY", font=(heading, 25, "bold")).grid(row=0, column=0, sticky="w")
         self.recommendation = tk.StringVar(value="Choose a version and play")
-        ttk.Label(intro, textvariable=self.recommendation, style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        ttk.Label(intro, textvariable=self.recommendation, style="Muted.TLabel").grid(row=0, column=0, sticky="w")
         self.connection = tk.StringVar(value="CONNECTING")
-        ttk.Label(intro, textvariable=self.connection, style="Eyebrow.TLabel").grid(row=1, column=1, sticky="e")
-        self.servers_button = ttk.Button(intro, text="Server browser", command=self.open_server_browser)
-        self.servers_button.grid(row=0, column=1, sticky="e", padx=(16, 0), pady=(0, 4))
-        content = ttk.Frame(self.root); content.grid(row=3, column=0, sticky="nsew", padx=32)
+        ttk.Label(intro, textvariable=self.connection, style="Eyebrow.TLabel").grid(row=0, column=1, sticky="e")
+        content = ttk.Frame(self.play_tab); content.grid(row=1, column=0, sticky="nsew", padx=32)
         content.columnconfigure(0, minsize=430); content.columnconfigure(1, weight=1); content.rowconfigure(0, weight=1)
         versions = ttk.Frame(content, style="Card.TFrame", padding=18)
         versions.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
         versions.columnconfigure(0, weight=1); versions.rowconfigure(1, weight=1)
-        ttk.Label(versions, text="01 / GAME VERSIONS", background=theme.PANEL, foreground=theme.QUIET,
-                  font=(mono, 10)).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 14))
-        self.list = ttk.Treeview(versions, columns=("version", "status"), show="headings", selectmode="browse", height=4)
+        ttk.Label(versions, text="GAME VERSIONS", background=theme.PANEL, foreground=theme.QUIET,
+                  font=(mono, 10)).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
+        self.list = ttk.Treeview(versions, columns=("version", "status"), show="headings", selectmode="browse",
+                                 height=4, style="GameVersions.Treeview")
         self.list.heading("version", text="VERSION"); self.list.heading("status", text="STATUS")
         self.list.column("version", width=105, stretch=False); self.list.column("status", width=245)
         self.list.grid(row=1, column=0, sticky="nsew")
@@ -134,21 +145,20 @@ class Window:
         self.directory_field.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.list.bind("<<TreeviewSelect>>", self.selected)
         notes_frame = ttk.Frame(content); notes_frame.grid(row=0, column=1, sticky="nsew")
-        notes_frame.rowconfigure(4, weight=1); notes_frame.columnconfigure(0, weight=1)
-        ttk.Label(notes_frame, text="02 / YOUR SELECTION", style="Eyebrow.TLabel").grid(row=0, column=0, sticky="w")
+        notes_frame.rowconfigure(3, weight=1); notes_frame.columnconfigure(0, weight=1)
         self.selection_title = tk.StringVar(value="Ready for the next round?")
-        ttk.Label(notes_frame, textvariable=self.selection_title, style="Title.TLabel").grid(row=1, column=0, sticky="w", pady=(8, 3))
+        ttk.Label(notes_frame, textvariable=self.selection_title, style="Title.TLabel").grid(row=0, column=0, sticky="w", pady=(0, 3))
         self.selection_meta = tk.StringVar(value="Select a game version on the left.")
-        ttk.Label(notes_frame, textvariable=self.selection_meta, style="Muted.TLabel").grid(row=2, column=0, sticky="w", pady=(0, 20))
-        ttk.Label(notes_frame, text="RELEASE NOTES", style="Eyebrow.TLabel").grid(row=3, column=0, sticky="w", pady=(0, 10))
+        ttk.Label(notes_frame, textvariable=self.selection_meta, style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(0, 20))
+        ttk.Label(notes_frame, text="RELEASE NOTES", style="Eyebrow.TLabel").grid(row=2, column=0, sticky="w", pady=(0, 10))
         self.notes = tk.Text(notes_frame, wrap="word", state="disabled", background=theme.FIELD, foreground=theme.MUTED,
                              borderwidth=0, highlightthickness=1, highlightbackground=theme.BORDER,
                              highlightcolor=theme.ACCENT, padx=20, pady=18, font=(body, 12), spacing1=3, spacing3=5, width=40, height=6)
-        self.notes.grid(row=4, column=0, sticky="nsew")
-        scroll = ttk.Scrollbar(notes_frame, command=self.notes.yview); scroll.grid(row=4, column=1, sticky="ns")
+        self.notes.grid(row=3, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(notes_frame, command=self.notes.yview); scroll.grid(row=3, column=1, sticky="ns")
         self.notes.configure(yscrollcommand=scroll.set)
-        actions = ttk.Frame(self.root, style="Card.TFrame", padding=(20, 18))
-        actions.grid(row=4, column=0, sticky="ew", padx=32, pady=(24, 0))
+        actions = ttk.Frame(self.play_tab, style="Card.TFrame", padding=(20, 14))
+        actions.grid(row=2, column=0, sticky="ew", padx=32, pady=(16, 0))
         actions.columnconfigure(0, weight=1)
         self.action_title = tk.StringVar(value="Choose your game version")
         ttk.Label(actions, textvariable=self.action_title, background=theme.PANEL, font=(heading, 18, "bold")).grid(row=0, column=0, sticky="w")
@@ -174,7 +184,7 @@ class Window:
         self.import_button = MenuAction(self.management, "Import profile …", self.import_profile)
         self.management.add_separator()
         self.remove = MenuAction(self.management, "Remove game version …", self.uninstall)
-        footer = ttk.Frame(self.root); footer.grid(row=5, column=0, sticky="ew", padx=22, pady=(12, 16))
+        footer = ttk.Frame(self.root); footer.grid(row=3, column=0, sticky="ew", padx=22, pady=(12, 16))
         footer.columnconfigure(1, weight=1)
         self.refresh_button = ttk.Button(footer, text="Refresh versions", style="Quiet.TButton", command=self.refresh)
         self.refresh_button.grid(row=0, column=0, sticky="w")
@@ -182,6 +192,8 @@ class Window:
         self.update_button.grid(row=0, column=2, padx=12); self.update_button.grid_remove()
         self.logs_button = ttk.Button(footer, text="Logs", style="Quiet.TButton", command=lambda: open_folder(manager.root / "logs"))
         self.logs_button.grid(row=0, column=3, sticky="e")
+        self.browser = ServerBrowser(self.server_tab, manager.root / "server-favorites.json", self.join_server)
+        self.tabs.bind("<<NotebookTabChanged>>", self.tab_changed)
         self.preferences = manager.root / "preferences.json"
         try:
             self.preferred = json.loads(self.preferences.read_text()).get("selected")
@@ -285,7 +297,12 @@ class Window:
         self.manage_button.configure(state="normal" if valid and not self.busy else "disabled")
         self.refresh_button.configure(state="disabled" if self.busy else "normal")
         self.folder_button.configure(state="disabled" if self.busy else "normal")
-        self.servers_button.configure(state="disabled" if self.busy else "normal")
+        versions = [
+            (item_key, release["version"], target, item_key in self.local)
+            for item_key, (release, target, _) in self.items.items() if item_key in self.local or self.fresh
+        ]
+        versions.sort(key=lambda item: (version_key(item[1]), item[3]), reverse=True)
+        self.browser.set_versions(versions, key, self.busy)
         if self.busy and self.cancellable:
             self.pause.grid(); self.pause.configure(state="normal")
         else:
@@ -353,17 +370,16 @@ class Window:
     def refresh(self):
         self.work("Checking available versions …", lambda: ("catalog", *self.manager.load_catalog(self.config["catalog_url"])))
 
-    def open_server_browser(self):
-        versions = [
-            (key, release["version"], target, key in self.local)
-            for key, (release, target, _) in self.items.items() if key in self.local or self.fresh
-        ]
-        versions.sort(key=lambda item: (version_key(item[1]), item[3]), reverse=True)
-        selection = self.list.selection()
-        ServerBrowser(
-            self.root, self.manager.root / "server-favorites.json", versions, selection[0] if selection else None,
-            lambda address, key: self.install_or_play(True, key=key, connect=address),
-        )
+    def tab_changed(self, _event):
+        if self.tabs.select() == str(self.server_tab):
+            self.browser.activate()
+
+    def join_server(self, address, key):
+        if self.busy or key not in self.items:
+            return
+        self.list.selection_set(key)
+        self.tabs.select(self.play_tab)
+        self.install_or_play(True, key=key, connect=address)
 
     def install_or_play(self, play, *, key=None, connect=None):
         key = key if key is not None else self.list.selection()[0]
@@ -381,7 +397,8 @@ class Window:
                     started=lambda: self.events.put(("status", "Game running. Have fun!")))
                 return "Game closed." if code == 0 else f"Game exited (code {code}). See the log for details."
             return "Installation complete."
-        self.work("Preparing game …", operation, cancellable=not play or key not in self.local)
+        label = f"Preparing to join {connect} …" if connect else "Preparing game …"
+        self.work(label, operation, cancellable=not play or key not in self.local)
 
     def verify(self):
         release, target, _ = self.items[self.list.selection()[0]]

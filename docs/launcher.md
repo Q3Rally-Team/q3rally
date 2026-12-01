@@ -30,12 +30,23 @@ roll back on failure. An intact installed game can launch offline. File checks,
 repair, running-game protection, diagnostic logs and launcher self-update are
 included. Workflows create test artifacts and never publish releases automatically.
 
-**Server browser** combines the public Q3Rally lists from dpmaster and the
-ioquake3 directory. The list shows the map, game mode, human players, bots,
-ping and the reported game version when available. Choose a server or enter an
-address, select a game version and use **Join**. If the reported version is
-available, selecting the server preselects that version. Favorites are saved
-locally and can be used when the master servers are unavailable.
+The **Servers** tab combines the public Q3Rally lists from dpmaster and the
+ioquake3 directory. It shows the map, game mode, human players, bots, ping and
+the reported game version when available. Track names come from the game
+and Ladder metadata, with map IDs as the fallback. Search by server name,
+track name or ID, mode or address, or filter by favorites and servers with
+human players online.
+Choose a server or enter an address, select a game version and use **Join**.
+The reported version is preselected when available. The launcher shows
+download and launch progress in **Play** and retains your server filters and
+selection when you switch back. Favorites are saved locally and can be used
+when the master servers are unavailable.
+
+Select one of the two official servers to see its five most recent Ladder
+matches. Use **Only with players** to skip bot-only matches. **Track records**
+shows the fastest human laps and completed sprints by track, mode, direction
+and weather. Match reports that include a route length get separate entries
+for each length. **Refresh** also reloads the Ladder data for the selection.
 
 Writable data is separate from installed files:
 
