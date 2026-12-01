@@ -39,6 +39,7 @@ def main(argv=None):
         "--hidden-import", "_cffi_backend",
         "--add-data", str(ROOT / "engine/docs/COPYING.txt") + os.pathsep + ".",
         "--add-data", str(ROOT / "launcher/assets") + os.pathsep + "launcher/assets",
+        "--add-data", str(ROOT / "baseq3r/scripts/*.arena") + os.pathsep + "launcher/assets/arenas",
         "--add-data", str(args.config.resolve()) + os.pathsep + "launcher", str(ROOT / "run_launcher.py")]
     if sys.platform == "darwin":
         command += ["--osx-bundle-identifier", "com.q3rally.launcher"]

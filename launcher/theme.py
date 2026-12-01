@@ -59,6 +59,16 @@ def configure(root, ttk):
     style = ttk.Style(root)
     style.theme_use("clam")
     style.configure(".", background=BACKGROUND, foreground=TEXT, font=(body, 12))
+    style.configure("TNotebook", background=PANEL, bordercolor=BORDER,
+                    lightcolor=BORDER, darkcolor=BORDER, borderwidth=1)
+    style.configure("TNotebook.Tab", background=PANEL, foreground=MUTED, bordercolor=PANEL,
+                    lightcolor=PANEL, darkcolor=PANEL, focuscolor=ACCENT, padding=(12, 4), font=(body, 12))
+    style.map("TNotebook.Tab", background=[("selected", "#422213"), ("active", FIELD)],
+              foreground=[("selected", TEXT), ("active", TEXT)],
+              bordercolor=[("selected", ACCENT_DIM)], lightcolor=[("selected", ACCENT_DIM), ("", PANEL)],
+              darkcolor=[("selected", ACCENT_DIM)], padding=[])
+    style.configure("Launcher.TNotebook", tabmargins=(32, 0, 0, 0))
+    style.configure("Launcher.TNotebook.Tab", padding=(18, 7), font=(heading, 16, "bold"))
     style.configure("Card.TFrame", background=PANEL, bordercolor=BORDER, borderwidth=1, relief="solid")
     style.configure("Card.TLabel", background=PANEL)
     style.configure("Muted.TLabel", foreground=MUTED)
@@ -73,14 +83,30 @@ def configure(root, ttk):
     style.map("Primary.TButton", background=[("disabled", "#332219"), ("active", ACCENT_DIM)],
               foreground=[("disabled", QUIET)], bordercolor=[("disabled", "#443126"), ("!disabled", ACCENT)])
     style.configure("Quiet.TButton", background=BACKGROUND, borderwidth=0, padding=(10, 8), foreground=MUTED)
+    style.configure("Server.TEntry", foreground=TEXT, fieldbackground=FIELD, insertcolor=TEXT,
+                    bordercolor=BORDER, lightcolor=FIELD, darkcolor=FIELD, padding=(8, 6))
+    style.map("Server.TEntry", bordercolor=[("focus", ACCENT)])
+    style.configure("Server.TCombobox", foreground=TEXT, fieldbackground=FIELD, background=FIELD,
+                    bordercolor=BORDER, lightcolor=FIELD, darkcolor=FIELD, arrowcolor=TEXT,
+                    selectbackground="#422213", selectforeground=TEXT, padding=(8, 6))
+    style.map("Server.TCombobox", fieldbackground=[("disabled", PANEL), ("readonly", FIELD)],
+              foreground=[("disabled", QUIET), ("readonly", TEXT)], bordercolor=[("focus", ACCENT)])
+    root.option_add("*TCombobox*Listbox.background", FIELD)
+    root.option_add("*TCombobox*Listbox.foreground", TEXT)
+    root.option_add("*TCombobox*Listbox.selectBackground", "#422213")
+    root.option_add("*TCombobox*Listbox.selectForeground", TEXT)
     style.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT,
                     rowheight=58, borderwidth=0, bordercolor=PANEL, lightcolor=PANEL,
                     darkcolor=PANEL, relief="flat", font=(body, 12))
+    style.configure("GameVersions.Treeview", rowheight=40)
+    style.configure("Servers.Treeview", rowheight=34)
+    style.configure("Ladder.Treeview", rowheight=25)
     style.map("Treeview", background=[("selected", "#422213")], foreground=[("selected", TEXT)],
               bordercolor=[("focus", BORDER)])
     style.configure("Treeview.Heading", background=PANEL, foreground=QUIET, borderwidth=0,
                     relief="flat", font=(mono, 10), padding=(8, 12))
     style.map("Treeview.Heading", background=[("active", PANEL)])
+    style.configure("Ladder.Treeview.Heading", padding=(6, 4))
     style.configure("Horizontal.TProgressbar", background=ACCENT, troughcolor=BORDER,
                     borderwidth=0, bordercolor=BORDER, lightcolor=ACCENT, darkcolor=ACCENT)
     style.configure("Vertical.TScrollbar", background=BORDER, troughcolor=PANEL, borderwidth=0,
