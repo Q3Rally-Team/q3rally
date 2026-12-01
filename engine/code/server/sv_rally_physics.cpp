@@ -22,6 +22,7 @@ extern "C" {
 
 #include "sv_rally_physics.h"
 #include "../thirdparty/bullet3-3.25/src/btBulletDynamicsCommon.h"
+#include "../thirdparty/bullet3-3.25/src/LinearMath/btAlignedObjectArray.h"
 
 #include <algorithm>
 #include <cmath>
@@ -126,7 +127,7 @@ static float PlaneDistance( const cplane_t *plane, const btVector3 &point ) {
 		plane->normal[2] * point.z() - plane->dist;
 }
 
-static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &points,
+static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btVector3> &points,
 	btVector3 &center ) {
 	int i, j, k, l;
 	qboolean outwardNormals = qtrue;
@@ -186,7 +187,7 @@ static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &
 				}
 				if ( !valid )
 					continue;
-				for ( size_t p = 0; p < points.size(); p++ ) {
+				for ( int p = 0; p < points.size(); p++ ) {
 					if ( ( points[p] - point ).length2() < 0.01f ) {
 						valid = qfalse;
 						break;
@@ -226,7 +227,7 @@ static void AddBrushWorld( void ) {
 	rallyWorld->brushes = new btCompoundShape( true, cm.numBrushes );
 	for ( i = 0; i < cm.numBrushes; i++ ) {
 		const cbrush_t *brush = &cm.brushes[i];
-		std::vector<btVector3> points;
+		btAlignedObjectArray<btVector3> points;
 		btVector3 center;
 		btConvexHullShape *shape;
 		btTransform childTransform;
@@ -239,7 +240,7 @@ static void AddBrushWorld( void ) {
 			continue;
 
 		shape = new btConvexHullShape();
-		for ( p = 0; p < (int)points.size(); p++ )
+		for ( p = 0; p < points.size(); p++ )
 			shape->addPoint( points[p], false );
 		shape->recalcLocalAabb();
 		shape->setMargin( 0.04f );
@@ -296,7 +297,7 @@ static void AddPatchWorld( void ) {
 		for ( f = 0; f < patch->pc->numFacets; f++ ) {
 			facet_t *facet = &patch->pc->facets[f];
 			patchPlane_t *surfacePlane;
-			std::vector<btVector3> facetPoints;
+			btAlignedObjectArray<btVector3> facetPoints;
 			int b;
 
 			if ( facet->surfacePlane < 0 || facet->surfacePlane >= patch->pc->numPlanes )
@@ -355,7 +356,7 @@ static void AddPatchWorld( void ) {
 			}
 
 			if ( facetPoints.size() >= 3 ) {
-				size_t p;
+				int p;
 				for ( p = 1; p + 1 < facetPoints.size(); p++ ) {
 					rallyWorld->patchMesh->addTriangle( facetPoints[0], facetPoints[p],
 						facetPoints[p + 1], true );
