@@ -261,6 +261,17 @@ class LauncherTests(unittest.TestCase):
             argv = popen.call_args.args[0]
             self.assertEqual(argv[-3:], ["+set", "fs_homepath", str(self.manager.root / "user-data/0.8")])
 
+    def test_join_uses_normal_game_start_and_rejects_extra_engine_commands(self):
+        self.install()
+        with patch("launcher.core.subprocess.Popen") as popen:
+            popen.return_value.wait.return_value = 0
+            with self.assertRaises(LauncherError):
+                self.manager.run("0.8", "windows-x86_64", connect="example.net +quit")
+            popen.assert_not_called()
+            self.assertEqual(self.manager.run("0.8", "windows-x86_64", connect="[::1]:27961"), 0)
+            self.assertEqual(popen.call_args.args[0][-5:],
+                             ["+set", "fs_homepath", str(self.manager.root / "user-data/0.8"), "+connect", "[::1]:27961"])
+
     def test_real_downloaded_program_starts_and_logs_arguments(self):
         if os.name == "nt":
             if not shutil.which("gcc"):

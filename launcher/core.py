@@ -27,6 +27,7 @@ import zipfile
 from nacl.signing import VerifyKey
 import psutil
 from . import __version__
+from .servers import format_address, parse_address
 
 LOG = logging.getLogger("q3rally.launcher")
 MAX_CATALOG = 4 * 1024 * 1024
@@ -689,7 +690,13 @@ class Manager:
             if directory.exists():
                 shutil.rmtree(directory)
 
-    def run(self, version, target, *, cancel=None, started=None):
+    def run(self, version, target, *, cancel=None, started=None, connect=None):
+        destination = None
+        if connect is not None:
+            try:
+                destination = format_address(*parse_address(connect))
+            except ValueError as error:
+                raise LauncherError(str(error)) from error
         directory = self.path(version, target)
         with file_lock(self.locks / (self.product + "-" + directory.name + ".lock")):
             if processes_using(directory):
@@ -703,6 +710,8 @@ class Manager:
             home.mkdir(parents=True, exist_ok=True)
             logs = self.root / "logs"; logs.mkdir(exist_ok=True)
             command = [str(executable), "+set", "fs_basepath", str(executable.parent), "+set", "fs_homepath", str(home)]
+            if destination:
+                command.extend(("+connect", destination))
             logpath = logs / (version + "-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f") + ".log")
             options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
             with logpath.open("wb") as log:

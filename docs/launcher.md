@@ -30,6 +30,13 @@ roll back on failure. An intact installed game can launch offline. File checks,
 repair, running-game protection, diagnostic logs and launcher self-update are
 included. Workflows create test artifacts and never publish releases automatically.
 
+**Server browser** combines the public Q3Rally lists from dpmaster and the
+ioquake3 directory. The list shows the map, game mode, human players, bots,
+ping and the reported game version when available. Choose a server or enter an
+address, select a game version and use **Join**. If the reported version is
+available, selecting the server preselects that version. Favorites are saved
+locally and can be used when the master servers are unavailable.
+
 Writable data is separate from installed files:
 
 - Windows: `%LOCALAPPDATA%/Q3RallyLauncher`

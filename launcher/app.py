@@ -11,6 +11,7 @@ import threading
 
 from . import __version__
 from .core import Manager, LauncherError, atomic_json, default_root, version_key
+from .server_browser import ServerBrowser
 from . import theme
 
 
@@ -102,6 +103,8 @@ class Window:
         ttk.Label(intro, textvariable=self.recommendation, style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.connection = tk.StringVar(value="CONNECTING")
         ttk.Label(intro, textvariable=self.connection, style="Eyebrow.TLabel").grid(row=1, column=1, sticky="e")
+        self.servers_button = ttk.Button(intro, text="Server browser", command=self.open_server_browser)
+        self.servers_button.grid(row=0, column=1, sticky="e", padx=(16, 0), pady=(0, 4))
         content = ttk.Frame(self.root); content.grid(row=3, column=0, sticky="nsew", padx=32)
         content.columnconfigure(0, minsize=430); content.columnconfigure(1, weight=1); content.rowconfigure(0, weight=1)
         versions = ttk.Frame(content, style="Card.TFrame", padding=18)
@@ -187,8 +190,9 @@ class Window:
         self.envelope, self.catalog = manager.cached_catalog()
         self.fill()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
-        self.root.after(80, self.poll)
-        self.root.after(100, self.refresh)
+        self.root.bind("<Destroy>", self.destroyed)
+        self.poll_id = self.root.after(80, self.poll)
+        self.refresh_id = self.root.after(100, self.refresh)
         maximize_window(self.root)
 
     def choose_install_directory(self):
@@ -281,6 +285,7 @@ class Window:
         self.manage_button.configure(state="normal" if valid and not self.busy else "disabled")
         self.refresh_button.configure(state="disabled" if self.busy else "normal")
         self.folder_button.configure(state="disabled" if self.busy else "normal")
+        self.servers_button.configure(state="disabled" if self.busy else "normal")
         if self.busy and self.cancellable:
             self.pause.grid(); self.pause.configure(state="normal")
         else:
@@ -343,15 +348,27 @@ class Window:
                     self.fill()
         except queue.Empty:
             pass
-        self.root.after(80, self.poll)
+        self.poll_id = self.root.after(80, self.poll)
 
     def refresh(self):
         self.work("Checking available versions …", lambda: ("catalog", *self.manager.load_catalog(self.config["catalog_url"])))
 
-    def install_or_play(self, play):
-        release, target, _ = self.items[self.list.selection()[0]]
+    def open_server_browser(self):
+        versions = [
+            (key, release["version"], target, key in self.local)
+            for key, (release, target, _) in self.items.items() if key in self.local or self.fresh
+        ]
+        versions.sort(key=lambda item: (version_key(item[1]), item[3]), reverse=True)
+        selection = self.list.selection()
+        ServerBrowser(
+            self.root, self.manager.root / "server-favorites.json", versions, selection[0] if selection else None,
+            lambda address, key: self.install_or_play(True, key=key, connect=address),
+        )
+
+    def install_or_play(self, play, *, key=None, connect=None):
+        key = key if key is not None else self.list.selection()[0]
+        release, target, _ = self.items[key]
         version = release["version"]
-        key = f"{version}|{target}"
         if not play and key in self.local and not self.messages.askyesno("Reinstall", "Reinstall this game version? Your profiles and demos will be kept."):
             return
         def operation():
@@ -360,7 +377,7 @@ class Window:
                     progress=lambda done, total: self.events.put(("progress", (done, total))))
             if play:
                 self.events.put(("status", "Preparing saved games …"))
-                code = self.manager.run(version, target, cancel=self.cancel,
+                code = self.manager.run(version, target, cancel=self.cancel, connect=connect,
                     started=lambda: self.events.put(("status", "Game running. Have fun!")))
                 return "Game closed." if code == 0 else f"Game exited (code {code}). See the log for details."
             return "Installation complete."
@@ -407,6 +424,11 @@ class Window:
     def close(self):
         self.cancel.set()
         self.root.destroy()
+
+    def destroyed(self, event):
+        if event.widget is self.root:
+            self.root.after_cancel(self.poll_id)
+            self.root.after_cancel(self.refresh_id)
 
 
 def main(argv=None):
