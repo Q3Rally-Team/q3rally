@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "tr_types.h"
 
-#define	REF_API_VERSION		8
+#define	REF_API_VERSION		9
 
 //
 // these are the functions exported by the refresh module
@@ -109,6 +109,14 @@ typedef struct {
 	// height of the highest surface seen from the sky; params = origin x,
 	// origin y, cell size. Wet ground and snow only lie where weather lands.
 	void	(*SetWeatherGrid)( const short *heights, int width, int height, const float *params );
+	// Native Paintshop source decoding and reusable live preview layers.
+	qboolean (*ReadPaintshopTexture)( const char *path, int size, byte *rgba );
+	qboolean (*UpdatePaintshopPreview)( int layer, byte *rgba );
+	// Q3Rally benchmark: GPU time per part of the frame. start resets the
+	// sums and starts measuring; otherwise measuring stops and report gets
+	// "name ms;name ms;..." (milliseconds per frame, averaged), or "" when
+	// the renderer or the driver cannot measure.
+	void	(*GpuTimers)( qboolean start, char *report, int size );
 } refexport_t;
 
 //

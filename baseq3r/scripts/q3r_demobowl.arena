@@ -1,46 +1,12 @@
 {
-//MAP FILE NAME
-map "q3r_demobowl"
-
-//IN-GAME MAP NAME
-longname "Destroy Yourself Now"
-
-//AUTHOR OF THE MAP
-author "Stecki"
-
-//GAME TYPE SUPPORTS
-type "q3r_dm q3r_team_dm q3r_derby"
-
-//CUSTOM BOTS
-bots "Jennifer Jim Vlad Zack"
-
-//PLAYER STARTS
-starts "16"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "LG,RL,RG"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Good"
-
-//TEAMS
-teams "All"
+	map "q3r_demobowl"
+	longname "Destroy Yourself Now"
+	author "Stecki"
+	type "q3r_dm q3r_team_dm q3r_derby"
+	bots "Tony Bobby Sam Vlad Josh Steve Janine Kuro Tanya Jim Tobias"
+	starts "16"
+	weapons "LG,RL,RG"
+	powerups "None"
+	botsupport "Good"
+	teams "2"
 }

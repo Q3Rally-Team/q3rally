@@ -199,13 +199,18 @@ static qboolean Flame_BestTargetPoint( gentity_t *target, const vec3_t start, co
 	qboolean	found;
 
 	numPoints = 0;
-	VectorCopy( target->r.currentOrigin, points[numPoints++] );
+	/* VectorCopy is a macro that evaluates its target three times in native
+	 * builds: never pass points[numPoints++] (it overflowed this array). */
+	VectorCopy( target->r.currentOrigin, points[numPoints] );
+	numPoints++;
 
 	if ( target->frontBounds ) {
-		VectorCopy( target->frontBounds->r.currentOrigin, points[numPoints++] );
+		VectorCopy( target->frontBounds->r.currentOrigin, points[numPoints] );
+		numPoints++;
 	}
 	if ( target->rearBounds ) {
-		VectorCopy( target->rearBounds->r.currentOrigin, points[numPoints++] );
+		VectorCopy( target->rearBounds->r.currentOrigin, points[numPoints] );
+		numPoints++;
 	}
 
 	found = qfalse;

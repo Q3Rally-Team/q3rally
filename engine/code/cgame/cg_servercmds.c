@@ -179,6 +179,7 @@ cg.scores[i].kothHoldTimeMs = atoi(CG_Argv(i * SCOREBOARD_FIELDS_PER_CLIENT + 28
 	CG_SetScoreSelection(NULL);
 #endif
 
+	CG_ModernHUD_CombatScores();	/* the combat end screen's minutes */
 }
 
 /* "abStats <count> (<client> <goals> <assists> <saves> <shots> <demos> <bestShotKmh>)*" */
@@ -283,6 +284,7 @@ and whenever the server updates any serverinfo flagged cvars
 void CG_ParseServerinfo( void ) {
 	const char	*info;
 	const char	*sysinfo;
+	const char	*tutorial;
 	char	*mapname;
 
 	info = CG_ConfigString( CS_SERVERINFO );
@@ -306,6 +308,9 @@ void CG_ParseServerinfo( void ) {
 	Q_strncpyz( cgs.blueTeam, Info_ValueForKey( info, "g_blueTeam" ), sizeof(cgs.blueTeam) );
 	trap_Cvar_Set("g_blueTeam", cgs.blueTeam);
 	cgs.eliminationWeapons = atoi( Info_ValueForKey( info, "g_eliminationWeapons" ) );
+	tutorial = Info_ValueForKey( info, "g_tutorial" );
+	/* If serverinfo runs out of room, keep the state learned from a tutorial card. */
+	if ( *tutorial ) cgs.tutorial = atoi( tutorial ) ? qtrue : qfalse;
 
 	cgs.car_spring = atof( Info_ValueForKey( sysinfo, "car_spring" ) );
 	if ( cgs.car_spring <= 0.0f ) {
@@ -491,7 +496,7 @@ static void CG_ParseKothStatus( void ) {
 	int capturePct;
 	float hillX, hillY, hillZ, hillRadius;
 	float halfX, halfY;
-	int capturer;
+	int capturer, presence;
 	qboolean haveHillOrigin;
 	qboolean haveHillRadius;
 	int oldOwner;
@@ -547,6 +552,13 @@ static void CG_ParseKothStatus( void ) {
 			cgs.kothHillHalf[0] = halfX;
 			cgs.kothHillHalf[1] = halfY;
 		}
+	}
+	/* Optional: the players of each team on the hill */
+	cgs.kothPresence[0] = cgs.kothPresence[1] = -1;
+	if ( CG_ParseNextKothInt( &cursor, &presence ) ) {
+		cgs.kothPresence[0] = presence;
+		if ( CG_ParseNextKothInt( &cursor, &presence ) ) cgs.kothPresence[1] = presence;
+		else cgs.kothPresence[0] = -1;
 	}
 	if ( cg.kothStatusInitialized && oldOwner != cgs.kothOwner ) {
 		cg.kothOwnerChangeTime = cg.time;	/* crown hop, also for spectators */
@@ -800,6 +812,9 @@ static void CG_ConfigStringModified( void ) {
 	else if ( num == CS_WEATHER ) {
 		CG_WeatherConfigStringModified();
 	}
+	else if ( num == CS_WEATHERNEXT ) {
+		CG_WeatherNextModified();
+	}
 	// Q3Rally Code END - Intro Camera
 	else if ( num == CS_SHADERSTATE ) {
 		CG_ShaderStateChanged();
@@ -892,6 +907,27 @@ A tournement restart will clear everything, but doesn't
 require a reload of all the media
 ===============
 */
+/* A new heat of a Drag match: per-car race state from the last heat goes. */
+static void CG_DragNewHeat( void ) {
+	centity_t *cent;
+	int i;
+	cg.countDownPrint[0] = '\0';
+	cg.countDownEnd = 0;
+	CG_ResetDragStartSounds();
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		cent = &cg_entities[i];
+		cent->finishRaceTime = 0;
+		cent->startRaceTime = 0;
+		cent->currentPosition = 0;
+		cent->dragPhase = DRAG_WAITING;
+		cent->dragCountdownTime = 0;
+		cent->dragGreenTime = 0;
+		cent->dragLaunchTime = 0;
+		cent->dragFinishTime = 0;
+		cent->dragTrapSpeed = 0;
+	}
+}
+
 static void CG_MapRestart( void ) {
 // Q3Rally Code Start
 	int			i;
@@ -925,13 +961,16 @@ static void CG_MapRestart( void ) {
 	cg.soundBufferIn = 0;
 	cg.soundBufferOut = 0;
 	cg.soundTime = 0;
+	cg.countDownPrint[0] = '\0';
+	cg.countDownEnd = 0;
+	CG_ResetDragStartSounds();
 	memset( cg.soundBuffer, 0, sizeof( cg.soundBuffer ) );
 	memset( cg.hudToastQueue, 0, sizeof( cg.hudToastQueue ) );
 
 	cgs.voteTime = 0;
 
         cg.mapRestart = qtrue;
-        CG_ResetEliminationTimeline();
+        CG_ResetElimination();
 
 	cg.ghostRecordingActive = qfalse;
 	cg.ghostRecording.valid = qfalse;
@@ -968,7 +1007,15 @@ static void CG_MapRestart( void ) {
 		cent->startRaceTime = 0;
 		cent->startLapTime = 0;
 		cent->lastStartLapTime = 0;
+		cent->dragPhase = DRAG_WAITING;
+		cent->dragCountdownTime = 0;
+		cent->dragGreenTime = 0;
+		cent->dragLaunchTime = 0;
+		cent->dragFinishTime = 0;
+		cent->dragTrapSpeed = 0;
 	}
+	memset( &cgs.dragMatch, 0, sizeof( cgs.dragMatch ) );
+	CG_DragLogReset( &cgs.dragLog );
 // END
 
 #ifdef MISSIONPACK
@@ -1521,6 +1568,7 @@ static void CG_ParsePositions( void ) {
 		client = atoi(CG_Argv(i*2 + 2));
 		newPos = atoi(CG_Argv(i*2 + 3));
 
+		CG_RaceResultPosition( client, newPos );
 		if (cg_entities[client].currentPosition != newPos){
 			cg_entities[client].currentPosition = newPos;
 			cg_entities[client].positionChangeTime = cg.time;
@@ -1772,65 +1820,30 @@ static void CG_ParseGhostDone( void ) {
 
 static int cgLastElimStatusTime = -1;
 
-void CG_ResetEliminationTimeline( void ) {
+/* a new map: nobody is out */
+void CG_ResetElimination( void ) {
 	int i;
 
-        memset( cg.elimTimelineEvents, 0, sizeof( cg.elimTimelineEvents ) );
-        cg.elimTimelineCount = 0;
+	CG_ModernHUD_ElimReset();	/* the end screen's record, LCS's "Still in" */
+	CG_ModernHUD_TutorialReset();
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
 		cg_entities[i].eliminationOut = qfalse;
 	}
 }
 
-void CG_AddEliminationTimelineEvent( int clientNum, int round, int remaining, int timestamp ) {
-        int index;
+/* elim_event <client> <round> <remaining> <time>: someone is out of an
+ * elimination race (the end screen orders by it) */
+static void CG_ParseEliminationEvent( void ) {
+	int clientNum;
 
-        if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
-                return;
-        }
-
-        if ( round < 0 ) {
-                round = 0;
-        }
-
-        if ( remaining < 0 ) {
-                remaining = 0;
-        }
-
-        if ( cg.elimTimelineCount >= ELIM_TIMELINE_MAX_EVENTS ) {
-                int i;
-
-                for ( i = 1; i < ELIM_TIMELINE_MAX_EVENTS; ++i ) {
-                        cg.elimTimelineEvents[i - 1] = cg.elimTimelineEvents[i];
-                }
-
-                cg.elimTimelineCount = ELIM_TIMELINE_MAX_EVENTS - 1;
-        }
-
-        index = cg.elimTimelineCount;
-        cg.elimTimelineEvents[index].clientNum = clientNum;
-        cg.elimTimelineEvents[index].round = round;
-        cg.elimTimelineEvents[index].remaining = remaining;
-        cg.elimTimelineEvents[index].timestamp = timestamp;
-        cg.elimTimelineCount++;
-}
-
-static void CG_ParseEliminationTimelineEvent( void ) {
-        int clientNum;
-        int round;
-        int remaining;
-        int timestamp;
-
-        if ( trap_Argc() < 5 ) {
-                return;
-        }
-
-        clientNum = atoi( CG_Argv( 1 ) );
-        round = atoi( CG_Argv( 2 ) );
-        remaining = atoi( CG_Argv( 3 ) );
-        timestamp = atoi( CG_Argv( 4 ) );
-
-        CG_AddEliminationTimelineEvent( clientNum, round, remaining, timestamp );
+	if ( trap_Argc() < 5 ) {
+		return;
+	}
+	clientNum = atoi( CG_Argv( 1 ) );
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		return;
+	}
+	CG_ModernHUD_ElimEvent( clientNum, atoi( CG_Argv( 2 ) ), atoi( CG_Argv( 4 ) ) );
 }
 
 static void CG_ParseEliminationStatus( void ) {
@@ -1854,6 +1867,9 @@ static void CG_ParseEliminationStatus( void ) {
 	if ( eventType == 1 && clientNum >= 0 && clientNum < MAX_CLIENTS ) {
 		cg_entities[clientNum].eliminationOut = qtrue;
 	}
+	if ( eventType == 2 ) {
+		CG_ModernHUD_ElimWinner( clientNum );	/* the end screen's order */
+	}
 
         if ( cg.snap && clientNum == cg.snap->ps.clientNum ) {
                 isLocal = qtrue;
@@ -1866,6 +1882,7 @@ static void CG_ParseEliminationStatus( void ) {
                 cg.eliminationWarningActive = qfalse;
                 cg.eliminationWarningTime = 0;
                 CG_CheckEliminationWarning( cg.eliminationPlayersRemaining );
+                if ( !isLocal ) CG_ModernHUD_Eliminated( clientNum, remaining );
 
                 if ( cgs.media.eliminationEliminatedSound && !isLocal ) {
                         trap_S_StartLocalSound( cgs.media.eliminationEliminatedSound, CHAN_ANNOUNCER );
@@ -1891,6 +1908,7 @@ Cmd_Argc() / Cmd_Argv()
 static void CG_ServerCommand( void ) {
 	const char	*cmd;
 	char		text[MAX_SAY_TEXT];
+	qboolean	shown;
 // Q3Rally Code Start
 	int			i1, i2;
 // END
@@ -1903,6 +1921,104 @@ static void CG_ServerCommand( void ) {
 	}
 	if ( !strcmp( cmd, "cleanSector" ) ) {
 		CG_QueueHudToast( HUD_TOAST_CLEAN_SECTOR_ITEM );
+		return;
+	}
+
+	if ( !strcmp( cmd, "dragTourney" ) ) {
+		int size = atoi( CG_Argv( 1 ) ), played, i, arg;
+		memset( &cgs.dragTourney, 0, sizeof( cgs.dragTourney ) );
+		if ( size != 4 && size != 8 && size != 16 ) return;
+		played = atoi( CG_Argv( 3 ) );
+		if ( played < 0 || played > size || trap_Argc() < 6 + 2 * size + 3 * played ) return;
+		cgs.dragTourney.size = size;
+		cgs.dragTourney.bestOf = atoi( CG_Argv( 2 ) );
+		cgs.dragTourney.played = played;
+		cgs.dragTourney.current[0] = atoi( CG_Argv( 4 ) );
+		cgs.dragTourney.current[1] = atoi( CG_Argv( 5 ) );
+		for ( i = 0, arg = 6; i < size; i++, arg += 2 ) {
+			Q_strncpyz( cgs.dragTourney.name[i], CG_Argv( arg ), sizeof( cgs.dragTourney.name[i] ) );
+			cgs.dragTourney.human[i] = atoi( CG_Argv( arg + 1 ) ) ? qtrue : qfalse;
+		}
+		for ( i = 0; i < played; i++, arg += 3 ) {
+			cgs.dragTourney.winner[i] = atoi( CG_Argv( arg ) ) ? 1 : 0;
+			cgs.dragTourney.wins[i][0] = atoi( CG_Argv( arg + 1 ) );
+			cgs.dragTourney.wins[i][1] = atoi( CG_Argv( arg + 2 ) );
+		}
+		return;
+	}
+
+	/* the tournament's cars: each bot's from its bot file, so the podium can
+	 * show it after the server sent the bot away */
+	if ( !strcmp( cmd, "dragTourneyCars" ) ) {
+		int i;
+		memset( cgs.dragTourneyCar, 0, sizeof( cgs.dragTourneyCar ) );
+		for ( i = 0; i < 16 && i + 1 < trap_Argc(); i++ ) {
+			Q_strncpyz( cgs.dragTourneyCar[i], CG_Argv( i + 1 ), sizeof( cgs.dragTourneyCar[i] ) );
+		}
+		return;
+	}
+
+	if ( !strcmp( cmd, "dragMatch" ) ) {
+		static int lastHeatToast;
+		int heat, count, i;
+		if ( cgs.gametype != GT_DRAG || trap_Argc() < 6 ) return;
+		heat = atoi( CG_Argv( 2 ) );
+		count = atoi( CG_Argv( 5 ) );
+		if ( count < 0 || count > 2 || trap_Argc() != 6 + 2 * count ) return;
+		if ( cgs.dragMatch.heat && heat != cgs.dragMatch.heat && !atoi( CG_Argv( 3 ) ) ) {
+			CG_DragNewHeat();	/* back on the grid, no map restart */
+		}
+		cgs.dragMatch.bestOf = atoi( CG_Argv( 1 ) );
+		cgs.dragMatch.heat = heat;
+		cgs.dragMatch.over = atoi( CG_Argv( 3 ) ) ? qtrue : qfalse;
+		cgs.dragMatch.winner = atoi( CG_Argv( 4 ) );
+		cgs.dragMatch.count = count;
+		for ( i = 0; i < count; i++ ) {
+			cgs.dragMatch.client[i] = atoi( CG_Argv( 6 + 2 * i ) );
+			cgs.dragMatch.wins[i] = atoi( CG_Argv( 7 + 2 * i ) );
+		}
+		if ( heat != lastHeatToast && !cgs.dragMatch.over && cgs.dragMatch.bestOf > 1 && heat > 0 ) {
+			/* a heat of a match begins: which, and how it stands */
+			char title[32], sub[64];
+			lastHeatToast = heat;
+			Com_sprintf( title, sizeof( title ), "Heat %d of %d", heat, cgs.dragMatch.bestOf );
+			Com_sprintf( sub, sizeof( sub ), "BEST OF %d", cgs.dragMatch.bestOf );
+			if ( count == 2 && cg.snap ) {
+				int me = cgs.dragMatch.client[0] == cg.snap->ps.clientNum ? 0 : cgs.dragMatch.client[1] == cg.snap->ps.clientNum ? 1 : -1;
+				int a = cgs.dragMatch.wins[0], b = cgs.dragMatch.wins[1];
+				if ( me >= 0 ) {
+					int mine = cgs.dragMatch.wins[me], theirs = cgs.dragMatch.wins[1 - me];
+					if ( mine > theirs ) Com_sprintf( sub, sizeof( sub ), "YOU LEAD %d - %d", mine, theirs );
+					else if ( mine < theirs ) Com_sprintf( sub, sizeof( sub ), "YOU TRAIL %d - %d", mine, theirs );
+					else if ( mine ) Com_sprintf( sub, sizeof( sub ), "ALL SQUARE %d - %d", mine, theirs );
+				} else if ( a || b ) {
+					Com_sprintf( sub, sizeof( sub ), "%d - %d", a, b );
+				}
+			}
+			CG_QueueHeatToast( title, sub );
+		}
+		return;
+	}
+
+	if ( !strcmp( cmd, "dragStatus" ) ) {
+		int clientNum, phase;
+		centity_t *car;
+		if ( cgs.gametype != GT_DRAG || trap_Argc() != 8 ) return;
+		clientNum = atoi( CG_Argv( 1 ) );
+		phase = atoi( CG_Argv( 2 ) );
+		if ( clientNum < 0 || clientNum >= MAX_CLIENTS ||
+			phase < DRAG_WAITING || phase > DRAG_DNF ) return;
+		car = &cg_entities[clientNum];
+		car->dragPhase = phase;
+		car->dragCountdownTime = atoi( CG_Argv( 3 ) );
+		car->dragGreenTime = atoi( CG_Argv( 4 ) );
+		car->dragLaunchTime = atoi( CG_Argv( 5 ) );
+		car->dragFinishTime = atoi( CG_Argv( 6 ) );
+		car->dragTrapSpeed = atoi( CG_Argv( 7 ) );
+		CG_DragLogStatus( &cgs.dragLog, clientNum,
+		                  phase == DRAG_FINISHED ? CG_DRAG_DONE : phase == DRAG_FALSE_START ? CG_DRAG_FOUL :
+		                  phase == DRAG_DNF ? CG_DRAG_OUT : CG_DRAG_RUNNING,
+		                  car->dragCountdownTime, car->dragGreenTime, car->dragLaunchTime, car->dragFinishTime, car->dragTrapSpeed );
 		return;
 	}
 
@@ -1940,13 +2056,28 @@ static void CG_ServerCommand( void ) {
                 return;
         }
 
+        if ( !strcmp( cmd, "tut" ) ) {
+                CG_ModernHUD_TutorialCommand();
+                return;
+        }
+
+        if ( !strcmp( cmd, "lesson" ) ) {
+                CG_ModernHUD_LessonCommand();
+                return;
+        }
+
+        if ( !strcmp( cmd, "lessonend" ) ) {
+                CG_ModernHUD_LessonEnd();
+                return;
+        }
+
         if ( !strcmp( cmd, "elim_status" ) ) {
                 CG_ParseEliminationStatus();
                 return;
         }
 
         if ( !strcmp( cmd, "elim_event" ) ) {
-                CG_ParseEliminationTimelineEvent();
+                CG_ParseEliminationEvent();
                 return;
         }
 
@@ -1981,7 +2112,8 @@ static void CG_ServerCommand( void ) {
 		const char *message;
 
 		message = CG_Argv(1);
-		CG_Printf( "%s", message );
+		/* the v0.9 HUD: a line under the card ("Tobias entered the game") */
+		CG_Printf( CG_ModernHUD_Notice( message, qfalse ) ? "[skipnotify]%s" : "%s", message );
 
                 if ( message && ( cgs.gametype == GT_ELIMINATION || cgs.gametype == GT_LCS )
                                 && cgLastElimStatusTime != cg.time ) {
@@ -2056,17 +2188,20 @@ static void CG_ServerCommand( void ) {
 
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 		Q_strncpyz( text, CG_Argv(1), MAX_SAY_TEXT );
+		/* the v0.9 HUD shows it under the card: then not in the notify lines too */
+		shown = CG_ModernHUD_Chat( text, qfalse );
 		CG_RemoveChatEscapeChar( text );
-		CG_Printf( "%s\n", text );
+		CG_Printf( shown ? "[skipnotify]%s\n" : "%s\n", text );
 		return;
 	}
 
 	if ( !strcmp( cmd, "tchat" ) ) {
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 		Q_strncpyz( text, CG_Argv(1), MAX_SAY_TEXT );
+		shown = CG_ModernHUD_Chat( text, qtrue );
 		CG_RemoveChatEscapeChar( text );
 		CG_AddToTeamChat( text );
-		CG_Printf( "%s\n", text );
+		CG_Printf( shown ? "[skipnotify]%s\n" : "%s\n", text );
 		return;
 	}
 
@@ -2089,6 +2224,14 @@ static void CG_ServerCommand( void ) {
 
 	if ( !strcmp( cmd, "scores" ) ) {
 		CG_ParseScores();
+		return;
+	}
+
+	/* a hit we dealt: victim, the zone of his car, damage, ram bonus */
+	if ( !strcmp( cmd, "derbyHit" ) ) {
+		if ( cgs.gametype == GT_DERBY ) {
+			CG_QueueDerbyHitToast( atoi( CG_Argv( 1 ) ), atoi( CG_Argv( 2 ) ), atoi( CG_Argv( 3 ) ), atoi( CG_Argv( 4 ) ) != 0 );
+		}
 		return;
 	}
 

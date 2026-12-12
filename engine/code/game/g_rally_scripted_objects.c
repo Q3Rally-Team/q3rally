@@ -295,7 +295,9 @@ static qboolean G_LoadMD3CollisionHull( const char *model, rallyObjectHullCache_
 			}
 			if ( !unique )
 				continue;
-			VectorCopy( point, vertices[numVertices++] );
+			/* not vertices[numVertices++]: the VectorCopy macro evaluates it three times */
+			VectorCopy( point, vertices[numVertices] );
+			numVertices++;
 			AddPointToBounds( point, cache->mins, cache->maxs );
 		}
 	}

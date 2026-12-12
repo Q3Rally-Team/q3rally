@@ -42,6 +42,7 @@ or (at your option) any later version.
 //   lghostresult <client> <won 0|1> <bestLapMs> <ghostLapMs> "<name>"
 
 #include "g_local.h"
+#include "g_profile.h"
 
 #define LGHOST_MAX_ENTRIES              64
 #define LGHOST_POOL_SIZE                4
@@ -856,6 +857,9 @@ void G_GhostLadder_ClientFinished( gentity_t *ent ) {
 	won = bestLapMs < state->opponentLapMs ? qtrue : qfalse;
 	trap_SendServerCommand( -1, va( "lghostresult %d %d %d %d \"%s\"", clientNum, won ? 1 : 0,
 		bestLapMs, state->opponentLapMs, state->opponentName ) );
+	if ( won ) {
+		G_Profile_RecordGhostBeaten( ent->client );
+	}
 	G_LogPrintf( "GhostRace: %d %s %s: %d vs %d\n", clientNum,
 		won ? "beat" : "lost to", state->opponentName, bestLapMs, state->opponentLapMs );
 }

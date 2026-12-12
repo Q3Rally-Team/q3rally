@@ -1,46 +1,12 @@
 {
-//MAP FILE NAME
-map "q3r_ctf4_03"
-
-//IN-GAME MAP NAME
-longname "Industrial Crossfire"
-
-//AUTHOR OF THE MAP
-author "P3rlE"
-
-//GAME TYPE SUPPORTS
-type "q3r_ctf4"
-
-//CUSTOM BOTS
-//bots ""
-
-//PLAYER STARTS
-starts "8"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "SG,GL,RL,RG,PG"
-
-//POWERUPS
-powerups "5"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Bad"
-
-//TEAMS
-teams "4"
+	map "q3r_ctf4_03"
+	longname "Industrial Crossfire"
+	author "P3rlE"
+	type "q3r_ctf4"
+	bots "Bobby Sam Vlad Paul Dean Kuro Emma"
+	starts "8"
+	weapons "SG,GL,RL,RG,PG"
+	powerups "5"
+	botsupport "Bad"
+	teams "4"
 }

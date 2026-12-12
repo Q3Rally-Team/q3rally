@@ -107,6 +107,25 @@ typedef struct cg_atmosphericZone_s {
 } cg_atmosphericZone_t;
 
 static cg_atmosphericEffect_t cg_atmFxList[NUM_ATMOSPHERIC_TYPES];
+
+// Q3Rally: the view the particles are drawn for. The main view makes and
+// moves them; the rear view draws the same drops and flakes again, turned
+// half round about its camera (atmFlip), where the weather reaches
+static const refdef_t	*atmView = &cg.refdef;
+static qboolean			atmFlip;
+static int				atmLastMax[NUM_ATMOSPHERIC_TYPES];	// drawn by the main view this frame
+
+#define ATMOSPHERIC_VIEW_DISTANCE		1500.0f		// the rear view: further is below a pixel
+#define ATMOSPHERIC_VIEW_POLY_BUDGET	500
+
+// turned half round about the view, around the vertical
+static void CG_AtmosphericFlip( vec3_t point )
+{
+	if ( atmFlip ) {
+		point[0] = 2.0f * atmView->vieworg[0] - point[0];
+		point[1] = 2.0f * atmView->vieworg[1] - point[1];
+	}
+}
 static cg_atmosphericZone_t cg_atmZones[NUM_ATMOSPHERIC_TYPES];
 
 #define WEATHER_RAIN_PARTICLES	1000
@@ -117,6 +136,7 @@ static cg_atmosphericZone_t cg_atmZones[NUM_ATMOSPHERIC_TYPES];
 
 static weatherGrid_t	cg_weatherGrid;
 static weatherState_t	cg_weatherState;
+static int				cg_thunderChecked;		// level time the thunder has been played up to
 
 static void CG_Atmospheric_SetParticles( int type, int numParticles, qboolean disableSplashes );
 static int CG_AtmosphericResolveZone( int type, const vec3_t point );
@@ -203,6 +223,8 @@ void CG_WeatherInit( void )
 	}
 
 	CG_WeatherConfigStringModified();
+	CG_WeatherNextModified();
+	cg_thunderChecked = 0;
 
 	cg_atmZones[0].type = 0;
 	cg_atmZones[1].type = 1;
@@ -217,11 +239,14 @@ CG_WeatherUpdate
 Every frame, before the prediction: the ground and the particle counts.
 =================
 */
+static void CG_LightningThunder( void );
+
 void CG_WeatherUpdate( void )
 {
 	int i, type;
 
 	BG_WeatherAdvance( &cg_weatherState, cg.time );
+	CG_LightningThunder();
 
 	for ( i = 0; i < NUM_ATMOSPHERIC_TYPES; i++ ) {
 		type = ( i == 0 ) ? WEATHER_RAIN : WEATHER_SNOW;
@@ -300,6 +325,27 @@ void CG_WeatherWindAt( const vec3_t point, vec3_t out )
 		return;
 	}
 	VectorScale( cg_weatherState.wind, BG_WeatherExposed( &cg_weatherGrid, point ) ? 1.0f : 0.25f, out );
+}
+
+/*
+=================
+CG_WeatherFallAt
+
+How hard it rains and snows on a point, 0 when a roof or a bridge is
+above it or the map has no sky grid.
+=================
+*/
+void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall )
+{
+	*rain = *snowfall = 0.0f;
+	if ( cg_weatherState.intensity <= 0.01f || !BG_WeatherExposed( &cg_weatherGrid, point ) ) {
+		return;
+	}
+	if ( cg_weatherState.anchor.type == WEATHER_RAIN ) {
+		*rain = cg_weatherState.intensity;
+	} else if ( cg_weatherState.anchor.type == WEATHER_SNOW ) {
+		*snowfall = cg_weatherState.intensity;
+	}
 }
 
 float CG_AtmosphericPointWet( const vec3_t point )
@@ -703,7 +749,7 @@ static void CG_RainParticleRender( int type, cg_atmosphericParticle_t *particle 
 
 // Q3Rally Code Start - replaced with a single cvar
 //		if( !cg_lowEffects.integer )
-		if( profile->splash && !particle->impacted && CG_AtmosphericZoneSplashesEnabled( particle->zoneId ) )
+		if( !atmFlip && profile->splash && !particle->impacted && CG_AtmosphericZoneSplashesEnabled( particle->zoneId ) )
 // END
 		{
 			frac = 0.65f + 0.35f * CG_AtmosphericDeterministic01( particle->zoneId, particle->id, 41 );
@@ -723,22 +769,29 @@ static void CG_RainParticleRender( int type, cg_atmosphericParticle_t *particle 
 						1, 1, 1, 0.32f * frac, qfalse, 1.5f + frac, qtrue );
 			}
 		}
-		particle->impacted = qtrue;
+		if ( !atmFlip ) {
+			particle->impacted = qtrue;
+		}
 	}
 	if( len <= 0 )
 		return;
 
 	VectorCopy( particle->deltaNormalized, forward );
+	if ( atmFlip ) {
+		forward[0] = -forward[0];
+		forward[1] = -forward[1];
+		CG_AtmosphericFlip( start );
+	}
 	VectorMA( start, -len, forward, finish );
 
-	line[0] = DotProduct( forward, cg.refdef.viewaxis[1] );
-	line[1] = DotProduct( forward, cg.refdef.viewaxis[2] );
+	line[0] = DotProduct( forward, atmView->viewaxis[1] );
+	line[1] = DotProduct( forward, atmView->viewaxis[2] );
 
-	VectorScale( cg.refdef.viewaxis[1], line[1], right );
-	VectorMA( right, -line[0], cg.refdef.viewaxis[2], right );
+	VectorScale( atmView->viewaxis[1], line[1], right );
+	VectorMA( right, -line[0], atmView->viewaxis[2], right );
 	VectorNormalize( right );
 
-	VectorSubtract( start, cg.refdef.vieworg, forward );
+	VectorSubtract( start, atmView->vieworg, forward );
 	dist = VectorLength( forward );
 	distanceFade = 1.0f - ( dist / profile->maxDistance );
 	if ( distanceFade < 0.15f ) {
@@ -918,11 +971,14 @@ static void CG_SnowParticleRender( int type, cg_atmosphericParticle_t *particle 
 
 	if( start[2] <= particle->minz )
 	{
-		particle->impacted = qtrue;
+		if ( !atmFlip ) {
+			particle->impacted = qtrue;
+		}
 		return;
 	}
+	CG_AtmosphericFlip( start );
 
-	VectorSubtract( start, cg.refdef.vieworg, toViewer );
+	VectorSubtract( start, atmView->vieworg, toViewer );
 	dist = VectorLength( toViewer );
 	distanceFade = 1.0f - ( dist / profile->maxDistance );
 	if ( distanceFade < 0.2f ) {
@@ -936,10 +992,10 @@ static void CG_SnowParticleRender( int type, cg_atmosphericParticle_t *particle 
 	alpha = (byte)( 230.0f * distanceFade );
 	particleSize = particle->weight * ( 0.72f + 0.28f * fabs( cosTumbling ) );
 
-	VectorScale( cg.refdef.viewaxis[1], cosTumbling * particleSize, right );
-	VectorMA( right, sinTumbling * particleSize, cg.refdef.viewaxis[2], right );
-	VectorScale( cg.refdef.viewaxis[2], cosTumbling * particleSize, up );
-	VectorMA( up, -sinTumbling * particleSize, cg.refdef.viewaxis[1], up );
+	VectorScale( atmView->viewaxis[1], cosTumbling * particleSize, right );
+	VectorMA( right, sinTumbling * particleSize, atmView->viewaxis[2], right );
+	VectorScale( atmView->viewaxis[2], cosTumbling * particleSize, up );
+	VectorMA( up, -sinTumbling * particleSize, atmView->viewaxis[1], up );
 
 	VectorAdd( start, right, verts[0].xyz );
 	VectorAdd( verts[0].xyz, up, verts[0].xyz );
@@ -1260,6 +1316,10 @@ void CG_AddAtmosphericEffects()
 	const cg_atmosphericProfile_t	*profile;
 
 // Q3Rally Code Start
+	atmView = &cg.refdef;
+	atmFlip = qfalse;
+	memset( atmLastMax, 0, sizeof( atmLastMax ) );
+
 	if ( !cg_atmosphericLevel.integer ) {
 		for ( i = 0; i < NUM_ATMOSPHERIC_TYPES; i++ ) {
 			cg_atmFxList[i].lastRainTime = cg.time;
@@ -1285,6 +1345,7 @@ void CG_AddAtmosphericEffects()
 			continue;
 		}
 		remainingPolys -= max;
+		atmLastMax[i] = max;
 // END
 		// Q3Rally: the drops and flakes start with the wind of the weather
 		// (the same for everybody); snow a little less (it would fly sideways)
@@ -1334,4 +1395,244 @@ void CG_AddAtmosphericEffects()
 
 		cg_atmFx->lastRainTime = cg.time;
 	}
+}
+
+/*
+=================
+CG_AddAtmosphericEffectsToView
+
+Q3Rally: the rain and snow of this frame again, for another view (the rear
+view): the drops and flakes the main view has, turned half round about the
+view's camera, the near ones only, and only where the weather reaches (not
+into the tunnel the car has just left). Call after CG_AddAtmosphericEffects,
+before rendering that view.
+=================
+*/
+void CG_AddAtmosphericEffectsToView( const refdef_t *view )
+{
+	int i, curr, polys;
+	cg_atmosphericEffect_t *cg_atmFx;
+	cg_atmosphericParticle_t *particle;
+	vec3_t point;
+
+	if ( !cg_atmosphericLevel.integer ) {
+		return;
+	}
+
+	atmView = view;
+	atmFlip = qtrue;
+	polys = 0;
+	for ( i = 0; i < NUM_ATMOSPHERIC_TYPES && polys < ATMOSPHERIC_VIEW_POLY_BUDGET; i++ ) {
+		cg_atmFx = &cg_atmFxList[i];
+		if ( cg_atmFx->numEffectShaders == 0 ) {
+			continue;
+		}
+		for ( curr = 0; curr < atmLastMax[i] && polys < ATMOSPHERIC_VIEW_POLY_BUDGET; curr++ ) {
+			particle = &cg_atmFx->particles[curr];
+			if ( !particle->active || particle->impacted ) {
+				continue;
+			}
+			VectorCopy( particle->pos, point );
+			CG_AtmosphericFlip( point );
+			if ( Distance( point, view->vieworg ) > ATMOSPHERIC_VIEW_DISTANCE
+				|| !BG_WeatherExposed( &cg_weatherGrid, point ) ) {
+				continue;
+			}
+			cg_atmFx->ParticleRender( i, particle );
+			polys++;
+		}
+	}
+	atmView = &cg.refdef;
+	atmFlip = qfalse;
+}
+
+/*
+===============================================================================
+
+Q3Rally: THE WEATHER FOR THE HUD, THE NEXT SHOWER, THUNDERSTORMS
+
+===============================================================================
+*/
+
+static int		cg_weatherNextType;		// the next shower (CS_WEATHERNEXT), WEATHER_NONE: none
+static int		cg_weatherNextTime;		// level time it starts to build up
+
+void CG_WeatherNextModified( void )
+{
+	char buf[64], *p;
+
+	Q_strncpyz( buf, CG_ConfigString( CS_WEATHERNEXT ), sizeof( buf ) );
+	p = buf;
+	cg_weatherNextType = atoi( COM_Parse( &p ) );
+	cg_weatherNextTime = atoi( COM_Parse( &p ) );
+	if ( cg_weatherNextType != WEATHER_RAIN && cg_weatherNextType != WEATHER_SNOW ) {
+		cg_weatherNextType = WEATHER_NONE;
+	}
+}
+
+#define WEATHER_HUD_LOSS		0.03f		// grip the weather takes before the panel shows
+#define WEATHER_HUD_FORECAST	60000		// a shower is announced this long before
+
+/*
+=================
+CG_WeatherHud
+
+What the HUD's weather panel shows: rain or snow falling on the car, or the
+ground still wet or snowed in, with the grip the weather takes from the
+surface under the car (BG_SurfaceGrip, as the physics has it); else the
+next shower when it is a minute or less away. qfalse: nothing to show.
+=================
+*/
+qboolean CG_WeatherHud( cgWeatherHud_t *h )
+{
+	const playerState_t *ps = &cg.predictedPlayerState;
+	trace_t tr;
+	vec3_t end;
+	float wet, snow, dry, now, k;
+	int flags;
+
+	memset( h, 0, sizeof( *h ) );
+	if ( !cg_weatherGrid.valid ) {
+		return qfalse;
+	}
+
+	VectorCopy( ps->origin, end );
+	end[2] -= 128.0f;
+	CG_Trace( &tr, ps->origin, NULL, NULL, end, ps->clientNum, MASK_SOLID );
+	flags = tr.fraction < 1.0f ? tr.surfaceFlags : 0;
+	wet = CG_AtmosphericPointWet( tr.endpos );
+	snow = CG_AtmosphericPointSnow( tr.endpos );
+	if ( flags & SURF_WET ) {
+		wet = 1.0f;		// always wet: not the weather
+	}
+	BG_SurfaceGrip( flags, ( flags & SURF_WET ) ? 1.0f : 0.0f, 0.0f, &dry, &k );
+	BG_SurfaceGrip( flags, wet, snow, &now, &k );
+	h->loss = dry > 0.0f ? Com_Clamp( 0.0f, 1.0f, 1.0f - now / dry ) : 0.0f;
+
+	if ( cg_weatherState.intensity > 0.1f && BG_WeatherExposed( &cg_weatherGrid, ps->origin ) ) {
+		h->kind = cg_weatherState.anchor.type == WEATHER_SNOW ? WEATHERHUD_SNOW : WEATHERHUD_RAIN;
+	} else if ( h->loss >= WEATHER_HUD_LOSS ) {
+		h->kind = snow > 0.05f ? WEATHERHUD_SNOW_COVER : WEATHERHUD_WET;
+	} else if ( cg_weatherNextType != WEATHER_NONE && cg_weatherNextTime > cg.time
+		&& cg_weatherNextTime - cg.time <= WEATHER_HUD_FORECAST ) {
+		h->kind = WEATHERHUD_FORECAST;
+		h->nextType = cg_weatherNextType;
+		h->nextMs = cg_weatherNextTime - cg.time;
+	}
+	return h->kind != WEATHERHUD_NONE;
+}
+
+/*
+-----------------------------------------------------------------------------
+Thunderstorms: in heavy rain, lightning now and then, with thunder after it,
+later the further away it struck. The strikes follow from the weather
+anchor and the time (the same for everybody, also in demos): per second
+of level time a strike with a chance growing with the rain, at a moment
+and a distance of its own. cg_lightning 0 leaves the flashes out (the
+thunder stays).
+-----------------------------------------------------------------------------
+*/
+#define LIGHTNING_RAIN		0.6f	// rain at least this hard
+#define LIGHTNING_RATE		0.07f	// strikes per second in the heaviest rain
+#define LIGHTNING_NEAR		800.0f	// metres: closer, the loud crack
+#define LIGHTNING_MID		2000.0f	// closer, a rumble a mile off; further, far away
+#define LIGHTNING_FAR		3500.0f
+#define LIGHTNING_SOUND		343.0f	// metres per second
+#define LIGHTNING_FLASH_MS	900
+
+static float CG_LightningHash( int bucket, int salt )
+{
+	unsigned int seed;
+
+	seed = (unsigned int)bucket * 2654435761u;
+	seed ^= (unsigned int)cg_weatherState.anchor.startTime * 40503u;
+	seed ^= (unsigned int)( salt + 1 ) * 83492791u;
+	seed ^= seed >> 15;
+	seed *= 2246822519u;
+	seed ^= seed >> 13;
+	return (float)( seed & 0x00ffffff ) / (float)0x01000000;
+}
+
+// the strike of a second of level time, if there is one: when, how far (metres)
+static qboolean CG_LightningStrike( int bucket, int *flashTime, float *metres )
+{
+	float rain, chance;
+
+	if ( cg_weatherState.anchor.type != WEATHER_RAIN || !cg_weatherGrid.valid || bucket < 0 ) {
+		return qfalse;
+	}
+	rain = BG_WeatherIntensity( &cg_weatherState.anchor, bucket * 1000 );
+	if ( rain < LIGHTNING_RAIN ) {
+		return qfalse;
+	}
+	chance = LIGHTNING_RATE * ( rain - LIGHTNING_RAIN ) / ( 1.0f - LIGHTNING_RAIN );
+	if ( CG_LightningHash( bucket, 0 ) >= chance ) {
+		return qfalse;
+	}
+	*flashTime = bucket * 1000 + (int)( 1000.0f * CG_LightningHash( bucket, 1 ) );
+	rain = CG_LightningHash( bucket, 2 );		/* more far ones than near ones */
+	*metres = 150.0f + ( LIGHTNING_FAR - 150.0f ) * rain * sqrt( rain );
+	return qtrue;
+}
+
+/*
+=================
+CG_LightningFlash
+
+How bright the lightning lights the picture now, 0 to 1: a bright flash and
+a flicker after it, fainter the further away, and under a roof only what
+comes in.
+=================
+*/
+float CG_LightningFlash( void )
+{
+	int bucket, flashTime, dt;
+	float metres, strength, e, best = 0.0f;
+
+	if ( !cg_lightning.integer || !cg_atmosphericLevel.integer ) {
+		return 0.0f;
+	}
+	for ( bucket = ( cg.time - LIGHTNING_FLASH_MS ) / 1000; bucket <= cg.time / 1000; bucket++ ) {
+		if ( !CG_LightningStrike( bucket, &flashTime, &metres ) ) {
+			continue;
+		}
+		dt = cg.time - flashTime;
+		if ( dt < 0 || dt > LIGHTNING_FLASH_MS ) {
+			continue;
+		}
+		strength = 1.0f - 0.7f * metres / LIGHTNING_FAR;
+		e = exp( -dt / 60.0f );												// the strike
+		e += 0.7f * exp( -( ( dt - 190.0f ) * ( dt - 190.0f ) ) / 2500.0f );	// it flickers
+		e += 0.35f * exp( -( ( dt - 420.0f ) * ( dt - 420.0f ) ) / 4000.0f );
+		if ( e * strength > best ) {
+			best = e * strength;
+		}
+	}
+	if ( best > 0.0f && !BG_WeatherExposed( &cg_weatherGrid, cg.refdef.vieworg ) ) {
+		best *= 0.3f;
+	}
+	return Com_Clamp( 0.0f, 1.0f, best );
+}
+
+// every frame: the thunder of the strikes whose sound arrives now
+static void CG_LightningThunder( void )
+{
+	int bucket, flashTime, arrives;
+	float metres;
+
+	if ( !cg_thunderChecked || cg.time < cg_thunderChecked || cg.time - cg_thunderChecked > 2000 ) {
+		cg_thunderChecked = cg.time;	// a new level, a jump in a demo: from now on
+		return;
+	}
+	for ( bucket = ( cg_thunderChecked - 12000 ) / 1000; bucket <= cg.time / 1000; bucket++ ) {
+		if ( !CG_LightningStrike( bucket, &flashTime, &metres ) ) {
+			continue;
+		}
+		arrives = flashTime + (int)( 1000.0f * metres / LIGHTNING_SOUND );
+		if ( arrives > cg_thunderChecked && arrives <= cg.time ) {
+			trap_S_StartLocalSound( metres < LIGHTNING_NEAR ? cgs.media.thunderNearSound
+				: metres < LIGHTNING_MID ? cgs.media.thunderMidSound : cgs.media.thunderFarSound, CHAN_LOCAL_SOUND );
+		}
+	}
+	cg_thunderChecked = cg.time;
 }

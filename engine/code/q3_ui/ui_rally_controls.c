@@ -188,6 +188,8 @@ typedef struct
 #define ID_GEARDOWN		74
 #define ID_JOYANALOG	75
 #define ID_INPUTMODE	76
+#define ID_VOTEYES		77
+#define ID_VOTENO		78
 #define ID_SEARCH	113
 
 #define CONTROLS_INPUT_KEYBOARD		0
@@ -299,6 +301,8 @@ typedef struct
 	menuaction_s		horn;
 	menuaction_s		nextcamera;
 	menuaction_s		jukeboxPlay;
+	menuaction_s		voteYes;
+	menuaction_s		voteNo;
 	menuaction_s		jukeboxNext;
 	menuaction_s		jukeboxPrev;
 	menuaction_s		jukeboxRescan;
@@ -350,6 +354,7 @@ typedef struct {
 } controlsExitConfirm_t;
 
 static controlsExitConfirm_t s_controlsExitConfirm;
+static qboolean s_webControlsStaged;
 static int s_rebindConfirmTargetId = -1;
 static int s_rebindConfirmKey = -1;
 static char s_rebindConfirmQuestion[128];
@@ -400,16 +405,16 @@ static bind_t g_bindings[] =
 	{"+mlook", 			"mouse look",		ID_MOUSELOOK,	ANIM_IDLE,		'/',			-1,		-1, -1},
 	{"centerview", 		"center view",		ID_CENTERVIEW,	ANIM_IDLE,		K_END,			-1,		-1, -1},
 	{"+zoom", 			"zoom view",		ID_ZOOMVIEW,	ANIM_IDLE,		K_MOUSE3,			-1,		-1, -1},
-	{"weapon 1",		"chainsaw",			ID_WEAPON1,		ANIM_WEAPON1,	'1',			-1,		-1, -1},
-	{"weapon 2",		"machinegun",		ID_WEAPON2,		ANIM_WEAPON2,	'2',			-1,		-1, -1},
-	{"weapon 3",		"shotgun",			ID_WEAPON3,		ANIM_WEAPON3,	'3',			-1,		-1, -1},
-	{"weapon 4",		"grenade launcher",	ID_WEAPON4,		ANIM_WEAPON4,	'4',			-1,		-1, -1},
-	{"weapon 5",		"rocket launcher",	ID_WEAPON5,		ANIM_WEAPON5,	'5',			-1,		-1, -1},
-	{"weapon 6",		"lightning",		ID_WEAPON6,		ANIM_WEAPON6,	'6',			-1,		-1, -1},
-	{"weapon 7",		"railgun",			ID_WEAPON7,		ANIM_WEAPON7,	'7',			-1,		-1, -1},
-	{"weapon 8",		"plasma gun",		ID_WEAPON8,		ANIM_WEAPON8,	'8',			-1,		-1, -1},
-	{"weapon 9",		"BFG",				ID_WEAPON9,		ANIM_WEAPON9,	'9',			-1,		-1, -1},
-	{"weapon 10",       "flame thrower",    ID_WEAPON10,    ANIM_WEAPON10,  '0',            -1,     -1, -1},
+	{"weapon 1",		"harvester saw",	ID_WEAPON1,		ANIM_WEAPON1,	'1',			-1,		-1, -1},
+	{"weapon 2",		"spotlight mg",		ID_WEAPON2,		ANIM_WEAPON2,	'2',			-1,		-1, -1},
+	{"weapon 3",		"twin shotgun",		ID_WEAPON3,		ANIM_WEAPON3,	'3',			-1,		-1, -1},
+	{"weapon 4",		"drum launcher",	ID_WEAPON4,		ANIM_WEAPON4,	'4',			-1,		-1, -1},
+	{"weapon 5",		"quad launcher",	ID_WEAPON5,		ANIM_WEAPON5,	'5',			-1,		-1, -1},
+	{"weapon 6",		"spark gun",		ID_WEAPON6,		ANIM_WEAPON6,	'6',			-1,		-1, -1},
+	{"weapon 7",		"turbo railgun",	ID_WEAPON7,		ANIM_WEAPON7,	'7',			-1,		-1, -1},
+	{"weapon 8",		"plasma cooler",	ID_WEAPON8,		ANIM_WEAPON8,	'8',			-1,		-1, -1},
+	{"weapon 9",		"BFG blower",		ID_WEAPON9,		ANIM_WEAPON9,	'9',			-1,		-1, -1},
+	{"weapon 10",       "nitro flamer",     ID_WEAPON10,    ANIM_WEAPON10,  '0',            -1,     -1, -1},
 	{"+attack", 		"attack",			ID_ATTACK,		ANIM_ATTACK,	K_CTRL,			-1,		-1, -1},
 	{"+button5",        "secondary attack", ID_ALT_ATTACK,  ANIM_ALT_ATTACK, K_MOUSE2,   -1,  -1,   -1},
 	{"weapprev",		"prev weapon",		ID_WEAPPREV,	ANIM_IDLE,		'[',			-1,		-1, -1},
@@ -424,6 +429,8 @@ static bind_t g_bindings[] =
     {"record",          "start demo record",            ID_STARTDEMO,   ANIM_STARTDEMO, 'z',            -1,     -1, -1},
     {"stoprecord",      "stop demo record",             ID_STOPDEMO,    ANIM_STOPDEMO,  'u',            -1,     -1, -1},
 	{"nextcamera",		"next camera",		  ID_NEXTCAMERA,	  ANIM_IDLE,		  'v',			-1,		-1, -1},
+	{"vote yes",			"vote yes",				ID_VOTEYES,				ANIM_IDLE,			K_F1,			-1, -1},
+	{"vote no",				"vote no",				ID_VOTENO,				ANIM_IDLE,			K_F2,			-1, -1},
 	{"jukebox_play",		"jukebox play/stop",	ID_JUKEBOX_PLAY,		ANIM_IDLE,			K_F5,			-1, -1},
 	{"jukebox_next",		"jukebox next track",	ID_JUKEBOX_NEXT,	ANIM_IDLE,			K_F6,			-1, -1},
 	{"jukebox_prev",		"jukebox previous track", ID_JUKEBOX_PREV,	ANIM_IDLE,			K_F7,			-1, -1},
@@ -532,6 +539,8 @@ static menucommon_s *g_looking_controls[] = {
 
 static menucommon_s *g_misc_controls[] = {
 	(menucommon_s *)&s_controls.showscores,
+	(menucommon_s *)&s_controls.voteYes,
+	(menucommon_s *)&s_controls.voteNo,
 	(menucommon_s *)&s_controls.jukeboxPlay,
 	(menucommon_s *)&s_controls.jukeboxNext,
 	(menucommon_s *)&s_controls.jukeboxPrev,
@@ -1050,6 +1059,21 @@ static void Controls_ApplyProfile( int mode )
 	s_controlsActiveProfileMode = mode;
 }
 
+/* the first key bound to a command, -1 if none */
+static int Controls_KeyForCommand( const char *command )
+{
+	char	b[256];
+	int		k;
+
+	for ( k = 0; k < MAX_KEYS; k++ ) {
+		trap_Key_GetBindingBuf( k, b, sizeof( b ) );
+		if ( *b && !Q_stricmp( b, command ) ) {
+			return k;
+		}
+	}
+	return -1;
+}
+
 static void Controls_LoadProfileCvars( int mode )
 {
 	int i;
@@ -1063,7 +1087,15 @@ static void Controls_LoadProfileCvars( int mode )
 	count = Controls_BindingCount();
 	for ( i = 0; i < count; i++ ) {
 		int stored = (int)trap_Cvar_VariableValue( va( "q3r_ctrl_%s_%i", Controls_ProfileName( mode ), g_bindings[i].id ) );
-		s_controlsProfileKeys[mode][i] = stored > 0 ? stored - 2 : -1;
+		if ( stored > 0 ) {
+			s_controlsProfileKeys[mode][i] = stored - 2;	/* 1: saved as unbound */
+		} else {
+			/* a control added after the profile was saved (vote yes/no):
+			   keep the key it has, else its default */
+			int key = Controls_KeyForCommand( g_bindings[i].command );
+			s_controlsProfileKeys[mode][i] = key >= 0 ? key :
+				Controls_DefaultKeyForProfile( mode, g_bindings[i].id, g_bindings[i].defaultbind1 );
+		}
 	}
 
 	s_controlsProfileJoyEnable[mode] = UI_ClampCvar( 0, 1, trap_Cvar_VariableValue( va( "q3r_ctrl_%s_joyenable", Controls_ProfileName( mode ) ) ) );
@@ -1962,11 +1994,11 @@ static qboolean Controls_ApplyBindingChange( int id, int key )
 			if ( key == -1 )
 			{
 				if ( bindptr->bind1 != -1 ) {
-					trap_Key_SetBinding( bindptr->bind1, "" );
+					if ( !s_webControlsStaged ) trap_Key_SetBinding( bindptr->bind1, "" );
 					bindptr->bind1 = -1;
 				}
 				if ( bindptr->bind2 != -1 ) {
-					trap_Key_SetBinding( bindptr->bind2, "" );
+					if ( !s_webControlsStaged ) trap_Key_SetBinding( bindptr->bind2, "" );
 					bindptr->bind2 = -1;
 				}
 			}
@@ -1977,9 +2009,9 @@ static qboolean Controls_ApplyBindingChange( int id, int key )
 			else
 			{
 				if ( bindptr->bind1 != -1 )
-					trap_Key_SetBinding( bindptr->bind1, "" );
+					if ( !s_webControlsStaged ) trap_Key_SetBinding( bindptr->bind1, "" );
 				if ( bindptr->bind2 != -1 )
-					trap_Key_SetBinding( bindptr->bind2, "" );
+					if ( !s_webControlsStaged ) trap_Key_SetBinding( bindptr->bind2, "" );
 				bindptr->bind1 = key;
 				bindptr->bind2 = -1;
 			}
@@ -3006,6 +3038,18 @@ static void Controls_MenuInit( void )
 	s_controls.nextcamera.generic.ownerdraw  = Controls_DrawKeyBinding;
 	s_controls.nextcamera.generic.id         = ID_NEXTCAMERA;
 
+	s_controls.voteYes.generic.type      = MTYPE_ACTION;
+	s_controls.voteYes.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.voteYes.generic.callback  = Controls_ActionEvent;
+	s_controls.voteYes.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voteYes.generic.id        = ID_VOTEYES;
+
+	s_controls.voteNo.generic.type      = MTYPE_ACTION;
+	s_controls.voteNo.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.voteNo.generic.callback  = Controls_ActionEvent;
+	s_controls.voteNo.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voteNo.generic.id        = ID_VOTENO;
+
 	s_controls.jukeboxPlay.generic.type      = MTYPE_ACTION;
 	s_controls.jukeboxPlay.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
 	s_controls.jukeboxPlay.generic.callback  = Controls_ActionEvent;
@@ -3303,6 +3347,8 @@ static void Controls_MenuInit( void )
 	Menu_AddItem( &s_controls.menu, &s_controls.showscores );
 	Menu_AddItem( &s_controls.menu, &s_controls.useitem );
         Menu_AddItem( &s_controls.menu, &s_controls.dropitem );
+	Menu_AddItem( &s_controls.menu, &s_controls.voteYes );
+	Menu_AddItem( &s_controls.menu, &s_controls.voteNo );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxPlay );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxNext );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxPrev );
@@ -3402,7 +3448,48 @@ UI_ControlsMenu
 =================
 */
 void UI_ControlsMenu( void ) {
+    s_webControlsStaged = qfalse;
 	Controls_MenuInit();
 	Frontend_SetBackButton( &s_controls.back.generic );
     UI_PushMenu( &s_controls.menu );
 }
+
+menuframework_s *UI_WebControlsMenu( void ) {
+    if ( uis.activemenu == &s_controlsExitConfirm.menu ) return &s_controlsExitConfirm.menu;
+    return uis.activemenu == &s_controls.menu ? &s_controls.menu : NULL;
+}
+const char *UI_WebControlText( int index, int field ) {
+    static char name[96];
+    menucommon_s *item; bind_t *binding;
+    if ( uis.activemenu != &s_controls.menu || index < 0 || index >= s_controls.menu.nitems ) return "";
+    s_webControlsStaged = qtrue;
+    item = s_controls.menu.items[index]; binding = Controls_FindBindingById( item->id );
+    if ( !binding || item->type != MTYPE_ACTION ) return "";
+    if ( !field ) return binding->label;
+    if ( binding->bind1 < 0 ) return "Unbound";
+    Controls_KeyNameForDisplay( binding->bind1, name, sizeof( name ) ); return name;
+}
+const char *UI_WebControlsPrompt( void ) {
+    if ( uis.activemenu == &s_controlsExitConfirm.menu ) return "Save changes?";
+    if ( s_rebindConfirmTargetId >= 0 ) return s_rebindConfirmQuestion;
+    return "";
+}
+void UI_WebControlsBind( int index, int key ) {
+    menucommon_s *item; bind_t *conflict;
+    if ( uis.activemenu != &s_controls.menu || index < 0 || index >= s_controls.menu.nitems || key < -1 || key >= MAX_KEYS || key == K_ESCAPE || key == '`' || key == '~' ) return;
+    item = s_controls.menu.items[index];
+    if ( item->type != MTYPE_ACTION || item->flags & (QMF_HIDDEN|QMF_INACTIVE|QMF_GRAYED) || !Controls_FindBindingById( item->id ) ) return;
+    conflict = key < 0 ? NULL : Controls_FindConflictingBinding( key, item->id );
+    if ( conflict ) {
+        s_rebindConfirmTargetId = item->id; s_rebindConfirmKey = key;
+        Com_sprintf( s_rebindConfirmQuestion, sizeof( s_rebindConfirmQuestion ), "Key is already bound to %s. Replace?", conflict->label );
+        UI_ConfirmMenu_Style( "", UI_CENTER|UI_SMALLFONT, Controls_RebindConflict_Draw, Controls_RebindConflict_Action );
+    } else Controls_ApplyBindingChange( item->id, key );
+}
+
+void UI_WebControlsSearch( const char *text ) {
+    if ( uis.activemenu != &s_controls.menu ) return;
+    Q_strncpyz( s_controlsSearchText, text, sizeof( s_controlsSearchText ) );
+    Controls_SearchFieldSyncFromState(); Controls_Update();
+}
+int UI_WebControlsConfirm( void ) { return uis.activemenu == &s_controlsExitConfirm.menu; }

@@ -1210,6 +1210,51 @@ intptr_t CL_UISystemCalls( intptr_t *args ) {
 	case UI_TAKE_DROPPED_FILE:
 		return CLUI_TakeDroppedFile( VMA(1), args[2] );
 	
+	case UI_PAINTSHOP: {
+		paintshopRecipe_t recipe = { { args[3], args[5], PAINTSHOP_FACTORY_COLOR }, args[4] };
+		return CL_Paintshop( args[1], VMA(2), &recipe, VMA(6) );
+	}
+	case UI_PAINTSHOP_RECIPE: {
+		const int *colors = VMA(3);
+		paintshopRecipe_t recipe = { 0 };
+		if ( colors ) {
+			Com_Memcpy( recipe.color, colors, sizeof( recipe.color ) );
+			recipe.stripes = colors[PAINTSHOP_COLOR_COUNT];
+		}
+		return CL_Paintshop( args[1], VMA(2), colors ? &recipe : NULL, VMA(4) );
+	}
+	case UI_PAINTSHOP_NUMBER_RECIPE: {
+		const void *stored = VMA(3);
+		paintshopRecipe_t recipe = { 0 };
+		if ( stored ) Com_Memcpy( &recipe, stored, offsetof( paintshopRecipe_t, stickerCount ) );
+		return CL_Paintshop( args[1], VMA(2), stored ? &recipe : NULL, VMA(4) );
+	}
+	case UI_PAINTSHOP_STICKER_RECIPE: {
+		void *stored = VMA(3);
+		paintshopRecipe_t recipe = { 0 };
+		const size_t legacySize = offsetof( paintshopRecipe_t, flippedStickers );
+		int result;
+
+		if ( stored ) Com_Memcpy( &recipe, stored, legacySize );
+		result = CL_Paintshop( args[1], VMA(2), stored ? &recipe : NULL, VMA(4) );
+		if ( result && stored && args[1] == PAINTSHOP_LOAD_DESIGN ) {
+			if ( recipe.flippedStickers ) return 0;
+			Com_Memcpy( stored, &recipe, legacySize );
+		}
+		return result;
+	}
+	case UI_PAINTSHOP_PICK:
+		return CL_PaintshopPick( VMA(1), VMA(2), VMA(3) );
+	case UI_PAINTSHOP_MIRROR_RECIPE:
+		return CL_Paintshop( args[1], VMA(2), VMA(3), VMA(4) );
+	case UI_PAINTSHOP_COPY_OPPOSITE:
+		return CL_PaintshopCopyOpposite( VMA(1), VMA(2) );
+	case UI_PAINTSHOP_STICKER:
+		return CL_PaintshopSticker( args[1], VMA(2), VMA(3), VMA(4), args[5], VMA(6) );
+
+	case UI_PAINTSHOP_GALLERY:
+		return CL_PaintshopGallery( args[1], args[2], VMA(3), VMA(4), VMA(5), VMA(6) );
+
 	case UI_R_REGISTERMODEL:
 		return re.RegisterModel( VMA(1) );
 

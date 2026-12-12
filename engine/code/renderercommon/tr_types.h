@@ -54,6 +54,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	RF_SHADOW_PLANE		0x0100		// use refEntity->shadowPlane
 #define	RF_WRAP_FRAMES		0x0200		// mod the model frames by the maxframes to allow continuous
 										// animation without needing to know the frame count
+#define	RF_CARDIRT		0x0400		// Q3Rally: refEntity->dirt is set (a car body or wheel)
+#define	RF_CARDIRT_WHEEL	0x0800		// Q3Rally: ... and it is a wheel
 
 // refdef flags
 #define RDF_NOWORLDMODEL	0x0001		// used for player configuration screen
@@ -121,6 +123,12 @@ typedef struct {
 	// extra sprite information
 	float		radius;
 	float		rotation;
+
+	// Q3Rally: dirt on a car body or wheel (RF_CARDIRT, cgame/cg_cardirt.c;
+	// drawn by OpenGL2, RB_CarDirtPass): x = dirt, y = wet paint, z = snow
+	// on top, w = tyre rubber and brake dust from the road
+	float		dirt[4];
+	byte		dirtColor[4];		// rgb = colour of the dirt, a = how muddy (wet) it is
 } refEntity_t;
 
 

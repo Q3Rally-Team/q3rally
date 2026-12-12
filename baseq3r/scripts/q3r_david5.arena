@@ -1,46 +1,12 @@
 {
-//MAP FILE NAME
-map "q3r_david5"
-
-//IN-GAME MAP NAME
-longname "Underground Battle Arena"
-
-//AUTHOR OF THE MAP
-author "|CE"
-
-//GAME TYPE SUPPORTS
-type "q3r_dm q3r_team_dm q3r_derby"
-
-//CUSTOM BOTS
-bots "Jim Bobby Sam Tobias"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "RL,PG"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Good"
-
-//TEAMS
-teams "All"
+	map "q3r_david5"
+	longname "Underground Battle Arena"
+	author "|CE, rework Q3Rally Team"
+	type "q3r_dm q3r_team_dm q3r_derby q3r_lcs"
+	bots "Sam Vlad Josh Steve Janine Kuro Tanya"
+	starts "12"
+	weapons "RL,PG"
+	powerups "None"
+	botsupport "Good"
+	teams "2"
 }

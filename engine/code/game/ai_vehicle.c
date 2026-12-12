@@ -51,6 +51,29 @@ static float BotVehicleClearance( bot_state_t *bs, float yaw, float distance,
 	VectorMA( start, distance + (CAR_LENGTH - CAR_WIDTH) * 0.5f, forward, end );
 	trap_Trace( &trace, start, mins, maxs, end, bs->client, MASK_PLAYERSOLID | CONTENTS_BOTCLIP );
 	clearance = trace.fraction;
+	if ( trace.startsolid && trace.entityNum >= MAX_CLIENTS &&
+		!(g_entities[trace.entityNum].flags & FL_EXTRA_BBOX) ) {
+		/* The sweep box is axis-aligned and 4 units wider than the car, so a
+		 * car whose side rests against a wall starts inside it in EVERY
+		 * direction and saw no way out at all (it stood still with the
+		 * handbrake on until it was shot). Retry with narrower boxes: the
+		 * direction into the wall stays blocked, the way out becomes free. */
+		static const float insetHalf[2] = { 18, 10 };
+		trace_t inset;
+		int k;
+		for ( k = 0; k < 2; k++ ) {
+			vec3_t imins, imaxs;
+			VectorSet( imins, -insetHalf[k], -insetHalf[k], mins[2] );
+			VectorSet( imaxs, insetHalf[k], insetHalf[k], maxs[2] );
+			trap_Trace( &inset, start, imins, imaxs, end, bs->client, MASK_PLAYERSOLID | CONTENTS_BOTCLIP );
+			if ( !inset.startsolid && !inset.allsolid ) {
+				trace = inset;
+				/* Narrower than the car: count only part of the free way. */
+				clearance = trace.fraction < 1 && trace.plane.normal[2] > 0.55f ? 1 : trace.fraction * 0.8f;
+				break;
+			}
+		}
+	}
 	if ( trace.startsolid || trace.allsolid ) {
 		clearance = 0;
 		/* Permit an escape from overlapping engine boxes only when the world
@@ -145,6 +168,12 @@ void BotVehicleDrive( bot_state_t *bs, const vec3_t target, float targetSpeed,
 		VectorCopy( bs->cur_ps.origin, drive->progressOrigin );
 		drive->recovery = BOT_VEHICLE_DRIVE;
 		drive->avoidUntil = 0;
+		drive->movedTime = level.time;
+		VectorCopy( bs->cur_ps.origin, drive->movedOrigin );
+	}
+	if ( DistanceSquared( bs->cur_ps.origin, drive->movedOrigin ) > Square( 48 ) ) {
+		drive->movedTime = level.time;
+		VectorCopy( bs->cur_ps.origin, drive->movedOrigin );
 	}
 	VectorCopy( bs->cur_ps.origin, end );
 	end[2] -= 100;
@@ -216,21 +245,42 @@ void BotVehicleDrive( bot_state_t *bs, const vec3_t target, float targetSpeed,
 			drive->recoveries = 0;
 		}
 	}
-	if ( drive->recovery == BOT_VEHICLE_REVERSE ) {
-		/* Nose target, not travel direction: mouse steering reverses in reverse gear. */
-		yaw = bs->cur_ps.viewangles[YAW] + drive->turnSign * 35;
-		{
-			float reverseRoom = rear * 150 - 18;
-			targetSpeed = reverseRoom > 0 ? -Com_Clamp( 0, 220,
-				sqrt( 2 * 1000.0f * reverseRoom ) ) : 0;
-		}
-	} else if ( drive->recovery == BOT_VEHICLE_TURN ) {
+	if ( drive->recovery != BOT_VEHICLE_DRIVE ) {
+		/* Wedged in a corner, the planned manoeuvre may have no room while the
+		 * other one has some: use whichever is possible. A car that finds no
+		 * room anywhere used to wait with the handbrake on until it was shot;
+		 * after a while it now creeps backwards (the physics stops it at any
+		 * obstacle, so this cannot tunnel). */
+		float reverseRoom = rear * 150 - 18;
 		float turnClear = BotVehicleClearance( bs, bs->cur_ps.viewangles[YAW] +
 			drive->turnSign * 50, 180, road, qfalse, NULL );
 		float turnRoom = turnClear * 180 - 18;
-		yaw = bs->cur_ps.viewangles[YAW] + drive->turnSign * 50;
-		targetSpeed = turnRoom > 0 ? Com_Clamp( 0, 220,
-			sqrt( 2 * 1000.0f * turnRoom ) ) : 0;
+		if ( drive->recovery == BOT_VEHICLE_TURN && turnRoom <= 0 ) {
+			float otherClear = BotVehicleClearance( bs, bs->cur_ps.viewangles[YAW] -
+				drive->turnSign * 50, 180, road, qfalse, NULL );
+			if ( otherClear * 180 - 18 > 0 ) {
+				drive->turnSign = -drive->turnSign;
+				turnRoom = otherClear * 180 - 18;
+			} else if ( reverseRoom > 0 ) {
+				drive->recovery = BOT_VEHICLE_REVERSE;
+			}
+		} else if ( drive->recovery == BOT_VEHICLE_REVERSE && reverseRoom <= 0 && turnRoom > 0 ) {
+			drive->recovery = BOT_VEHICLE_TURN;
+		}
+		if ( drive->recovery == BOT_VEHICLE_REVERSE ) {
+			/* Nose target, not travel direction: mouse steering reverses in reverse gear. */
+			yaw = bs->cur_ps.viewangles[YAW] + drive->turnSign * 35;
+			targetSpeed = reverseRoom > 0 ? -Com_Clamp( 0, 220,
+				sqrt( 2 * 1000.0f * reverseRoom ) ) : 0;
+		} else {
+			yaw = bs->cur_ps.viewangles[YAW] + drive->turnSign * 50;
+			targetSpeed = turnRoom > 0 ? Com_Clamp( 0, 220,
+				sqrt( 2 * 1000.0f * turnRoom ) ) : 0;
+		}
+		if ( targetSpeed == 0 && level.time - drive->movedTime > 3000 ) {
+			yaw = bs->cur_ps.viewangles[YAW] + drive->turnSign * 35;
+			targetSpeed = -90;
+		}
 	} else {
 		if ( front < 0.85f || targetClear < 0.6f ) {
 			float blockedCorridor = front < targetClear ? front : targetClear;

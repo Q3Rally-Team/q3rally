@@ -30,6 +30,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "tr_dsa.h"
 
+// Q3Rally: GL_ARB_timer_query (tr_local.h)
+void ( APIENTRY *qglQueryCounter )( GLuint id, GLenum target );
+void ( APIENTRY *qglGetQueryObjectui64v )( GLuint id, GLenum pname, uint64_t *params );
+
 void GLimp_InitExtraExtensions(void)
 {
 	char *extension;
@@ -212,6 +216,23 @@ void GLimp_InitExtraExtensions(void)
 	else
 	{
 		ri.Printf(PRINT_ALL, result[2], extension);
+	}
+
+	// Q3Rally: OpenGL 3.3 - GL_ARB_timer_query, for the benchmark's GPU times
+	extension = "GL_ARB_timer_query";
+	glRefConfig.timerQuery = qfalse;
+	qglQueryCounter = NULL;
+	qglGetQueryObjectui64v = NULL;
+	if ( !qglesMajorVersion && ( QGL_VERSION_ATLEAST( 3, 3 ) || SDL_GL_ExtensionSupported( extension ) ) )
+	{
+		qglQueryCounter = SDL_GL_GetProcAddress( "glQueryCounter" );
+		qglGetQueryObjectui64v = SDL_GL_GetProcAddress( "glGetQueryObjectui64v" );
+		glRefConfig.timerQuery = qglQueryCounter && qglGetQueryObjectui64v && qglGenQueries && qglGetQueryObjectiv;
+		ri.Printf( PRINT_ALL, result[glRefConfig.timerQuery ? 1 : 2], extension );
+	}
+	else
+	{
+		ri.Printf( PRINT_ALL, result[2], extension );
 	}
 
 	// OpenGL 3.0 - GL_ARB_texture_float

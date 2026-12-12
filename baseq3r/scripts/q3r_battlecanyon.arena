@@ -1,46 +1,13 @@
 {
-//MAP FILE NAME
-map "q3r_battlecanyon"
-
-//IN-GAME MAP NAME
-longname "Battle Canyon"
-
-//AUTHOR OF THE MAP
-author "P3rle & insellium"
-
-//GAME TYPE SUPPORTS
-type "q3r_dm q3r_team_dm"
-
-//CUSTOM BOTS
-bots "Kuro Tobias Vlad Samuel Chloe Tony"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots "1"
-
-//WEAPONS
-weapons "RL,PG,RG,SG,LG"
-
-//POWERUPS
-powerups "2 & Mines"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport ""
-
-//TEAMS
-teams "All"
+	map "q3r_battlecanyon"
+	longname "Battle Canyon"
+	author "P3rle & insellium"
+	type "q3r_dm q3r_team_dm"
+	bots "Jim Tobias Ivan Tony Bobby Sam Vlad"
+	starts "8"
+	observerspots "1"
+	weapons "RL,PG,RG,SG,LG"
+	powerups "2 & Mines"
+	botsupport "Ok"
+	teams "2"
 }

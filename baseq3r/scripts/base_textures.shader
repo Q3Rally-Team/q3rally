@@ -658,28 +658,6 @@ textures/base_light/runway
 // 77.base_light (ceil_white5k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil_white5k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 78.base_light (proto_lightred2_flare)
 // ------------------------------------------------------------
@@ -817,28 +795,6 @@ textures/base_light/baslt4_1_4k
 // 87.base_light (ceil1_39)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 300
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 88.base_light (proto_light)
 // ------------------------------------------------------------
@@ -945,498 +901,77 @@ textures/base_light/wsupprt1_12
 // 101.base_light (ceil1_22a)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 102.base_light (ceil1_22a_trans)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_trans
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	surfaceparm nomarks
-	surfaceparm trans
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		blendfunc gl_one gl_one_minus_src_alpha
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 103.base_light (ceil1_22a_1k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_1k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 1000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 104.base_light (ceil1_22a_2k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_2k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 2000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 105.base_light (ceil1_22a_4k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_4k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 106.base_light (ceil1_22a_5k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_5k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 107.base_light (ceil1_22a_8k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_8k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 108.base_light (ceil1_22a_10k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_10k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 109.base_light (ceil1_22a_15k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_15k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 110.base_light (ceil1_22a_16k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_16k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 16000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 111.base_light (ceil1_22a_20k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_20k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 20000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 112.base_light (ceil1_22a_22k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_22k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 22000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 113.base_light (ceil1_22a_30k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_30k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 30000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 114.base_light (ceil1_22a_40k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_40k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 40000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 115.base_light (ceil1_22a_50k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_50k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 50000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 116.base_light (ceil1_22a_70k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_70k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 70000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 117.base_light (ceil1_22a_90k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_90k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 90000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 118.base_light (ceil1_22a_110k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_110k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 119.base_light (ceil1_22a_500k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_500k
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	q3map_lightimage textures/base_light/ceil1_22a.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_22a.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 120.base_light (ceil1_30)
@@ -1939,1989 +1474,305 @@ textures/base_light/ceil1_30_500k
 // 139.base_light (ceil1_34)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 140.base_light (ceil1_34_trans)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_trans
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	surfaceparm nomarks
-	surfaceparm trans
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		blendfunc gl_one gl_one_minus_src_alpha
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 141.base_light (ceil1_34_1k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_1k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 1000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 142.base_light (ceil1_34_2k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_2k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 2000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 143.base_light (ceil1_34_4k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_4k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 144.base_light (ceil1_34_5k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_5k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 145.base_light (ceil1_34_8k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_8k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 146.base_light (ceil1_34_10k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_10k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 147.base_light (ceil1_34_15k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_15k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 148.base_light (ceil1_34_16k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_16k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 16000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 149.base_light (ceil1_34_20k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_20k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 20000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 150.base_light (ceil1_34_22k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_22k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 22000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 151.base_light (ceil1_34_30k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_30k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 30000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 152.base_light (ceil1_34_40k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_40k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 40000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 153.base_light (ceil1_34_50k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_50k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 50000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 154.base_light (ceil1_34_70k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_70k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 70000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 155.base_light (ceil1_34_90k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_90k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 90000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 156.base_light (ceil1_34_110k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_110k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 157.base_light (ceil1_34_500k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_500k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_34.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 158.base_light (ceil1_37)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 159.base_light (ceil1_37_trans)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_trans
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	surfaceparm nomarks
-	surfaceparm trans
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		blendfunc gl_one gl_one_minus_src_alpha
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 160.base_light (ceil1_37_1k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_1k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 1000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 161.base_light (ceil1_37_2k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_2k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 2000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 162.base_light (ceil1_37_4k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_4k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 163.base_light (ceil1_37_5k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_5k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 164.base_light (ceil1_37_8k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_8k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 165.base_light (ceil1_37_10k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_10k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 166.base_light (ceil1_37_15k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_15k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 167.base_light (ceil1_37_16k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_16k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 16000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 168.base_light (ceil1_37_20k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_20k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 20000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 169.base_light (ceil1_37_22k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_22k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 22000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 170.base_light (ceil1_37_30k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_30k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 30000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 171.base_light (ceil1_37_40k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_40k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 40000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 172.base_light (ceil1_37_50k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_50k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 50000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 173.base_light (ceil1_37_70k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_70k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 70000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 174.base_light (ceil1_37_90k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_90k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 90000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 175.base_light (ceil1_37_110k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37_110k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 176.base_light (ceil1_37_500k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_37_500k
-{
-	qer_editorimage textures/base_light/ceil1_37.tga
-	q3map_lightimage textures/base_light/ceil1_37.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_37.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 177.base_light (ceil1_38)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 178.base_light (ceil1_38_trans)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_trans
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	surfaceparm nomarks
-	surfaceparm trans
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		blendfunc gl_one gl_one_minus_src_alpha
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 179.base_light (ceil1_38_1k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_1k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 1000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 180.base_light (ceil1_38_2k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_2k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 2000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 181.base_light (ceil1_38_4k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_4k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 182.base_light (ceil1_38_5k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_5k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 183.base_light (ceil1_38_8k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_8k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 184.base_light (ceil1_38_10k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_10k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 185.base_light (ceil1_38_15k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_15k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 186.base_light (ceil1_38_16k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_16k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 16000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 187.base_light (ceil1_38_20k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_20k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 20000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 188.base_light (ceil1_38_22k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_22k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 22000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 189.base_light (ceil1_38_30k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_30k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 30000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 190.base_light (ceil1_38_40k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_40k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 40000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 191.base_light (ceil1_38_50k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_50k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 50000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 192.base_light (ceil1_38_70k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_70k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 70000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 193.base_light (ceil1_38_90k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_90k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 90000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 194.base_light (ceil1_38_110k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_110k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 195.base_light (ceil1_38_500k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_500k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	q3map_lightimage textures/base_light/ceil1_38.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_38.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 196.base_light (ceil1_39)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 197.base_light (ceil1_39_trans)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_trans
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	surfaceparm nomarks
-	surfaceparm trans
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		blendfunc gl_one gl_one_minus_src_alpha
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 198.base_light (ceil1_39_1k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_1k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 1000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 199.base_light (ceil1_39_2k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_2k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 2000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 200.base_light (ceil1_39_4k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_4k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 201.base_light (ceil1_39_5k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_5k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 5000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 202.base_light (ceil1_39_8k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_8k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 203.base_light (ceil1_39_10k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_10k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 10000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 204.base_light (ceil1_39_15k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_15k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 205.base_light (ceil1_39_16k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_16k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 16000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 206.base_light (ceil1_39_20k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_20k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 20000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 207.base_light (ceil1_39_22k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_22k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 22000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 208.base_light (ceil1_39_30k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_30k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 30000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 209.base_light (ceil1_39_40k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_40k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 40000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 210.base_light (ceil1_39_50k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_50k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 50000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 211.base_light (ceil1_39_70k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_70k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 70000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 212.base_light (ceil1_39_90k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_90k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm metalsteps
-	q3map_surfacelight 90000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 213.base_light (ceil1_39_110k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39_110k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 214.base_light (ceil1_39_500k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_39_500k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 215.base_light (ceil1_4)
@@ -4424,53 +2275,9 @@ textures/base_light/ceil1_4_500k
 // 253.base_light (xceil1_39_a)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_a
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 4000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
-
 // ------------------------------------------------------------
 // 254.base_light (xceil1_39_b)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_b
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	q3map_lightimage textures/base_light/ceil1_39.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 8000
-	q3map_flare flareShader-wide
-	{
-		map textures/base_light/ceil1_39.tga
-		rgbGen identity
-	}
-	{
-		map $lightmap 
-		blendfunc filter
-		tcGen lightmap 
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc add
-	}
-}
 
 // ------------------------------------------------------------
 // 255.base_light (runway)
@@ -4682,183 +2489,29 @@ textures/base_light/s_proto_light
 // 272.base_light (ceil1_38_10k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_10k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 273.base_light (ceil1_38_20k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_20k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 20000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 274.base_light (ceil1_38_30k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_30k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 30000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 275.base_light (ceil1_38_40k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_40k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 40000
-	light 1
-	// Square dirty white light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 276.base_light (ceil1_38_50k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_50k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 50000
-	light 1
-	// Square dirty white light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 277.base_light (ceil1_38_70k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38_70k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 70000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 278.base_light (ceil1_38_90k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_38_90k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 90000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 279.base_light (light1dark)
@@ -5168,104 +2821,17 @@ textures/base_light/baslt4_1_4k
 // 316.base_light (ceil1_37)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_37
-{
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Modified light blue ceil light from Q2
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_37.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_37.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 318.base_light (ceil1_22a)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a
-{
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	//	A red-orange ceiling light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 319.base_light (ceil1_22a_trans)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_22a_trans
-{
-	qer_editorimage textures/base_light/ceil1_22a.tga
-	surfaceparm nomarks
-	surfaceparm nonsolid
-	q3map_surfacelight 10000
-	light 1
-	//	A red-orange ceiling light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 320.base_light (ceil1_22a_8k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_22a_8k
-{
-	surfaceparm nomarks
-	qer_editorimage textures/base_light/ceil1_22a
-	q3map_surfacelight 8000
-	light 1
-	//	A red-orange ceiling light (wattage 8k)
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_22a.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 321.base_light (ceil1_4)
@@ -5374,651 +2940,101 @@ textures/base_light/ceil1_30_8k
 // 330.base_light (ceil1_34)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34
-{
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Square tourquoise light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 331.base_light (ceil1_34_5k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_5k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	surfaceparm nomarks
-	q3map_surfacelight 5000
-	light 1
-	// Square tourquoise light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 332.base_light (ceil1_34_10k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_10k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Square tourquoise light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 333.base_light (ceil1_34_2k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil1_34_2k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 2000
-	light 1
-	// Square tourquoise light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 334.base_light (ceil1_34_1k)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_34_1k
-{
-	qer_editorimage textures/base_light/ceil1_34.tga
-	q3map_lightimage textures/base_light/ceil1_34.blend.tga
-	surfaceparm nomarks
-	q3map_surfacelight 1000
-	light 1
-	// Square tourquoise light
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_34.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 335.base_light (ceil1_white5k)
 // ------------------------------------------------------------
-
-textures/base_light/ceil_white5k
-{
-	qer_editorimage textures/base_light/ceil1_38.tga
-	surfaceparm nomarks
-	q3map_surfacelight 5000
-	light 1
-	// Square dirty white llight
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 336.base_light (ceil1_38)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_38
-{
-	surfaceparm nomarks
-	q3map_surfacelight 2500
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_38.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 337.base_light (pjceil1_39_1K)
 // ------------------------------------------------------------
-
-textures/base_light/pjceil1_39_1K
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 1000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 338.base_light (ceil1_39)
 // ------------------------------------------------------------
 
-textures/base_light/ceil1_39
-{
-	surfaceparm nomarks
-	q3map_surfacelight 7500
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 339.base_light (pjceil1_39_1p5k)
 // ------------------------------------------------------------
-
-textures/base_light/pjceil1_39_1p5k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 1500
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 340.base_light (xceil1_39_2k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_2k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 2000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 341.base_light (xceil1_39_5k)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_5k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 5000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 342.base_light (xceil1_39_10k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_10k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 343.base_light (xceil1_39_15k)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_15k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 15000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 344.base_light (xceil1_39_20k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_20k
-{
-//	q3map_backsplash 0 0
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 20000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 345.base_light (xceil1_39_30k)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_30k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 30000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 346.base_light (xceil1_39_50k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_50k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 50000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 347.base_light (xceil1_39_70k)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_70k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 70000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 348.base_light (xceil1_39_90k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_90k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 90000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 349.base_light (xceil1_39_110k)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_110k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 110000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 350.base_light (xceil1_39_500k)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_500k
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 500000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 351.base_light (xceil1_39_1)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_1
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 10000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 352.base_light (xceil1_39)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 20000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 353.base_light (xceil1_39_a)
 // ------------------------------------------------------------
 
-textures/base_light/xceil1_39_a
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 30000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
 // ------------------------------------------------------------
 // 354.base_light (xceil1_39_b)
 // ------------------------------------------------------------
-
-textures/base_light/xceil1_39_b
-{
-	qer_editorimage textures/base_light/ceil1_39.tga
-	surfaceparm nomarks
-	q3map_surfacelight 40000
-	light 1
-	// Square dirty white
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/ceil1_39.blend.tga
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 359.base_light (jaildr1_3)
@@ -6047,27 +3063,6 @@ textures/base_light/jaildr1_3
 // ------------------------------------------------------------
 // 361.base_light (wsupprt1_12)
 // ------------------------------------------------------------
-
-textures/base_light/wsupprt1_12
-{
-	surfaceparm nomarks
-	q3map_surfacelight 1000
-	//light1
-	{
-		map $lightmap
-		rgbGen identity
-	}
-	{
-		map textures/base_light/wsupprt1_12.tga
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-	{
-		map textures/base_light/wsupprt1_12.blend.tga
-		rgbGen wave sin 0.5 0.5 1 1
-		blendfunc GL_ONE GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 363.base_light (ceil1_26)
@@ -6326,53 +3321,9 @@ textures/base_trim/wires01
 // 400.base_trim (dark_tin2)
 // ------------------------------------------------------------
 
-textures/base_trim/dark_tin2
-{   
-   
-        {
-                map textures/effects/tinfx.tga       
-                tcGen environment
-                rgbGen vertex
-	}  
-        {
-		map textures/base_trim/dark_tin2.tga
-                blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-		rgbGen identity
-	}
-        {
-		map $lightmap
-                blendFunc GL_DST_COLOR GL_ONE_MINUS_DST_ALPHA
-		rgbGen identity
-	}
-         
-}
-
 // ------------------------------------------------------------
 // 401.base_trim (dark_tin2_trans)
 // ------------------------------------------------------------
-
-textures/base_trim/dark_tin2_trans
-{  
-	qer_editorimage textures/base_trim/dark_tin2
-	surfaceparm nonsolid
-   
-        {
-                map textures/effects/tinfx.tga       
-                tcGen environment
-                rgbGen vertex
-	}  
-        {
-		map textures/base_trim/dark_tin2.tga
-                blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-		rgbGen identity
-	}
-        {
-		map $lightmap
-                blendFunc GL_DST_COLOR GL_ONE_MINUS_DST_ALPHA
-		rgbGen identity
-	}
-         
-}
 
 // ------------------------------------------------------------
 // 406.base_trim (pewter_spec)

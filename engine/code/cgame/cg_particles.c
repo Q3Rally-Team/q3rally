@@ -94,13 +94,14 @@ typedef enum
 #define	MAX_SHADER_ANIM_FRAMES	64
 
 #ifndef WOLF_PARTICLES
+/* Q3Rally ships no frame-animated explosion sprites (the "explode1"
+ * frames were never part of the game data), so none are registered. */
 static char *shaderAnimNames[MAX_SHADER_ANIMS] = {
-	"explode1",
 	NULL
 };
 static qhandle_t shaderAnims[MAX_SHADER_ANIMS][MAX_SHADER_ANIM_FRAMES];
 static int	shaderAnimCounts[MAX_SHADER_ANIMS] = {
-	23
+	0
 };
 static float	shaderAnimSTRatio[MAX_SHADER_ANIMS] = {
 	1.0f

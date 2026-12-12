@@ -41,12 +41,19 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //   6. Engine updates ui_dl_progress, sets state=done on success
 
 #include "client.h"
+#include "../qcommon/json.h"
+#ifdef USE_CURL
+#include "../qcommon/unzip.h"
+#endif
 
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #ifdef USE_CURL
 #ifdef USE_LOCAL_HEADERS
@@ -64,6 +71,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // ---------------------------------------------------------------------------
 
 #define DL_INDEX_URL            "https://content.q3rally.com/index.json"
+#ifndef NATIVE_GALLERY_URL
+#define NATIVE_GALLERY_URL      "https://ladder.q3rally.com/native-gallery.php"
+#endif
+#define DL_GALLERY_MAX_SIZE     (16 * 1024)
 #define DL_INDEX_MAX_SIZE       (256 * 1024)    // 256 KB – index should never exceed this
 #define DL_PK3_MAX_SIZE         (512 * 1024 * 1024) // 512 MB max pk3
 #define DL_CONNECT_TIMEOUT      15L
@@ -98,9 +109,9 @@ static CURLMcode         (*cl_curl_multi_remove_handle)(CURLM*, CURL*);
 static CURLMcode         (*cl_curl_multi_perform)(CURLM*, int*);
 static CURLMcode         (*cl_curl_multi_cleanup)(CURLM*);
 static CURLMsg*          (*cl_curl_multi_info_read)(CURLM*, int*);
-static const char*       (*cl_curl_multi_strerror)(CURLMcode);
-static struct curl_slist*(*cl_curl_slist_append)(struct curl_slist*, const char*);
+static struct curl_slist* (*cl_curl_slist_append)(struct curl_slist*, const char*);
 static void              (*cl_curl_slist_free_all)(struct curl_slist*);
+static const char*       (*cl_curl_multi_strerror)(CURLMcode);
 #else
 #define cl_curl_easy_init           curl_easy_init
 #define cl_curl_easy_setopt         curl_easy_setopt
@@ -113,9 +124,9 @@ static void              (*cl_curl_slist_free_all)(struct curl_slist*);
 #define cl_curl_multi_perform       curl_multi_perform
 #define cl_curl_multi_cleanup       curl_multi_cleanup
 #define cl_curl_multi_info_read     curl_multi_info_read
-#define cl_curl_multi_strerror      curl_multi_strerror
 #define cl_curl_slist_append        curl_slist_append
 #define cl_curl_slist_free_all      curl_slist_free_all
+#define cl_curl_multi_strerror      curl_multi_strerror
 #endif
 #endif
 
@@ -126,7 +137,8 @@ static void              (*cl_curl_slist_free_all)(struct curl_slist*);
 typedef enum {
     CLREQ_INDEX,        // fetch content index JSON
     CLREQ_DOWNLOAD,     // download a pk3
-    CLREQ_PREVIEW       // fetch a preview image
+    CLREQ_PREVIEW,      // fetch a preview image
+    CLREQ_GALLERY       // browse or publish Paintshop designs
 } clDlRequestType_t;
 
 typedef struct {
@@ -150,8 +162,10 @@ typedef struct {
     // curl handles
 #ifdef USE_CURL
     CURL                *easy;
-    struct curl_slist   *headers;
     char                errorBuf[CURL_ERROR_SIZE];
+    struct curl_slist    *headers;
+    char                *post;
+    void                (*galleryResult)(int status, const char *json);
 #endif
 } clDlRequest_t;
 
@@ -172,6 +186,7 @@ typedef struct {
     char                pendingAction[256]; // copy of ui_dl_action before clear
 
     clDlRequest_t       *active;
+    clDlRequest_t       *gallery;
 
     // Preview image queue – drained one at a time after index is ready
     clDlPreviewEntry_t  previewQueue[DL_MAX_PREVIEW_QUEUE];
@@ -275,16 +290,15 @@ static qboolean CL_DL_LoadCurl( void ) {
     cl_curl_multi_perform       = CL_DL_GPA( "curl_multi_perform" );
     cl_curl_multi_cleanup       = CL_DL_GPA( "curl_multi_cleanup" );
     cl_curl_multi_info_read     = CL_DL_GPA( "curl_multi_info_read" );
-    cl_curl_multi_strerror      = CL_DL_GPA( "curl_multi_strerror" );
     cl_curl_slist_append        = CL_DL_GPA( "curl_slist_append" );
     cl_curl_slist_free_all      = CL_DL_GPA( "curl_slist_free_all" );
+    cl_curl_multi_strerror      = CL_DL_GPA( "curl_multi_strerror" );
 
     if ( !cl_curl_easy_init || !cl_curl_easy_setopt || !cl_curl_easy_getinfo ||
          !cl_curl_easy_cleanup || !cl_curl_easy_strerror || !cl_curl_multi_init ||
          !cl_curl_multi_add_handle || !cl_curl_multi_remove_handle ||
          !cl_curl_multi_perform || !cl_curl_multi_cleanup ||
-         !cl_curl_multi_info_read || !cl_curl_multi_strerror ||
-         !cl_curl_slist_append || !cl_curl_slist_free_all ) {
+         !cl_curl_multi_info_read || !cl_curl_multi_strerror ) {
         Com_Printf( "CL_Downloads: failed to resolve required curl symbols\n" );
         cl_dl.warnedNoCurl = qtrue;
         return qfalse;
@@ -335,9 +349,9 @@ static void CL_DL_ShutdownCurl( void ) {
     cl_curl_multi_perform       = NULL;
     cl_curl_multi_cleanup       = NULL;
     cl_curl_multi_info_read     = NULL;
-    cl_curl_multi_strerror      = NULL;
     cl_curl_slist_append        = NULL;
     cl_curl_slist_free_all      = NULL;
+    cl_curl_multi_strerror      = NULL;
 #endif
     cl_dl.curlLoaded = qfalse;
 }
@@ -356,8 +370,8 @@ static size_t CL_DL_WriteIndex( void *ptr, size_t size, size_t nmemb, void *user
     if ( !req ) return bytes;
 
     needed = req->bufLen + bytes + 1;
-    if ( needed > DL_INDEX_MAX_SIZE ) {
-        Com_Printf( "CL_Downloads: index exceeds size limit, aborting\n" );
+    if ( needed > ( req->type == CLREQ_GALLERY ? DL_GALLERY_MAX_SIZE : DL_INDEX_MAX_SIZE ) ) {
+        Com_DPrintf( "CL_Downloads: response exceeds size limit, aborting\n" );
         return 0; // causes CURLE_WRITE_ERROR → abort
     }
 
@@ -436,10 +450,6 @@ static void CL_DL_FreeRequest( clDlRequest_t *req ) {
     if ( !req ) return;
 
 #ifdef USE_CURL
-    if ( req->headers ) {
-        cl_curl_slist_free_all( req->headers );
-        req->headers = NULL;
-    }
     if ( req->easy ) {
         if ( cl_dl.multi ) {
             cl_curl_multi_remove_handle( cl_dl.multi, req->easy );
@@ -447,6 +457,8 @@ static void CL_DL_FreeRequest( clDlRequest_t *req ) {
         cl_curl_easy_cleanup( req->easy );
         req->easy = NULL;
     }
+    if ( req->headers ) cl_curl_slist_free_all( req->headers );
+    if ( req->post ) Z_Free( req->post );
 #endif
 
     if ( req->buf ) {
@@ -462,6 +474,62 @@ static void CL_DL_FreeRequest( clDlRequest_t *req ) {
     Z_Free( req );
 }
 
+
+void CL_DL_GalleryCancel( void ) {
+#ifdef USE_CURL
+    CL_DL_FreeRequest( cl_dl.gallery );
+    cl_dl.gallery = NULL;
+#endif
+}
+
+qboolean CL_DL_GalleryRequest( const char *query, const char *key, const char *body,
+                               void (*completed)( int status, const char *json ) ) {
+#ifdef USE_CURL
+    clDlRequest_t *req;
+    CURLcode code;
+    char authorization[96];
+    struct curl_slist *headers;
+
+    if ( !cl_dl.initialized || cl_dl.gallery || !CL_DL_EnsureCurl() ) return qfalse;
+#ifdef USE_CURL_DLOPEN
+    if ( !cl_curl_slist_append || !cl_curl_slist_free_all ) return qfalse;
+#endif
+    req = CL_DL_AllocRequest();
+    req->type = CLREQ_GALLERY;
+    req->galleryResult = completed;
+    Com_sprintf( req->url, sizeof( req->url ), "%s%s", NATIVE_GALLERY_URL, query );
+    req->easy = cl_curl_easy_init();
+    if ( !req->easy ) goto fail;
+    if ( key ) {
+        Com_sprintf( authorization, sizeof( authorization ), "Authorization: Bearer %s", key );
+        req->headers = cl_curl_slist_append( NULL, authorization );
+        if ( !req->headers ) goto fail;
+    }
+    code = cl_curl_easy_setopt( req->easy, CURLOPT_URL, req->url );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEFUNCTION, CL_DL_WriteIndex );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEDATA, req );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_PRIVATE, req );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_NOSIGNAL, 1L );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_USERAGENT, Q3_VERSION );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_CONNECTTIMEOUT, 5L );
+    code |= cl_curl_easy_setopt( req->easy, CURLOPT_TIMEOUT, 15L );
+    if ( body ) {
+        headers = cl_curl_slist_append( req->headers, "Content-Type: application/json" );
+        if ( !headers ) goto fail;
+        req->headers = headers;
+        req->post = CopyString( body );
+        code |= cl_curl_easy_setopt( req->easy, CURLOPT_POSTFIELDS, req->post );
+    }
+    if ( req->headers ) code |= cl_curl_easy_setopt( req->easy, CURLOPT_HTTPHEADER, req->headers );
+    if ( code != CURLE_OK || cl_curl_multi_add_handle( cl_dl.multi, req->easy ) != CURLM_OK ) goto fail;
+    cl_dl.gallery = req;
+    return qtrue;
+
+fail:
+    CL_DL_FreeRequest( req );
+#endif
+    return qfalse;
+}
 
 // ---------------------------------------------------------------------------
 // Start requests
@@ -1230,6 +1298,7 @@ void CL_DL_Shutdown( void ) {
         CL_DL_FreeRequest( cl_dl.active );
         cl_dl.active = NULL;
     }
+    CL_DL_GalleryCancel();
     CL_DL_ShutdownCurl();
 #endif
 
@@ -1243,7 +1312,7 @@ void CL_DL_Frame( void ) {
     int      messages;
     int      running;
     int      now;
-    char     action[256];
+    char     action[512];
 #endif
 
     if ( !cl_dl.initialized ) return;
@@ -1263,7 +1332,7 @@ void CL_DL_Frame( void ) {
     }
 
     // Drive active transfer
-    if ( !cl_dl.active || !cl_dl.multi ) return;
+    if ( ( !cl_dl.active && !cl_dl.gallery ) || !cl_dl.multi ) return;
 
     cl_curl_multi_perform( cl_dl.multi, &running );
 
@@ -1273,6 +1342,7 @@ void CL_DL_Frame( void ) {
             clDlRequest_t   *req = NULL;
             long             httpCode = 0;
             CURL            *easy = msg->easy_handle;
+            CURLcode         result = msg->data.result;
 
             cl_curl_easy_getinfo( easy, CURLINFO_PRIVATE,       (char **)&req );
             cl_curl_easy_getinfo( easy, CURLINFO_RESPONSE_CODE, &httpCode );
@@ -1282,14 +1352,16 @@ void CL_DL_Frame( void ) {
 
             if ( req ) {
                 req->easy = NULL;
-                if ( req->headers ) {
-                    cl_curl_slist_free_all( req->headers );
-                    req->headers = NULL;
-                }
                 if ( cl_dl.active == req ) {
                     cl_dl.active = NULL;
                 }
-                CL_DL_CompleteRequest( req, msg->data.result, httpCode );
+                if ( req == cl_dl.gallery ) {
+                    cl_dl.gallery = NULL;
+                    req->galleryResult( result == CURLE_OK ? httpCode : 0, req->buf ? req->buf : "" );
+                    CL_DL_FreeRequest( req );
+                } else {
+                    CL_DL_CompleteRequest( req, result, httpCode );
+                }
             }
         }
     }

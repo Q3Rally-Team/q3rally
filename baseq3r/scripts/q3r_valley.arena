@@ -1,52 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_valley"
-
-//IN-GAME MAP NAME
-longname "Desert Valley"
-
-//AUTHOR OF THE MAP
-author "Dipso"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
-
-//ELIMINATION READY
-elimination "1"
-
-//CUSTOM BOTS
-bots "Ivan Tony Bee Tobias Steve"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "28 sec"
-
-//CHECKPOINTS
-checkpoints "9"
-
-//OBSERVER SPOTS
-observerspots "18"
-
-//WEAPONS
-weapons "PG,RL,SG"
-
-//POWERUPS
-powerups "3"
-
-//REVERSABLE
-reversable "0"
-
-//TRACK LENGTHS
-tracklengths "1"
-
-//BOT SUPPORTS
-botsupport "Very bad"
-
-//TEAMS
-teams "All"
+	map "q3r_valley"
+	longname "Desert Valley"
+	author "Dipso"
+	type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
+	bots "Josh Alexandra Samuel Chloe Zack Sam Vlad"
+	starts "8"
+	laptime "0:28"
+	checkpoints "9"
+	observerspots "18"
+	weapons "PG,RL,SG"
+	powerups "3"
+	reversable "0"
+	tracklengths "1"
+	botsupport "Very bad"
+	teams "2"
 }

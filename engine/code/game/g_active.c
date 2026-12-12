@@ -552,7 +552,7 @@ static qboolean G_BlockSpectatorButtonsDuringIntro( gentity_t *ent ) {
 	}
 
 	if ( ent->updateTime <= level.time ) {
-		trap_SendServerCommand( ent - g_entities, "print \"Track preview active\\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Track preview active\n\"" );
 		ent->updateTime = level.time + 1000;
 	}
 
@@ -652,6 +652,14 @@ static void G_DebugClientRaceSnapshot( gentity_t *ent, const char *context ) {
 SpectatorThink
 =================
 */
+/* a driver a spectator can follow or watch: in the game, not watching himself */
+static qboolean G_SpectatorTargetValid( int clientNum ) {
+	if ( clientNum < 0 || clientNum >= level.maxclients ) return qfalse;
+	if ( level.clients[clientNum].pers.connected != CON_CONNECTED ) return qfalse;
+	if ( level.clients[clientNum].sess.sessionTeam == TEAM_SPECTATOR ) return qfalse;
+	return !isRaceObserver( clientNum );
+}
+
 void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	pmove_t	pm;
 	gclient_t	*client;
@@ -694,6 +702,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		pm.cmd = *ucmd;
 		pm.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;	// spectators can fly through bodies
 		pm.trace = trap_Trace;
+		pm.traceWheel = trap_TraceCapsule;
 		pm.pointcontents = trap_PointContents;
 
 		// perform a pmove
@@ -736,16 +745,36 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 			return;
 		}
 		
-		if( client->sess.spectatorState == SPECTATOR_FREE )
-			newState = SPECTATOR_OBSERVE;
+		/* the views in turn: follow -> track cameras -> free -> follow. A
+		 * driver who has finished watches from the cameras, never free
+		 * (his car is still in the world). */
+		if ( client->sess.spectatorState == SPECTATOR_FREE )
+			newState = SPECTATOR_FOLLOW;
+		else if ( client->sess.spectatorState == SPECTATOR_OBSERVE )
+			newState = isRaceObserver( ent->s.number ) ? SPECTATOR_FOLLOW : SPECTATOR_FREE;
 		else
-			newState = client->sess.spectatorState + 1;
+			newState = SPECTATOR_OBSERVE;
 
 		switch (newState){
 		default:
 		case SPECTATOR_FOLLOW:
+			/* from the free camera: the driver followed last, or the next one */
+			if ( client->sess.spectatorState == SPECTATOR_FREE ) {
+				if ( !G_SpectatorTargetValid( client->sess.spectatorClient ) )
+					Cmd_FollowCycle_f( ent, 1 );
+				if ( !G_SpectatorTargetValid( client->sess.spectatorClient ) ) {
+					client->sess.spectatorState = SPECTATOR_FREE;
+					break;
+				}
+			}
 			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Follow\n\"" );
 			client->sess.spectatorState = SPECTATOR_FOLLOW;
+			break;
+
+		case SPECTATOR_FREE:
+			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Free\n\"" );
+			StopFollowing( ent );
+			client->ps.pm_flags &= ~PMF_OBSERVE;
 			break;
 
 		case SPECTATOR_OBSERVE:
@@ -978,6 +1007,34 @@ Events will be passed on to the clients for presentation,
 but any server game effects are handled here
 ================
 */
+void ClientEvents( gentity_t *ent, int oldEventSequence );
+
+void G_UseTrunkItem( gentity_t *ent, holdable_t tag ) {
+	gclient_t *client = ent->client;
+	int mask = BG_TrunkMask( client->ps.stats[STAT_HOLDABLE_ITEM] );
+	int bit = BG_TrunkBit( tag );
+	int oldEventSequence;
+
+	if ( !( mask & bit ) || ent->health <= 0 || client->ps.pm_type != PM_NORMAL ||
+	     client->sess.sessionTeam == TEAM_SPECTATOR || client->finishRaceTime || level.intermissiontime ) {
+		return;
+	}
+	if ( ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) &&
+	     ( !level.startRaceTime || level.startRaceTime > level.time ) ) {
+		return;
+	}
+	if ( G_Autoball_CarsFrozen( level.time ) ||
+	     ( tag == HI_MEDKIT && ent->health >= client->ps.stats[STAT_MAX_HEALTH] + 25 ) ) {
+		return;
+	}
+	mask &= ~bit;
+	client->ps.stats[STAT_HOLDABLE_ITEM] = mask ? TRUNK_FLAG | mask : 0;
+	oldEventSequence = client->ps.eventSequence;
+	BG_AddPredictableEventToPlayerstate( EV_USE_ITEM0 + tag, 0, &client->ps );
+	ent->eventTime = level.time;
+	ClientEvents( ent, oldEventSequence );
+}
+
 void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 	int		i, j;
 	int		event;
@@ -1023,6 +1080,7 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 // STONELANCE
 		case EV_FIRE_REARWEAPON:
 			FireRearWeapon( ent );
+			G_Tutorial_RearFire( ent );
 			break;
 // END
 
@@ -1262,12 +1320,59 @@ static qboolean G_DerbyRegisterImpactEvent( int client1, int client2 ) {
 	return isNewImpact;
 }
 
-static void G_DerbyAwardRamBonus( gentity_t *rammer ) {
+#define DERBY_HIT_SEND_MS	300
+
+/* send the hits pending for this driver: victim, the zone of the victim's car
+ * that was hit (carHitZone_t), the damage, whether a ram bonus came with it */
+static void G_DerbyFlushHit( gentity_t *ent ) {
+	gclient_t *cl = ent->client;
+	if ( !cl || cl->derbyHitDamage <= 0 || cl->derbyHitVictim < 0 ) {
+		return;
+	}
+	trap_SendServerCommand( ent - g_entities, va( "derbyHit %i %i %i %i", cl->derbyHitVictim,
+		cl->derbyHitZone, cl->derbyHitDamage, cl->derbyHitBonus ) );
+	cl->derbyHitVictim = -1;
+	cl->derbyHitDamage = 0;
+	cl->derbyHitBonus = 0;
+	cl->derbyHitSentTime = level.time;
+}
+
+/* a hit dealt by a ramming driver: sent now, or added to the pending one */
+static void G_DerbyNoteHit( gentity_t *attacker, gentity_t *victim, int zone, int damage, qboolean bonus ) {
+	gclient_t *cl = attacker->client;
+	if ( !cl || damage <= 0 || ( attacker->r.svFlags & SVF_BOT ) ) {
+		return;
+	}
+	if ( cl->derbyHitDamage > 0 && cl->derbyHitVictim != victim->s.number ) {
+		G_DerbyFlushHit( attacker );
+	}
+	cl->derbyHitVictim = victim->s.number;
+	cl->derbyHitZone = zone;
+	cl->derbyHitDamage += damage;
+	if ( bonus ) {
+		cl->derbyHitBonus = 1;
+	}
+	if ( level.time - cl->derbyHitSentTime >= DERBY_HIT_SEND_MS ) {
+		G_DerbyFlushHit( attacker );
+	}
+}
+
+/* every frame: what waited for the interval goes out */
+static void G_DerbyHitFrame( gentity_t *ent ) {
+	if ( ent->client && ent->client->derbyHitDamage > 0 &&
+		level.time - ent->client->derbyHitSentTime >= DERBY_HIT_SEND_MS ) {
+		G_DerbyFlushHit( ent );
+	}
+}
+
+/* qtrue: something was given (fuel or NOS) */
+static qboolean G_DerbyAwardRamBonus( gentity_t *rammer ) {
 	int turboValue, turboRemaining, turboBonus;
 	float fuelBonus;
+	qboolean given = qfalse;
 
 	if ( !rammer || !rammer->client )
-		return;
+		return qfalse;
 
 	fuelBonus = rammer->client->car.maxFuel *
 		g_derbyHitFuelReward.value / 100.0f;
@@ -1277,11 +1382,12 @@ static void G_DerbyAwardRamBonus( gentity_t *rammer ) {
 			rammer->client->car.fuel = rammer->client->car.maxFuel;
 		rammer->client->ps.stats[STAT_FUEL] =
 			(int)rammer->client->car.fuel;
+		given = qtrue;
 	}
 
 	turboBonus = g_derbyHitNosReward.integer;
 	if ( turboBonus <= 0 )
-		return;
+		return given;
 	turboValue = rammer->client->ps.powerups[PW_TURBO];
 	if ( turboValue > level.time )
 		turboRemaining = turboValue - level.time;
@@ -1296,6 +1402,7 @@ static void G_DerbyAwardRamBonus( gentity_t *rammer ) {
 		rammer->client->ps.powerups[PW_TURBO] = level.time + turboRemaining;
 	else
 		rammer->client->ps.powerups[PW_TURBO] = -turboRemaining;
+	return qtrue;
 }
 
 /* Derby damage follows the solver's actual normal impulse. Physics already
@@ -1308,6 +1415,7 @@ static void G_ApplyDerbyVehicleCollisionDamage( gentity_t *self,
 	float selfZoneWeight, otherZoneWeight;
 	int selfDamageInt, otherDamageInt;
 	int selfAppliedDamage, otherAppliedDamage;
+	qboolean selfBonus = qfalse, otherBonus = qfalse;
 	vec3_t selfNormal, otherNormal, collisionPoint;
 
 	if ( g_gametype.integer != GT_DERBY || !level.startRaceTime ||
@@ -1342,14 +1450,14 @@ static void G_ApplyDerbyVehicleCollisionDamage( gentity_t *self,
 			self->client->derbyNoRamWarningSecond = -1;
 			self->client->ps.stats[STAT_DERBY_NORAM] =
 				g_derbyNoRamTime.integer;
-			G_DerbyAwardRamBonus( self );
+			selfBonus = G_DerbyAwardRamBonus( self );
 		}
 		if ( contact->otherWasRamming ) {
 			other->client->derbyLastRamTime = level.time;
 			other->client->derbyNoRamWarningSecond = -1;
 			other->client->ps.stats[STAT_DERBY_NORAM] =
 				g_derbyNoRamTime.integer;
-			G_DerbyAwardRamBonus( other );
+			otherBonus = G_DerbyAwardRamBonus( other );
 		}
 	}
 
@@ -1455,6 +1563,14 @@ static void G_ApplyDerbyVehicleCollisionDamage( gentity_t *self,
 			other->client->derbyDamageZone = contact->otherZone;
 			other->client->derbyDamageZoneDamage = appliedDamage;
 		}
+	}
+
+	/* the HUD's "Rear hit on Josh": for the one who rammed */
+	if ( contact->selfWasRamming ) {
+		G_DerbyNoteHit( self, other, contact->otherZone, otherAppliedDamage, selfBonus );
+	}
+	if ( contact->otherWasRamming ) {
+		G_DerbyNoteHit( other, self, contact->selfZone, selfAppliedDamage, otherBonus );
 	}
 
 	if ( g_derbyCollisionLog.integer ) {
@@ -1578,7 +1694,8 @@ static float G_SlipstreamDepth( gentity_t *ent ) {
 	if ( !g_slipstream.integer || g_slipstreamStrength.value <= 0.0f ) {
 		return 0.0f;
 	}
-	if ( !BG_GametypeIsRace( g_gametype.integer ) || g_gametype.integer == GT_GHOST ) {
+	if ( !BG_GametypeIsRace( g_gametype.integer ) || g_gametype.integer == GT_GHOST ||
+		g_gametype.integer == GT_DRAG ) {
 		return 0.0f;
 	}
 	if ( client->sess.sessionTeam == TEAM_SPECTATOR || client->ps.pm_type != PM_NORMAL ||
@@ -1769,6 +1886,16 @@ void ClientThink_real( gentity_t *ent ) {
 	} else {
 		client->ps.pm_type = PM_NORMAL;
 	}
+	/* the tutorial: the car stands still while a station's card is up */
+	if ( level.tutorial && client->pers.tutorialPauseStart ) {
+		client->ps.pm_type = PM_FREEZE;
+		VectorClear( client->ps.velocity );
+		/* no input reaches the car; burning nitro is kept for later */
+		ucmd->buttons = 0;
+		ucmd->forwardmove = ucmd->rightmove = ucmd->upmove = 0;
+		if ( client->ps.powerups[PW_TURBO] > level.time )
+			client->ps.powerups[PW_TURBO] = -( client->ps.powerups[PW_TURBO] - level.time );
+	}
 
 	client->ps.gravity = g_gravity.value;
 
@@ -1800,7 +1927,9 @@ void ClientThink_real( gentity_t *ent ) {
 
 // STONELANCE
 	// check for car reset
-	G_ResetCar( ent );
+	if ( g_gametype.integer != GT_DRAG ) {
+		G_ResetCar( ent );
+	}
 
 	// Autoball kick-off: hold every car on its spot until the countdown ends
 	if ( g_gametype.integer == GT_AUTOBALL && G_Autoball_CarsFrozen( ucmd->serverTime ) ) {
@@ -1809,7 +1938,11 @@ void ClientThink_real( gentity_t *ent ) {
 		ucmd->upmove = 0;
 	}
 
-	if (!level.startRaceTime &&	(isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)){
+	G_DragFilterCommand( ent, ucmd );
+
+	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)){
+		/* the tutorial: alone, ready at once */
+		if ( level.tutorial && !ent->ready && !( ent->r.svFlags & SVF_BOT ) ) ent->ready = qtrue;
 		if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) && !ent->ready ) {
 			trap_SendServerCommand( ent->s.clientNum, "cp \"Waiting for other players...\n\"");
 			ent->ready = qtrue;
@@ -1996,6 +2129,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	pm.trace = trap_Trace;
+	pm.traceWheel = trap_TraceCapsule;
 	pm.pointcontents = trap_PointContents;
 	pm.frictionFunc = G_FrictionCalc;
 	pm.weatherWetFunc = G_WeatherPointWet;
@@ -2029,6 +2163,7 @@ void ClientThink_real( gentity_t *ent ) {
 	pm.controlMode = client->pers.controlMode;
 	pm.manualShift = client->pers.manualShift;
 	pm.transmissionMode = client->pers.transmissionMode;
+	pm.dragRace = g_gametype.integer == GT_DRAG;
 	pm.client = qfalse;
 
 	if (ent->pDebug > 0){
@@ -2061,7 +2196,8 @@ void ClientThink_real( gentity_t *ent ) {
         pm.car_friction_scale = car_friction_scale.value;
         pm.car_impact_transfer = g_carImpactTransfer.value;
         pm.car_impact_elasticity = g_carImpactElasticity.value;
-        pm.useFuel = ( g_useFuel.integer && g_gametype.integer != GT_AUTOBALL ) ? qtrue : qfalse;
+        pm.useFuel = ( g_useFuel.integer && g_gametype.integer != GT_AUTOBALL &&
+                g_gametype.integer != GT_DRAG ) ? qtrue : qfalse;
 // END
 
         VectorCopy( client->ps.origin, client->oldOrigin );
@@ -2105,6 +2241,7 @@ void ClientThink_real( gentity_t *ent ) {
 #else
 		Pmove (&pm);
 #endif
+		G_DragPostMove( ent, client->oldOrigin, oldTime );
 		G_GhostRace_RestoreOtherCars();
 
 		/* refund 90% of fuel consumed - bots pay only 10% */
@@ -2125,7 +2262,11 @@ void ClientThink_real( gentity_t *ent ) {
 
 // STONELANCE
 	AnglesSubtract( client->ps.viewangles, oldAngles, ent->s.apos.trDelta );
-	VectorScale( ent->s.apos.trDelta, 1000.0f / ( client->ps.commandTime - oldTime ), ent->s.apos.trDelta );
+	if ( client->ps.commandTime > oldTime ) {
+		VectorScale( ent->s.apos.trDelta, 1000.0f / ( client->ps.commandTime - oldTime ), ent->s.apos.trDelta );
+	} else {
+		VectorClear( ent->s.apos.trDelta );
+	}
 
 	if (level.time > 2000){
 		client->frameNum++;
@@ -2151,6 +2292,8 @@ void ClientThink_real( gentity_t *ent ) {
 			client->carPoints[i]->s.apos.trDelta[0] = client->car.sPoints[i].w;
 			client->carPoints[i]->s.apos.trDelta[1] = client->car.wheelAngle;
 			client->carPoints[i]->s.frame = client->car.sPoints[i].slipping;
+			client->carPoints[i]->s.generic1 = client->car.sPoints[i].skidding ?
+				WHEEL_SKID_ACTIVE : WHEEL_SKID_INACTIVE;
 			VectorCopy(client->car.sPoints[i].r, client->carPoints[i]->s.pos.trBase);
 			VectorCopy(client->car.sPoints[i].r, ent->r.currentOrigin);
 			VectorCopy(client->car.sPoints[i].v, client->carPoints[i]->s.pos.trDelta);
@@ -2292,6 +2435,7 @@ void ClientThink_real( gentity_t *ent ) {
 	/* Convert this Pmove's strongest rigid-body contact into a single Derby
 	 * damage event, weighted by the struck zone on each vehicle. */
 	G_ApplyDerbyVehicleCollisionDamage( ent, &pm.vehicleCollision );
+	G_DerbyHitFrame( ent );
 	G_Autoball_VehicleContact( ent, &pm.vehicleCollision );
 	if ( g_derbyCollisionLog.integer && g_gametype.integer == GT_DERBY &&
 		pm.collisionDetected && !pm.vehicleCollision.valid ) {
@@ -2357,6 +2501,9 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// link entity now, after any personal teleporters have been used
 	trap_LinkEntity (ent);
+	if ( g_gametype.integer == GT_DOMINATION ) {
+		client->ps.stats[STAT_DOM_CAPTURE] = 0;	/* Sigil_Touch sets it while capturing */
+	}
 	if ( !ent->client->noclip ) {
 		G_TouchTriggers( ent );
 	}

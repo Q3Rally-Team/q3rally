@@ -3044,6 +3044,7 @@ void CG_EngineSoundFrame( void ) {
 	// own or followed car
 	if ( ( ps->persistant[PERS_TEAM] != TEAM_SPECTATOR || ( ps->pm_flags & PMF_FOLLOW ) ) &&
 		ps->pm_type != PM_INTERMISSION && ps->stats[STAT_HEALTH] > 0 &&
+		!( cgs.gametype == GT_DRAG && DRAG_EngineBlown( ps ) ) &&
 		localNum >= 0 && localNum < MAX_CLIENTS ) {
 		CG_EngineSoundCar( &cg_entities[localNum], &cgs.clientinfo[localNum], qtrue,
 			ps->stats[STAT_RPM], CG_EngineLocalThrottle( ps ), ps->stats[STAT_GEAR],
@@ -3055,6 +3056,10 @@ void CG_EngineSoundFrame( void ) {
 	for ( i = 0; i < cg.snap->numEntities && num < MAX_CLIENTS; i++ ) {
 		es = &cg.snap->entities[i];
 		if ( es->eType != ET_PLAYER || ( es->eFlags & EF_DEAD ) ) {
+			continue;
+		}
+		/* A blown Drag engine smokes (no damage exists there) and is silent. */
+		if ( cgs.gametype == GT_DRAG && ( es->eFlags & EF_SMOKE_DARK ) ) {
 			continue;
 		}
 		if ( es->clientNum < 0 || es->clientNum >= MAX_CLIENTS || es->clientNum == localNum ) {
@@ -3150,7 +3155,7 @@ static void CG_PlayerSprites( centity_t *cent ) {
 
 // Q3Rally Code Start
 	// UPDATE - enable this
-	if ( cg_drawPositionSprites.integer && isRallyRace() &&
+	if ( cgs.gametype != GT_DRAG && cg_drawPositionSprites.integer && isRallyRace() &&
 //	if ( isRallyRace() &&
 		cg_entities[cent->currentState.number].currentPosition >= 1 &&
 		cg_entities[cent->currentState.number].positionChangeTime + 5000 > cg.time) {
@@ -3714,6 +3719,7 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 	qboolean		snowSurface;
 	qboolean		skidding;
 	qboolean		ribbon = qfalse;
+	qboolean		splash;
 
 	VectorMA(curOrigin, -(WHEEL_RADIUS * 2.0f), up, end);
 	CG_Trace(&tr, curOrigin, NULL, NULL, end, cent->currentState.number, CONTENTS_SOLID);
@@ -3732,6 +3738,10 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 		cent->tyreSoundFrame = cg.clientFrame;
 		cent->tyreSnowContacts = cent->tyreWetContacts = 0;
 		cent->tyreHardSkid = cent->tyreSoftSkid = qfalse;
+		cent->tyreSamples = 0;
+		cent->tyreDirtRate = 0.0f;
+		VectorClear( cent->tyreDirtColor );
+		cent->tyreMudContacts = cent->tyreRoadContacts = cent->tyreDryRoadContacts = cent->tyreWaterContacts = 0;
 	}
 	if ( tr.fraction < 1.0f ) {
 		if ( snowSurface || ( tr.surfaceFlags & SURF_ICE ) ) {
@@ -3741,8 +3751,14 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 		}
 	}
 
+	// Q3Rally: what the tyre throws onto the car (cg_cardirt.c)
+	splash = CG_AddSplash( cent, curOrigin );
+	if ( splash || tr.fraction < 1.0f ) {
+		CG_CarDirtContact( cent, tr.surfaceFlags, snowSurface, wetSurface, splash );
+	}
+
 	// teleportFlag - teleported so dont use old skid origin
-	if ( !CG_AddSplash(cent, curOrigin) && tr.fraction != 1.0 && !cent->teleportFlag ){
+	if ( !splash && tr.fraction != 1.0 && !cent->teleportFlag ){
 
 		// FIXME: add leaves
 		if (tr.surfaceFlags & SURF_SLICK){
@@ -4015,6 +4031,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_fl.origin, 8.2 - CP_SPRING_MINLEN - cg.snap->ps.legsTimer / CP_SPRING_SCALE, body->axis[2], wheel_fl.origin);
 			VectorMA(wheel_fl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.legsTimer / CP_SPRING_SCALE, body->axis[2], wheel_fl.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_fl, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_fl, &cent->currentState, ci->team );
 
 		// skids
@@ -4047,6 +4064,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_fr.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.legsAnim / CP_SPRING_SCALE, body->axis[2], wheel_fr.origin);
 			VectorMA(wheel_fr.origin, springLength, body->axis[2], wheel_fr.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_fr, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_fr, &cent->currentState, ci->team );
 
 		// skids
@@ -4076,6 +4094,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_rl.origin, 8.2 - CP_SPRING_MINLEN - cg.snap->ps.torsoTimer / CP_SPRING_SCALE, body->axis[2], wheel_rl.origin);
 			VectorMA(wheel_rl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.torsoTimer / CP_SPRING_SCALE, body->axis[2], wheel_rl.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_rl, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_rl, &cent->currentState, ci->team );
 
 		// skids
@@ -4108,6 +4127,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_rr.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.torsoAnim / CP_SPRING_SCALE, body->axis[2], wheel_rr.origin);
 			VectorMA(wheel_rr.origin, springLength, body->axis[2], wheel_rr.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_rr, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_rr, &cent->currentState, ci->team );
 
 		// skids
@@ -4454,6 +4474,12 @@ void CG_Player( centity_t *cent ) {
 	if (ci->oppositeRoll)
 		angles[ROLL] *= -1.0f;
 	AnglesToAxis( angles, body.axis );
+
+	// Q3Rally: dirt, wet and snow on the car
+	if ( cent == &cg_entities[clientNum] || cent == &cg.predictedPlayerEntity ) {
+		CG_CarDirtUpdate( &cg_entities[clientNum], cent );
+	}
+	CG_CarDirtApply( &cg_entities[clientNum], &body, qfalse );
 
 //	if (cg_entities[clientNum].finishRaceTime)
 //		trap_R_AddRefEntityToScene( &body );
@@ -4994,7 +5020,7 @@ skip_reverselights:;
 	// (RDF_NOS, r_motionBlurNos)
 
 	// floating arrow to checkpoint
-	if (cg_checkpointArrowMode.integer == 2 && cent->currentState.clientNum == cg.snap->ps.clientNum){
+	if (cgs.gametype != GT_DRAG && cg_checkpointArrowMode.integer == 2 && cent->currentState.clientNum == cg.snap->ps.clientNum){
 		for (i = 0; i < MAX_GENTITIES; i++) {
 			other = &cg_entities[i];
 			if (other->currentState.eType != ET_CHECKPOINT) continue;
@@ -5108,4 +5134,160 @@ void CG_ResetPlayerEntity( centity_t *cent ) {
 	}
 */
 // END
+}
+
+/*
+===============
+CG_DrawShowroomCar
+
+A driver's car alone in a window of the screen (pixels), turning slowly:
+body with its paint, the four wheels on their tags, the plate. The end
+screen's podium.
+===============
+*/
+static void CG_ShowroomWheel( refEntity_t *body, const cgShowroomCar_t *ci, char *tag, float roll ) {
+	refEntity_t wheel;
+	vec3_t angles;
+	if ( !ci->wheel || !CG_TagExists( body->hModel, tag ) ) return;
+	memset( &wheel, 0, sizeof( wheel ) );
+	wheel.hModel = ci->wheel;
+	wheel.customSkin = CG_TagExists( ci->wheel, "tag_polygonwheel" ) ? 0 : ci->wheelSkin;
+	VectorSet( angles, 0.0f, 0.0f, roll );
+	AnglesToAxis( angles, wheel.axis );
+	CG_PositionRotatedEntityOnTag( &wheel, body, body->hModel, tag );
+	VectorCopy( body->lightingOrigin, wheel.lightingOrigin );
+	wheel.renderfx = body->renderfx;
+	trap_R_AddRefEntityToScene( &wheel );
+}
+
+void CG_DrawShowroomModel( float x, float y, float w, float h, const cgShowroomCar_t *ci, float yaw ) {
+	refdef_t refdef;
+	refEntity_t body, plate;
+	vec3_t mins, maxs, centre, angles, viewAngles, forward;
+	float radius, dist, fovX = 26.0f;
+
+	if ( !ci || !ci->body || w < 2.0f || h < 2.0f ) return;
+
+	memset( &refdef, 0, sizeof( refdef ) );
+	refdef.rdflags = RDF_NOWORLDMODEL;
+	refdef.x = x;
+	refdef.y = y;
+	refdef.width = w;
+	refdef.height = h;
+	refdef.fov_x = fovX;
+	refdef.fov_y = atan2( tan( fovX * M_PI / 360.0f ) * h / w, 1.0f ) * 360.0f / M_PI;	/* the VM has atan2, not atan */
+	refdef.time = cg.time;
+	/* a little from above */
+	VectorSet( viewAngles, 12.0f, 0.0f, 0.0f );
+	AnglesToAxis( viewAngles, refdef.viewaxis );
+	VectorClear( refdef.vieworg );
+
+	/* the car's middle where the camera looks, far enough to fit */
+	trap_R_ModelBounds( ci->body, mins, maxs );
+	VectorAdd( mins, maxs, centre );
+	VectorScale( centre, 0.5f, centre );
+	radius = 0.5f * sqrt( ( maxs[0] - mins[0] ) * ( maxs[0] - mins[0] ) + ( maxs[1] - mins[1] ) * ( maxs[1] - mins[1] ) );
+	if ( radius < 16.0f ) radius = 16.0f;
+	/* far enough that the body fits at every angle: across (the plan's
+	 * diagonal, the near corners a little larger) and up (its height and
+	 * the roof seen 12 degrees from above); a low window wants more room */
+	dist = radius / tan( fovX * M_PI / 360.0f ) * 1.04f;
+	{
+		float up = 0.5f * ( ( maxs[2] - mins[2] ) + 0.42f * radius ) / tan( refdef.fov_y * M_PI / 360.0f ) * 1.15f;
+		if ( up > dist ) dist = up;
+	}
+	AngleVectors( viewAngles, forward, NULL, NULL );
+
+	memset( &body, 0, sizeof( body ) );
+	body.hModel = ci->body;
+	body.customSkin = ci->bodySkin;
+	body.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+	VectorSet( angles, 0.0f, yaw, 0.0f );
+	AnglesToAxis( angles, body.axis );
+	/* the body's own middle onto the point the camera looks at */
+	VectorScale( forward, dist, body.origin );
+	VectorMA( body.origin, -centre[0], body.axis[0], body.origin );
+	VectorMA( body.origin, -centre[1], body.axis[1], body.origin );
+	VectorMA( body.origin, -centre[2], body.axis[2], body.origin );
+	VectorCopy( body.origin, body.oldorigin );
+	VectorCopy( body.origin, body.lightingOrigin );
+
+	trap_R_ClearScene();
+	trap_R_AddRefEntityToScene( &body );
+	CG_ShowroomWheel( &body, ci, "tag_wheelfl", 0.0f );
+	CG_ShowroomWheel( &body, ci, "tag_wheelfr", 0.0f );
+	CG_ShowroomWheel( &body, ci, "tag_wheelrl", 0.0f );
+	CG_ShowroomWheel( &body, ci, "tag_wheelrr", 0.0f );
+	if ( ci->plate && CG_TagExists( ci->body, "tag_plate" ) ) {
+		memset( &plate, 0, sizeof( plate ) );
+		plate.hModel = ci->plate;
+		plate.customShader = ci->plateShader;
+		CG_PositionEntityOnTag( &plate, &body, ci->body, "tag_plate" );
+		VectorCopy( body.lightingOrigin, plate.lightingOrigin );
+		plate.renderfx = body.renderfx;
+		trap_R_AddRefEntityToScene( &plate );
+	}
+	/* a key light over the camera's shoulder */
+	{
+		vec3_t light;
+		VectorMA( body.origin, -dist * 0.5f, forward, light );
+		light[2] += radius * 2.0f;
+		trap_R_AddLightToScene( light, radius * 6.0f, 1.0f, 0.95f, 0.9f );
+	}
+	trap_R_RenderScene( &refdef );
+}
+
+/* a client's car as the showroom draws it: the handles only, kept by whoever
+ * wants to show it after the client is gone */
+qboolean CG_ShowroomCarOf( int clientNum, cgShowroomCar_t *car ) {
+	const clientInfo_t *ci;
+	memset( car, 0, sizeof( *car ) );
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) return qfalse;
+	ci = &cgs.clientinfo[clientNum];
+	if ( !ci->infoValid || !ci->bodyModel ) return qfalse;
+	car->body = ci->bodyModel;
+	car->bodySkin = ci->bodySkin;
+	car->wheel = ci->wheelModel;
+	car->wheelSkin = ci->wheelSkin;
+	car->plate = ci->plateModel;
+	car->plateShader = ci->plateShader;
+	return qtrue;
+}
+
+/* a car no client brings: a drag tournament's bot already sent away, from
+ * its bot file's model ("viper/graphite"). Registers the models, so once
+ * per car; slot keeps its plate image apart from the clients' ones. */
+qboolean CG_ShowroomCarLoad( const char *name, const char *model, int slot, cgShowroomCar_t *car ) {
+	static clientInfo_t ci;
+	char *slash;
+	memset( car, 0, sizeof( *car ) );
+	if ( !model || !model[0] ) return qfalse;
+	memset( &ci, 0, sizeof( ci ) );
+	Q_strncpyz( ci.name, name ? name : "", sizeof( ci.name ) );
+	ci.clientNum = slot;
+	Q_strncpyz( ci.modelName, model, sizeof( ci.modelName ) );
+	slash = strchr( ci.modelName, '/' );
+	if ( slash ) {
+		Q_strncpyz( ci.skinName, slash + 1, sizeof( ci.skinName ) );
+		*slash = '\0';
+	} else {
+		Q_strncpyz( ci.skinName, DEFAULT_SKIN, sizeof( ci.skinName ) );
+	}
+	Q_strncpyz( ci.headModelName, ci.modelName, sizeof( ci.headModelName ) );
+	if ( !CG_RegisterClientModelname( &ci, ci.modelName, ci.skinName, ci.rimName, ci.headModelName, "" ) || !ci.bodyModel ) {
+		return qfalse;
+	}
+	CG_RegisterClientPlate( &ci );
+	car->body = ci.bodyModel;
+	car->bodySkin = ci.bodySkin;
+	car->wheel = ci.wheelModel;
+	car->wheelSkin = ci.wheelSkin;
+	car->plate = ci.plateModel;
+	car->plateShader = ci.plateShader;
+	return qtrue;
+}
+
+void CG_DrawShowroomCar( float x, float y, float w, float h, int clientNum, float yaw ) {
+	cgShowroomCar_t car;
+	if ( CG_ShowroomCarOf( clientNum, &car ) ) CG_DrawShowroomModel( x, y, w, h, &car, yaw );
 }

@@ -526,8 +526,11 @@ static void RB_SurfaceBeam( void )
 	tess.firstIndex = 0;
 
 	for ( i = 0; i <= NUM_BEAM_SEGS; i++ ) {
-		VectorCopy(start_points[ i % NUM_BEAM_SEGS ], tess.xyz[tess.numVertexes++]);
-		VectorCopy(end_points  [ i % NUM_BEAM_SEGS ], tess.xyz[tess.numVertexes++]);
+		/* not tess.xyz[tess.numVertexes++]: VectorCopy evaluates its target three times */
+		VectorCopy(start_points[ i % NUM_BEAM_SEGS ], tess.xyz[tess.numVertexes]);
+		tess.numVertexes++;
+		VectorCopy(end_points  [ i % NUM_BEAM_SEGS ], tess.xyz[tess.numVertexes]);
+		tess.numVertexes++;
 	}
 
 	for ( i = 0; i < NUM_BEAM_SEGS; i++ ) {

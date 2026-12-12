@@ -789,6 +789,7 @@ void Message_Key( int key ) {
 	}
 
 	Field_KeyDownEvent( &chatField, key );
+	Con_ChatInputUpdate();	// Q3Rally
 }
 
 //============================================================================
@@ -1305,8 +1306,16 @@ void CL_KeyDownEvent( int key, unsigned time )
 		key = K_ESCAPE;
 	}
 
+	/* The trunk consumes only wheel steps and cancel while driving. */
+	if ( cgvm && clc.state == CA_ACTIVE && !clc.demoplaying && !Key_GetCatcher() &&
+	     ( key == K_MWHEELUP || key == K_MWHEELDOWN || key == K_ESCAPE ) &&
+	     VM_Call( cgvm, CG_KEY_EVENT, key, qtrue, qtrue ) ) {
+		return;
+	}
+
 	// escape is always handled special
 	if ( key == K_ESCAPE ) {
+        if ( keys[key].repeats > 1 ) return;
 		if ( Key_GetCatcher( ) & KEYCATCH_MESSAGE ) {
 			// clear message mode
 			Message_Key( key );
@@ -1322,7 +1331,7 @@ void CL_KeyDownEvent( int key, unsigned time )
 
 		if ( !( Key_GetCatcher( ) & KEYCATCH_UI ) ) {
 			if ( clc.state == CA_ACTIVE && !clc.demoplaying ) {
-				VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_INGAME );
+				                VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_INGAME );
 			}
 			else if ( clc.state != CA_DISCONNECTED ) {
 				CL_Disconnect_f();
@@ -1368,7 +1377,7 @@ void CL_KeyDownEvent( int key, unsigned time )
 		} 
 	} else if ( Key_GetCatcher( ) & KEYCATCH_CGAME ) {
 		if ( cgvm ) {
-			VM_Call( cgvm, CG_KEY_EVENT, key, qtrue );
+			VM_Call( cgvm, CG_KEY_EVENT, key, qtrue, 0 );
 		} 
 	} else if ( Key_GetCatcher( ) & KEYCATCH_MESSAGE ) {
 		Message_Key( key );
@@ -1409,7 +1418,7 @@ void CL_KeyUpEvent( int key, unsigned time )
 	if ( Key_GetCatcher( ) & KEYCATCH_UI && uivm ) {
 		VM_Call( uivm, UI_KEY_EVENT, key, qfalse );
 	} else if ( Key_GetCatcher( ) & KEYCATCH_CGAME && cgvm ) {
-		VM_Call( cgvm, CG_KEY_EVENT, key, qfalse );
+		VM_Call( cgvm, CG_KEY_EVENT, key, qfalse, 0 );
 	}
 }
 
@@ -1453,6 +1462,7 @@ void CL_CharEvent( int key ) {
 	else if ( Key_GetCatcher( ) & KEYCATCH_MESSAGE ) 
 	{
 		Field_CharEvent( &chatField, key );
+		Con_ChatInputUpdate();	// Q3Rally
 	}
 	else if ( clc.state == CA_DISCONNECTED )
 	{

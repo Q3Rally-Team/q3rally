@@ -1205,17 +1205,20 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	float wetness, reflection, darken, puddles, buildup;
 	vec3_t tint;
 	vec4_t vec;
-	qboolean ssr;
+	qboolean ssr, small;
 	image_t *lightmap = NULL;
 	int i;
 
 	if ( !sp->program || backEnd.depthFill || backEnd.currentEntity != &tr.worldEntity
 		|| ( backEnd.refdef.rdflags & RDF_NOWORLDMODEL ) || backEnd.viewParms.targetFbo || backEnd.viewParms.isPortal
-		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_WATERREFLECTION | VPF_CARREFLECT ) )
-		|| backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2 )
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_WATERREFLECTION | VPF_CARREFLECT ) ) )
 	{
 		return;
 	}
+	// a small view (the rear view, the minimap) gets the wet and snowed in
+	// ground too, without the reflection and the sun shadow on the snow:
+	// both come from the main view's pictures
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
 	if ( shader->sort != SS_OPAQUE || shader->polygonOffset || shader->numDeforms || shader->isWater
 		|| ( shader->surfaceFlags & WET_SKIP_FLAGS ) )
 	{
@@ -1248,7 +1251,7 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 
 	// the reflection needs this frame's depth and last frame's picture,
 	// taken from almost the same place
-	ssr = backEnd.wetDepthReady && tr.wetSceneValid && tr.hdrDepthImage && tr.wetSceneImage
+	ssr = !small && backEnd.wetDepthReady && tr.wetSceneValid && tr.hdrDepthImage && tr.wetSceneImage
 		&& backEnd.refdef.time - tr.wetSceneTime > 0 && backEnd.refdef.time - tr.wetSceneTime < 250
 		&& Distance( tr.wetScenePrevOrigin, backEnd.viewParms.or.origin ) < 400.0f;
 	if ( !ssr ) {
@@ -1299,7 +1302,7 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	vec[1] = buildup;
 	vec[2] = -1.0f;
 	vec[3] = 1.0f;
-	if ( backEnd.refdef.weather[1] > 0.0f && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT )
+	if ( !small && backEnd.refdef.weather[1] > 0.0f && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT )
 		&& tr.screenShadowImage ) {
 		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
 		vec[2] = backEnd.refdef.sunAmbCol[0];
@@ -1316,6 +1319,147 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 
 	// colour adds the reflection, alpha darkens what is there
 	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL );
+
+	R_DrawElements( input->numIndexes, input->firstIndex );
+}
+
+/*
+==================
+RB_CarDirtPass
+
+Q3Rally: dirt, wet paint and snow on a car body or wheel (refEntity dirt,
+set by cgame/cg_cardirt.c), drawn over its opaque surfaces after their
+stages, see glsl/cardirt_fp.glsl.
+==================
+*/
+static void RB_CarDirtPass( shaderCommands_t *input )
+{
+	trRefEntity_t *ent = backEnd.currentEntity;
+	shaderProgram_t *sp = &tr.carDirtShader;
+	vec3_t bounds[2];
+	vec4_t vec;
+	qboolean small;
+
+	if ( !r_carDirt->integer || !sp->program || backEnd.depthFill || !ent || ent == &tr.worldEntity
+		|| !( ent->e.renderfx & RF_CARDIRT ) || ent->e.customShader
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) )
+	{
+		return;
+	}
+	if ( input->shader->sort != SS_OPAQUE || input->shader->numDeforms || glState.boneAnimation ) {
+		return;
+	}
+
+	GLSL_BindProgram( sp );
+
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection );
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELMATRIX, backEnd.or.transformMatrix );
+	GLSL_SetUniformVec3( sp, UNIFORM_VIEWORIGIN, backEnd.viewParms.or.origin );
+	GLSL_SetUniformFloat( sp, UNIFORM_VERTEXLERP, glState.vertexAnimation ? glState.vertexAttribsInterpolation : 0.0f );
+
+	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRT, ent->e.dirt );
+	GLSL_SetUniformFloat( sp, UNIFORM_CARDIRTPART, ( ent->e.renderfx & RF_CARDIRT_WHEEL ) ? 1.0f : ( input->shader->carGlass ? 2.0f : 0.0f ) );
+	VectorSet4( vec, ent->e.dirtColor[0] / 255.0f, ent->e.dirtColor[1] / 255.0f, ent->e.dirtColor[2] / 255.0f, ent->e.dirtColor[3] / 255.0f );
+	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRTCOLOR, vec );
+
+	// lit like rgbGen lightingdiffuse
+	VectorScale( ent->ambientLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_AMBIENTLIGHT, vec );
+	VectorScale( ent->directedLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_DIRECTEDLIGHT, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_MODELLIGHTDIR, ent->modelLightDir );
+
+	// where on the car: the bounds of the model; the sun shadow of the main
+	// view (the small views have none of their own)
+	R_ModelBounds( ent->e.hModel, bounds[0], bounds[1] );
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
+	VectorCopy( bounds[0], vec );
+	vec[3] = -1.0f;
+	if ( !small && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT ) && tr.screenShadowImage ) {
+		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
+		vec[3] = backEnd.refdef.sunAmbCol[0];
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_CARBOUNDSMIN, vec );
+
+	VectorCopy( bounds[1], vec );
+	vec[3] = 0.0f;
+	if ( r_carReflections->integer && tr.carReflectImage ) {
+		GL_BindToTMU( tr.carReflectImage, TB_CUBEMAP );
+		vec[3] = 1.0f;
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_CARBOUNDSMAX, vec );
+
+	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL );
+
+	R_DrawElements( input->numIndexes, input->firstIndex );
+}
+
+/*
+==================
+RB_CarFlakesPass
+
+Q3Rally Paintshop: the flakes of a metallic or pearl paint (a skin line with
+"$finish" and "$flakes", R_FindShaderSubstitute), drawn over the paint after
+its clear coat (premultiplied: the flakes add, the metallic flop darkens the
+edges), see glsl/carflakes_fp.glsl.
+==================
+*/
+static void RB_CarFlakesPass( shaderCommands_t *input )
+{
+	trRefEntity_t *ent = backEnd.currentEntity;
+	shaderProgram_t *sp = &tr.carFlakesShader;
+	shader_t *shader = input->shader;
+	image_t *paint = NULL;
+	vec4_t vec;
+	qboolean small;
+	int i;
+
+	if ( !r_carPaintFinish->value || !sp->program || backEnd.depthFill || !shader->paintFinish || !shader->flakeMask || !ent
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) || glState.boneAnimation )
+	{
+		return;
+	}
+	// the paint: the first stage that is not the reflection
+	for ( i = 0; i < MAX_SHADER_STAGES && input->xstages[i]; i++ ) {
+		image_t *image = input->xstages[i]->bundle[0].image[0];
+		if ( image && image != tr.dynamicReflectionImage ) {
+			paint = image;
+			break;
+		}
+	}
+	if ( !paint ) {
+		return;
+	}
+
+	GLSL_BindProgram( sp );
+
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection );
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELMATRIX, backEnd.or.transformMatrix );
+	GLSL_SetUniformVec3( sp, UNIFORM_VIEWORIGIN, backEnd.viewParms.or.origin );
+	GLSL_SetUniformFloat( sp, UNIFORM_VERTEXLERP, glState.vertexAnimation ? glState.vertexAttribsInterpolation : 0.0f );
+
+	VectorScale( ent->ambientLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_AMBIENTLIGHT, vec );
+	VectorScale( ent->directedLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_DIRECTEDLIGHT, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_MODELLIGHTDIR, ent->modelLightDir );
+
+	GL_BindToTMU( paint, TB_DIFFUSEMAP );
+	GL_BindToTMU( shader->flakeMask, TB_LIGHTMAP );
+
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
+	VectorSet4( vec, shader->paintFinish, r_carPaintFinish->value, 0.0f, -1.0f );
+	if ( r_carReflections->integer && tr.carReflectImage ) {
+		GL_BindToTMU( tr.carReflectImage, TB_CUBEMAP );
+		vec[2] = 1.0f;
+	}
+	if ( !small && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT ) && tr.screenShadowImage ) {
+		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
+		vec[3] = backEnd.refdef.sunAmbCol[0];
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_COLOR, vec );
+
+	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL );
 
 	R_DrawElements( input->numIndexes, input->firstIndex );
 }
@@ -1810,6 +1954,12 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input )
 		RB_DrawCarReflection( input, r_carReflectionStrength->value * CAR_REFLECT_COAT, CAR_REFLECT_COAT_FACING, 0.0f,
 			GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
 	}
+
+	// Q3Rally Paintshop: metallic and pearl flakes
+	RB_CarFlakesPass( input );
+
+	// Q3Rally: dirt, wet paint and snow on the cars
+	RB_CarDirtPass( input );
 
 	// Q3Rally: wet ground
 	RB_WetGroundPass( input );

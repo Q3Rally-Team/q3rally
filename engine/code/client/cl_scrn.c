@@ -172,6 +172,14 @@ void SCR_DrawSmallChar( int x, int y, int ch ) {
 		return;
 	}
 
+    if ( ch >= 32 && cls.consoleFont.glyphs[ch].glyph && cls.consoleFont.glyphs[ch].xSkip > 0 ) {
+        const glyphInfo_t *glyph = &cls.consoleFont.glyphs[ch];
+        float scale = (float)SMALLCHAR_WIDTH / glyph->xSkip;
+        re.DrawStretchPic( x, y + SMALLCHAR_HEIGHT - 3 - glyph->top * scale,
+            glyph->imageWidth * scale, glyph->imageHeight * scale,
+            glyph->s, glyph->t, glyph->s2, glyph->t2, glyph->glyph );
+        return;
+    }
 	row = ch>>4;
 	col = ch&15;
 
@@ -472,12 +480,16 @@ SCR_DrawScreenField
 This will be called twice if rendering in stereo mode
 ==================
 */
+static void SCR_RefreshUI( void ) {
+    VM_Call( uivm, UI_REFRESH, cls.realtime );
+}
+
 void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 	qboolean uiFullscreen;
 
 	re.BeginFrame( stereoFrame );
 
-	uiFullscreen = (uivm && VM_Call( uivm, UI_IS_FULLSCREEN ));
+    uiFullscreen = (uivm && VM_Call( uivm, UI_IS_FULLSCREEN ));
 
 	// wide aspect ratio screens need to have the sides cleared
 	// unless they are displaying game renderings
@@ -491,7 +503,7 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 
     // Draw the archive first; the cgame renders only into its preview rectangle.
     if ( clc.demoPlayer && uivm ) {
-        VM_Call( uivm, UI_REFRESH, cls.realtime );
+        SCR_RefreshUI();
         if ( clc.state == CA_ACTIVE && !clc.demoSeeking ) CL_CGameRendering( stereoFrame );
         // The preview is rendered after the menu and would cover its cursor.
         VM_Call( uivm, UI_DRAW_CURSOR );
@@ -520,8 +532,8 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 		case CA_CONNECTED:
 			// connecting clients will only show the connection dialog
 			// refresh to update the time
-			VM_Call( uivm, UI_REFRESH, cls.realtime );
-			VM_Call( uivm, UI_DRAW_CONNECT_SCREEN, qfalse );
+			SCR_RefreshUI();
+            VM_Call( uivm, UI_DRAW_CONNECT_SCREEN, qfalse );
 			break;
 		case CA_LOADING:
 		case CA_PRIMED:
@@ -531,8 +543,8 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 			// also draw the connection information, so it doesn't
 			// flash away too briefly on local or lan games
 			// refresh to update the time
-			VM_Call( uivm, UI_REFRESH, cls.realtime );
-			VM_Call( uivm, UI_DRAW_CONNECT_SCREEN, qtrue );
+			SCR_RefreshUI();
+            VM_Call( uivm, UI_DRAW_CONNECT_SCREEN, qtrue );
 			break;
 		case CA_ACTIVE:
 			// always supply STEREO_CENTER as vieworg offset is now done by the engine.
@@ -547,7 +559,7 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 
 	// the menu draws next
 	if ( Key_GetCatcher( ) & KEYCATCH_UI && uivm ) {
-		VM_Call( uivm, UI_REFRESH, cls.realtime );
+		SCR_RefreshUI();
 	}
 
 	// console draws next
@@ -573,6 +585,7 @@ void SCR_UpdateScreen( void ) {
 	if ( !scr_initialized ) {
 		return;				// not initialized yet
 	}
+
 
 	if ( ++recursive > 2 ) {
 		Com_Error( ERR_FATAL, "SCR_UpdateScreen: recursively called" );
@@ -602,4 +615,3 @@ void SCR_UpdateScreen( void ) {
 	
 	recursive = 0;
 }
-

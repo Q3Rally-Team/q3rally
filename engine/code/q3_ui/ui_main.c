@@ -31,6 +31,8 @@ USER INTERFACE MAIN
 
 
 #include "ui_local.h"
+#include "ui_rally_config.h"
+#include "ui_rally_garage.h"
 
 
 /*
@@ -249,6 +251,7 @@ vmCvar_t	ui_dl_state;
 vmCvar_t	ui_dl_progress;
 vmCvar_t	ui_dl_filename;
 vmCvar_t	ui_dl_error;
+vmCvar_t	ui_schoolOffer;
 // Q3RALLY DOWNLOADS END
 
 static cvarTable_t		cvarTable[] = {
@@ -351,7 +354,7 @@ static cvarTable_t		cvarTable[] = {
         // sent in userinfo: the server only uploads lap ghosts of drivers who share them
         { &ui_ghostShare, "cg_ghostShare", "1", CVAR_ARCHIVE | CVAR_USERINFO },
         { &ui_useFuel, "g_useFuel", "1", CVAR_ARCHIVE | CVAR_SERVERINFO },
-    { &ui_drawMinimap, "cg_drawMMap", "0", CVAR_ARCHIVE },
+    { &ui_drawMinimap, "cg_drawMMap", "1", CVAR_ARCHIVE },
 	{ &ui_controls_showDeveloper, "ui_controls_showDeveloper", "0", CVAR_ARCHIVE },
 	{ &ui_tightCamTracking, "cg_tightCamTracking", "1", CVAR_ARCHIVE },
 	{ &ui_rearViewRenderLevel, "cg_rearViewRenderLevel", "31", CVAR_ARCHIVE },
@@ -360,7 +363,7 @@ static cvarTable_t		cvarTable[] = {
 	{ &ui_mmap_fov, "cg_mmap_fov", "60", CVAR_ARCHIVE },
 
 	{ &ui_model, "model", "alpine/red", CVAR_USERINFO|CVAR_ARCHIVE },
-	{ &ui_head, "head", "doom", CVAR_USERINFO|CVAR_ARCHIVE },
+	{ &ui_head, "head", "classic", CVAR_USERINFO|CVAR_ARCHIVE },
 	{ &ui_rim, "rim", "svt_cobra", CVAR_USERINFO|CVAR_ARCHIVE },
 	{ &ui_plate, "plate", "usa_california", CVAR_USERINFO|CVAR_ARCHIVE },
 	/* Stabiler Spieler-Identifier — wird vom Profil-System befüllt,
@@ -370,6 +373,7 @@ static cvarTable_t		cvarTable[] = {
 // END
 
 	{ &ui_profileActive, "profile_active", "", CVAR_ARCHIVE },
+	{ &ui_schoolOffer, "ui_schoolOffer", "1", CVAR_ARCHIVE },	/* offer the driving school after the first-start wizard */
 	{ &ui_profileOverlaySeen, "ui_profileOverlaySeen", "0", CVAR_TEMP },
 	{ &ui_cdkeychecked, "ui_cdkeychecked", "0", CVAR_ROM },
 	{ &ui_ioq3, "ui_ioq3", "1", CVAR_ROM },
@@ -400,6 +404,7 @@ void UI_RegisterCvars( void ) {
 	for ( i = 0, cv = cvarTable ; i < cvarTableSize ; i++, cv++ ) {
 		trap_Cvar_Register( cv->vmCvar, cv->cvarName, cv->defaultString, cv->cvarFlags );
 	}
+	UI_Benchmark_Register();
 }
 
 /*

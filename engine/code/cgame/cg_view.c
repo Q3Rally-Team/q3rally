@@ -201,6 +201,25 @@ static void CG_CalcVrect (void) {
         cg.refdef.y = (int)(DEMO_PREVIEW_Y * scale);
         cg.refdef.width = (int)(DEMO_PREVIEW_WIDTH * xscale);
         cg.refdef.height = (int)(DEMO_PREVIEW_HEIGHT * scale);
+        {
+            char rect[96], *cursor;
+            int x, y, width, height;
+            /* the native demo archive (q3_ui/ui_demo2.c) names its viewport */
+            trap_Cvar_VariableStringBuffer( "ui_demoRect", rect, sizeof( rect ) );
+            cursor = rect;
+            x = atoi( COM_Parse( &cursor ) );
+            y = atoi( COM_Parse( &cursor ) );
+            width = atoi( COM_Parse( &cursor ) );
+            height = atoi( COM_Parse( &cursor ) );
+            if ( x >= 0 && y >= 0 && width > 0 && height > 0 &&
+                 x <= cgs.glconfig.vidWidth && width <= cgs.glconfig.vidWidth - x &&
+                 y <= cgs.glconfig.vidHeight && height <= cgs.glconfig.vidHeight - y ) {
+                cg.refdef.x = x;
+                cg.refdef.y = y;
+                cg.refdef.width = width;
+                cg.refdef.height = height;
+            }
+        }
         return;
     }
 	// the intermission should allways be full screen
@@ -816,99 +835,10 @@ static int CG_CalcViewValues( void ) {
 		VectorMA( cg.mirrorRefdef.vieworg, 16, cg.mirrorRefdef.viewaxis[2], cg.mirrorRefdef.vieworg );
 	}
 	
-	/* TBB - minimap view setup 
-	todo: make the viewpoint as high as possible,
-		and not following player movement
-		may have to set new standard in level design
-		(center the entire map to origin)
-	*/
-	if( cg_drawMMap.integer )
-	{
-		vec3_t		angles;
-		vec3_t		temp[3];	//temporary viewaxis 3x3 matrix
-		//vec3_t		tempvec;	//temporary vector
-
-#if 1
-		// Use car yaw to rotate map.
-		angles[ROLL] = 0;
-		angles[PITCH] = 0;
-		angles[YAW] = ps->viewangles[YAW];
-#else
-		// Use third-person mouse view (not car viewpoint)
-		angles[ROLL] = 0;
-		angles[PITCH] = 0; // ps->damageAngles[PITCH];
-		angles[YAW] = ps->damageAngles[YAW];
-#endif
-
-		AnglesToAxis( angles, cg.mmapRefdef.viewaxis );
-
-		// Make top face screen.
-		AxisCopy( cg.mmapRefdef.viewaxis, temp );
-		temp[2][0] = cg.mmapRefdef.viewaxis[0][0];
-		temp[2][1] = cg.mmapRefdef.viewaxis[0][1];
-		temp[2][2] = cg.mmapRefdef.viewaxis[0][2];
-
-		temp[0][0] = -cg.mmapRefdef.viewaxis[2][0];
-		temp[0][1] = -cg.mmapRefdef.viewaxis[2][1];
-		temp[0][2] = -cg.mmapRefdef.viewaxis[2][2];
-
-		AxisCopy( temp, cg.mmapRefdef.viewaxis );
-
-		//VectorInverse( cg.mirrorRefdef.viewaxis[0] );
-		//VectorInverse( cg.mirrorRefdef.viewaxis[1] );
-		//VectorInverse( cg.mirrorRefdef.viewaxis[2] );		
-
-		//RotateAroundDirection( cg.mmapRefdef.viewaxis, -30 ); //only rotates yaw/forward (x-axis) dir
-
-		//AngleVectors(cg.refdefViewAngles, forward, right, up); //player view angle defined
-		
-		/* pitch downward -90degrees off origin, very high and stationary 8192 */
-		//VectorInverse( cg.mmapRefdef.viewaxis[0] );
-		//VectorInverse( cg.mmapRefdef.viewaxis[1] );
-		//VectorInverse( cg.mmapRefdef.viewaxis[2] );
-		//VectorCopy( cg.mmapRefdef.viewaxis[0], cg.mmapRefdef.viewaxis[2] );
-		//VectorInverse( cg.mmapRefdef.viewaxis[2] );
-
-		//VectorClear( temp );
-		//temp[3] = 0, 0, 0;
-		//temp[3][3] = { {1, 1, 0}, {0, 0, 0}, {0, 0, 1} } ;
-
-		/* official
-		cg.mmapRefdef.vieworg[0] = 0; // + : forward
-		cg.mmapRefdef.vieworg[1] = 0; // + : left
-		cg.mmapRefdef.vieworg[2] = 512; // + : up
-		*/
-
-		VectorCopy( ps->origin, cg.mmapRefdef.vieworg );
-
-		//VectorAdd( temp, cg.mmapRefdef.vieworg, cg.mmapRefdef.vieworg );
-		cg.mmapRefdef.vieworg[0] += 0; // behind player
-		cg.mmapRefdef.vieworg[1] += 0; // dont need
-		cg.mmapRefdef.vieworg[2] += 8192; // above player
-		//VectorMA( cg.mmapRefdef.vieworg, 16, cg.mmapRefdef.viewaxis[ROLL], cg.mmapRefdef.vieworg );		
-		//VectorMA( cg.mmapRefdef.vieworg, 2, cg.mmapRefdef.viewaxis[PITCH], cg.mmapRefdef.vieworg );
-		
-		// draw a 2D icon for other players, instead of rendering
-		// in 3d
-		/*
-		if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
-			qhandle_t	icon_player;
-
-			icon_player = cg_weapons[ cg.predictedPlayerState.weapon ].ammoIcon;
-			if ( icon_player ) {
-				CG_DrawPic( CHAR_WIDTH*3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE, icon_player );
-			}
-		}*/
+	/* the minimap's camera: above the car, under a roof (cg_hud_modern.c) */
+	if ( cg_drawMMap.integer ) {
+		CG_Minimap_SetupView( ps );
 	}
-		/* if we didn't draw a 3D icon, draw a 2D icon for ammo
-		if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
-			qhandle_t	icon;
-
-			icon = cg_weapons[ cg.predictedPlayerState.weapon ].ammoIcon;
-			if ( icon ) {
-				CG_DrawPic( CHAR_WIDTH*3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE, icon );
-			}*/
-	//TBB FIN
 
 // END
 
@@ -1102,9 +1032,15 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 	// let the client system know what our weapon and zoom settings are
 	trap_SetUserCmdValue( cg.weaponSelect, cg.zoomSensitivity );
+	CG_UpdateDragStartSounds();
 
 	// (re)send ghost commands the server has not answered yet
 	CG_LadderGhost_NetFrame();
+
+	// the objective modes' end screen: who held the hill or the zones
+	CG_ModernHUD_ObjectiveFrame();
+	CG_ModernHUD_ChatInputFrame();
+	CG_ModernHUD_TutorialFrame();
 
 	// this counter will be bumped for every valid scene we generate
 	cg.clientFrame++;
@@ -1154,6 +1090,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	CG_AddViewWeapon( &cg.predictedPlayerState );
 
 	// add buffered sounds
+	CG_LeadCalls();
 	CG_PlayBufferedSounds();
 
 #ifdef MISSIONPACK

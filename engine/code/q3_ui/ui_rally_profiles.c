@@ -1,3 +1,4 @@
+#include "../game/garage_unlocks.h"
 #define PROFILE_SHARED_IMPLEMENTATION
 #include "../game/profile_shared.h"
 #include "../qcommon/profile_format.h"
@@ -386,6 +387,7 @@ static int UI_Profile_ParseFavoriteCars( const char *buffer, profile_info_t *inf
         UI_Profile_ParseString( objectBuffer, "skin", info->favoriteCars[parsedFavorites].skin, sizeof( info->favoriteCars[parsedFavorites].skin ), "" );
         UI_Profile_ParseString( objectBuffer, "rim", info->favoriteCars[parsedFavorites].rim, sizeof( info->favoriteCars[parsedFavorites].rim ), "" );
         UI_Profile_ParseString( objectBuffer, "head", info->favoriteCars[parsedFavorites].head, sizeof( info->favoriteCars[parsedFavorites].head ), "" );
+        UI_Profile_ParseString( objectBuffer, "plate", info->favoriteCars[parsedFavorites].plate, sizeof( info->favoriteCars[parsedFavorites].plate ), "" );
 
         parsedFavorites++;
         cursor = objectEnd + 1;
@@ -823,14 +825,9 @@ same name on every car (models/players/<car>/<skin>.skin), so one table covers
 all vehicles. The lock lives in the UI only: it keeps the paints as a reward,
 it is not a copy protection.
 */
+#define GARAGE_UNLOCK_ENTRY( id, name, rank ) { id, name, rank },
 const uiSecretSkin_t uiSecretSkins[] = {
-	{ "retro",	"Retro",	2 },	/* Weekend Racer */
-	{ "camo",	"Camo",		4 },	/* Amateur Racer */
-	{ "carbon",	"Carbon",	6 },	/* Semi-Pro Driver */
-	{ "chrome",	"Chrome",	8 },	/* Elite Driver */
-	{ "neon",	"Neon",		10 },	/* Master of Speed */
-	{ "hotrod",	"Hot Rod",	12 },	/* Asphalt King */
-	{ "gold",	"Gold",		14 }	/* Q3Rally Icon */
+	GARAGE_SKIN_UNLOCKS( GARAGE_UNLOCK_ENTRY )
 };
 const int uiSecretSkinCount = sizeof( uiSecretSkins ) / sizeof( uiSecretSkins[0] );
 
@@ -899,14 +896,9 @@ order from the oldest to the newest car. Like the paints, the lock lives in
 the UI only: bots and servers can use every car.
 */
 const uiSecretCar_t uiSecretCars[] = {
-	{ "bountyhunter",	"Bountyhunter",	1 },	/* Street Newbie */
-	{ "cutlass",		"Cutlass",		3 },	/* Track Learner */
-	{ "ridgeback",		"Ridgeback",	5 },	/* Street Racer */
-	{ "mustang",		"Mustang",		7 },	/* Pro Racer */
-	{ "gt500",			"GT500",		9 },	/* Track Dominator */
-	{ "skyline",		"Skyline",		11 },	/* Racing Legend */
-	{ "gtr",			"GT-R",			13 }	/* Grand Champion */
+	GARAGE_CAR_UNLOCKS( GARAGE_UNLOCK_ENTRY )
 };
+#undef GARAGE_UNLOCK_ENTRY
 const int uiSecretCarCount = sizeof( uiSecretCars ) / sizeof( uiSecretCars[0] );
 
 int UI_SecretCarIndex( const char *model ) {
@@ -1092,6 +1084,11 @@ qboolean UI_Profile_ReadData( const char *name, profile_info_t *outInfo, profile
         /* ── GT_SPRINT ───────────────────────────────────────────────── */
             outStats->sprintCompleted     = UI_Profile_ParseInt( buffer, "sprintCompleted", 0 );
             outStats->sprintBestMs        = UI_Profile_ParseInt( buffer, "sprintBestMs", 0 );
+            outStats->dragWins = UI_Profile_ParseInt( buffer, "dragWins", 0 );
+            outStats->dragCompleted = UI_Profile_ParseInt( buffer, "dragCompleted", 0 );
+            outStats->dragBestMs = UI_Profile_ParseInt( buffer, "dragBestMs", 0 );
+            outStats->dragBestReactionMs = UI_Profile_ParseInt( buffer, "dragBestReactionMs", 0 );
+            outStats->dragBestElapsedMs = UI_Profile_ParseInt( buffer, "dragBestElapsedMs", 0 );
         /* ── GT_ELIMINATION ──────────────────────────────────────────── */
             outStats->eliminationWins              = UI_Profile_ParseInt( buffer, "eliminationWins", 0 );
             outStats->eliminationCompleted         = UI_Profile_ParseInt( buffer, "eliminationCompleted", 0 );
@@ -1140,6 +1137,10 @@ qboolean UI_Profile_ReadData( const char *name, profile_info_t *outInfo, profile
             outStats->autoballWins        = UI_Profile_ParseInt( buffer, "autoballWins", 0 );
             outStats->autoballCompleted   = UI_Profile_ParseInt( buffer, "autoballCompleted", 0 );
             outStats->autoballGoals       = UI_Profile_ParseInt( buffer, "autoballGoals", 0 );
+        /* ── v0.9 achievements ────────────────────────────────────────── */
+            outStats->nosUsedMs           = UI_Profile_ParseInt( buffer, "nosUsedMs", 0 );
+            outStats->schoolGoldMask      = UI_Profile_ParseInt( buffer, "schoolGoldMask", 0 ) & 0xff;
+            outStats->ghostBeaten         = UI_Profile_ParseInt( buffer, "ghostBeaten", 0 );
         }
         }
 
@@ -1257,9 +1258,17 @@ qboolean UI_Profile_WriteFile( const char *name, const profile_info_t *info, con
 
         UI_Profile_FormatJsonString( favoriteField, sizeof( favoriteField ), info->favoriteCars[favoriteIndex].head );
         written = Com_sprintf( favoriteCarsJson + length, sizeof( favoriteCarsJson ) - length,
-                               "\"head\": \"%s\"}", favoriteField );
+                               "\"head\": \"%s\"%s", favoriteField,
+                               info->favoriteCars[favoriteIndex].plate[0] ? ", " : "}" );
         if ( written < 0 || length + written >= (int)sizeof(favoriteCarsJson) ) return qfalse;
         length += written;
+        if ( info->favoriteCars[favoriteIndex].plate[0] ) {
+            UI_Profile_FormatJsonString( favoriteField, sizeof( favoriteField ), info->favoriteCars[favoriteIndex].plate );
+            written = Com_sprintf( favoriteCarsJson + length, sizeof( favoriteCarsJson ) - length,
+                                   "\"plate\": \"%s\"}", favoriteField );
+            if ( written < 0 || length + written >= (int)sizeof(favoriteCarsJson) ) return qfalse;
+            length += written;
+        }
     }
     Com_sprintf( favoriteCarsJson + length, sizeof( favoriteCarsJson ) - length, "\n\t\t]" );
 
@@ -1329,6 +1338,16 @@ qboolean UI_Profile_WriteFile( const char *name, const profile_info_t *info, con
         written = Com_sprintf( buffer + off, sizeof(buffer) - off,
             "\t\t\"sprintCompleted\": %d,\n\t\t\"sprintBestMs\": %d,\n",
             stats->sprintCompleted, stats->sprintBestMs );
+        if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
+        off += written;
+
+        /* GT_DRAG */
+        written = Com_sprintf( buffer + off, sizeof(buffer) - off,
+            "\t\t\"dragWins\": %d,\n\t\t\"dragCompleted\": %d,\n"
+            "\t\t\"dragBestMs\": %d,\n\t\t\"dragBestReactionMs\": %d,\n"
+            "\t\t\"dragBestElapsedMs\": %d,\n",
+            stats->dragWins, stats->dragCompleted, stats->dragBestMs,
+            stats->dragBestReactionMs, stats->dragBestElapsedMs );
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 
@@ -1409,10 +1428,17 @@ qboolean UI_Profile_WriteFile( const char *name, const profile_info_t *info, con
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 
-        /* GT_AUTOBALL — last entry: no trailing comma */
+        /* GT_AUTOBALL */
         written = Com_sprintf( buffer + off, sizeof(buffer) - off,
             "\t\t\"autoballWins\": %d,\n\t\t\"autoballCompleted\": %d,\n\t\t\"autoballGoals\": %d,\n",
             stats->autoballWins, stats->autoballCompleted, stats->autoballGoals );
+        if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
+        off += written;
+
+        /* v0.9 achievements */
+        written = Com_sprintf( buffer + off, sizeof(buffer) - off,
+            "\t\t\"nosUsedMs\": %d,\n\t\t\"schoolGoldMask\": %d,\n\t\t\"ghostBeaten\": %d,\n",
+            stats->nosUsedMs, stats->schoolGoldMask, stats->ghostBeaten );
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 
@@ -2574,4 +2600,120 @@ qboolean UI_Profile_SaveActiveInfo( const profile_info_t *info ) {
     uis.activeProfileLastRead = uis.realtime;
 
     return qtrue;
+}
+
+qboolean UI_Profile_GetFavorite( int slot, profile_favorite_car_t *favorite ) {
+    const profile_info_t *info;
+
+    if ( slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return qfalse;
+    info = UI_Profile_GetActiveInfo();
+    if ( info ) {
+        *favorite = info->favoriteCars[slot];
+        return favorite->model[0] && favorite->skin[0];
+    }
+    return UI_Profile_ParseFavoriteCvar( slot, favorite );
+}
+
+qboolean UI_Profile_SaveFavorite( int slot, const profile_favorite_car_t *favorite ) {
+    const profile_info_t *active;
+    profile_info_t info;
+
+    if ( slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return qfalse;
+    active = UI_Profile_GetActiveInfo();
+    if ( !active || !UI_CarUnlocked( favorite->model ) || !UI_SkinUnlocked( favorite->skin ) ) return qfalse;
+    info = *active;
+    info.favoriteCars[slot] = *favorite;
+    if ( !UI_Profile_SaveActiveInfo( &info ) ) return qfalse;
+    UI_Profile_SetFavoriteCvars( &info );
+    return qtrue;
+}
+
+/* The web editor uses the same profile writer and activation path as the UI. */
+int UI_WebProfileMutation( int action ) {
+    char expectedUuid[PROFILE_MAX_UUID];
+    char payload[1024], name[PROFILE_MAX_NAME], existing[PROFILE_MAX_NAME], error[96];
+    char avatar[PROFILE_MAX_AVATAR], gender[PROFILE_MAX_GENDER], birth[PROFILE_MAX_BIRTHDATE], country[PROFILE_MAX_COUNTRY];
+    const profile_info_t *active;
+    profile_info_t info;
+    int i, year, month, day, days;
+    qboolean validAvatar = qfalse;
+    trap_Cvar_Set( "ui_webdriver_ok", "0" );
+    trap_Cvar_VariableStringBuffer( "ui_webdriver_payload", payload, sizeof( payload ) );
+    trap_Cvar_Set( "ui_webdriver_payload", "" );
+    UI_Profile_ParseString( payload, "name", name, sizeof( name ), "" );
+    if ( action == 5 || action == 6 ) {
+        if ( !UI_Profile_NameIsValid( name, error, sizeof( error ) ) ) {
+            trap_Cvar_Set( "ui_webdriver_message", error ); return 0;
+        }
+        if ( action == 5 ) {
+            if ( UI_Profile_FindExisting( name, NULL, 0 ) ) {
+                trap_Cvar_Set( "ui_webdriver_message", "Profile already exists." ); return 0;
+            }
+            if ( !UI_Profile_WriteDefaultFile( name ) ) {
+                trap_Cvar_Set( "ui_webdriver_message", "Could not create profile." ); return 0;
+            }
+        } else {
+            if ( !UI_Profile_FindExisting( name, existing, sizeof( existing ) ) || !UI_Profile_ReadData( existing, &info, NULL ) ) {
+                trap_Cvar_Set( "ui_webdriver_message", "Profile is unavailable." ); return 0;
+            }
+            Q_strncpyz( name, existing, sizeof( name ) );
+        }
+        UI_Profile_ActivateProfile( name );
+        trap_Cvar_Set( "ui_webdriver_message", action == 5 ? "Profile created and selected." : "Profile selected." );
+    } else if ( action == 4 ) {
+        active = UI_Profile_GetActiveInfo();
+        if ( !UI_Profile_HasActiveProfile() || !active ) {
+            trap_Cvar_Set( "ui_webdriver_message", "Select a profile first." ); return 0;
+        }
+        UI_Profile_ParseString( payload, "uuid", expectedUuid, sizeof( expectedUuid ), "" );
+        if ( strcmp( expectedUuid, active->uuid ) ) {
+            trap_Cvar_Set( "ui_webdriver_message", "The active profile changed. Reopen the editor." ); return 0;
+        }
+        info = *active;
+        UI_Profile_ParseString( payload, "avatar", avatar, sizeof( avatar ), "" );
+        UI_Profile_ParseString( payload, "gender", gender, sizeof( gender ), "" );
+        UI_Profile_ParseString( payload, "birthDate", birth, sizeof( birth ), "" );
+        UI_Profile_ParseString( payload, "country", country, sizeof( country ), "" );
+        /* Preserve existing custom avatars, but only accept shipped presets as new selections. */
+        validAvatar = !strcmp( avatar, info.avatar );
+        for ( i = 0; i < uiAvatarPresetCount; i++ ) {
+            if ( !strcmp( avatar, uiAvatarPresets[i].path ) ) validAvatar = qtrue;
+        }
+        if ( !validAvatar ) { trap_Cvar_Set( "ui_webdriver_message", "Choose a valid avatar." ); return 0; }
+        if ( gender[0] && strcmp( gender, "Female" ) && strcmp( gender, "Male" ) && strcmp( gender, "Non-binary" ) && strcmp( gender, "Other" ) ) {
+            trap_Cvar_Set( "ui_webdriver_message", "Choose a valid gender." ); return 0;
+        }
+        if ( country[0] && (strlen( country ) != 2 || country[0] < 'A' || country[0] > 'Z' || country[1] < 'A' || country[1] > 'Z') ) {
+            trap_Cvar_Set( "ui_webdriver_message", "Use a two-letter country code." ); return 0;
+        }
+        if ( birth[0] ) {
+            year = month = day = 0;
+            /* QVM sscanf does not consume literal separators and returns zero.
+             * Parse the browser's YYYY-MM-DD value without libc scanning. */
+            if ( strlen( birth ) == 10 && birth[4] == '-' && birth[7] == '-' ) {
+                for ( i = 0; i < 10; i++ ) {
+                    if ( i == 4 || i == 7 ) continue;
+                    if ( birth[i] < '0' || birth[i] > '9' ) break;
+                }
+                if ( i == 10 ) {
+                    year = (birth[0]-'0')*1000 + (birth[1]-'0')*100 + (birth[2]-'0')*10 + birth[3]-'0';
+                    month = (birth[5]-'0')*10 + birth[6]-'0';
+                    day = (birth[8]-'0')*10 + birth[9]-'0';
+                }
+            }
+            if ( year < 1900 || year > 9999 || month < 1 || month > 12 ) {
+                trap_Cvar_Set( "ui_webdriver_message", "Enter a valid birth date." ); return 0;
+            }
+            days = month == 2 ? (28 + (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))) : ((month == 4 || month == 6 || month == 9 || month == 11) ? 30 : 31);
+            if ( day < 1 || day > days ) { trap_Cvar_Set( "ui_webdriver_message", "Enter a valid birth date." ); return 0; }
+        }
+        Q_strncpyz( info.avatar, avatar, sizeof( info.avatar ) );
+        Q_strncpyz( info.gender, gender, sizeof( info.gender ) );
+        Q_strncpyz( info.birthDate, birth, sizeof( info.birthDate ) );
+        Q_strncpyz( info.country, country, sizeof( info.country ) );
+        if ( !UI_Profile_SaveActiveInfo( &info ) ) { trap_Cvar_Set( "ui_webdriver_message", "Could not save driver." ); return 0; }
+        trap_Cvar_Set( "ui_webdriver_message", "Driver saved." );
+    } else return 0;
+    trap_Cvar_Set( "ui_webdriver_ok", "1" );
+    return 1;
 }

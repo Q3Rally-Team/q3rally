@@ -28,6 +28,17 @@ static int commandLogCount;
 static int lastSoundIndex;
 static qboolean rallyMode = qtrue;
 
+/* Drag has its own production harness. Existing race paths must not delegate. */
+void G_DragStarterThink(gentity_t *starter) {
+    (void)starter;
+    assert(!"Unexpected Drag start in a normal race");
+}
+int G_DragCompare(int a, int b) {
+    (void)a; (void)b;
+    assert(!"Unexpected Drag ranking in a normal race");
+    return 0;
+}
+
 static const char *centerPrintLog[16];
 static int centerPrintCount;
 static vec3_t mockPlayerMins = {-16.0f, -16.0f, -24.0f};
@@ -135,6 +146,12 @@ void trap_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const 
         return;
     }
 
+    /* only a trace straight down finds the ground; one along it (is a slot
+     * in reach of the grid) runs free */
+    if (start[0] != end[0] || start[1] != end[1]) {
+        return;
+    }
+
     if (!mockGroundAvailable || start[0] > mockGroundMaxX) {
         return;
     }
@@ -191,6 +208,15 @@ void Rally_Sound( gentity_t *ent, int event, int channel, int soundIndex ) {
     (void)event;
     (void)channel;
     lastSoundIndex = soundIndex;
+}
+
+/* the driving school's starter (g_rally_tutorial.c): not a lesson here */
+int G_Lesson_Starter( gentity_t *starter ) {
+	(void)starter;
+	return LESSON_START_NOW;
+}
+
+void G_Lesson_RaceStart( void ) {
 }
 
 int G_SoundIndex( char *name ) {
@@ -491,7 +517,7 @@ void test_checkpointless_map_starts_with_non_spectator_even_if_marked_observer(v
     assert(commandLogCount >= 1);
 }
 
-void test_overflow_grid_spawn_adds_spacing_and_message(void) {
+void test_overflow_grid_spawn_lines_up_behind_the_grid(void) {
     reset_environment();
     g_gametype.integer = GT_RACING;
 
@@ -529,11 +555,12 @@ void test_overflow_grid_spawn_adds_spacing_and_message(void) {
     assert(selected != &g_entities[1]);
     assert(selected != &g_entities[2]);
     assert(SpotWouldTelefrag(selected) == qfalse);
-    assert(commandLogCount >= 1);
-    assert(strstr(commandLog[0], "Grid overflow slot") != NULL);
+    // no centre print for the driver
+    assert(commandLogCount == 0);
 
-    // The overflow slot should not overlap the blocked grid entries
-    assert(origin[0] != g_entities[1].s.origin[0] || origin[1] != g_entities[1].s.origin[1]);
+    // one row behind the grid, in one of its two lanes
+    assert(origin[0] < -100.0f);
+    assert(origin[1] == 0.0f || origin[1] == 192.0f);
 }
 
 void test_overflow_grid_spawn_skips_slots_without_ground(void) {
@@ -646,7 +673,7 @@ int main(void) {
     test_ignoring_bots_prevents_ready_count();
     test_checkpointless_map_waits_for_player_before_start();
     test_checkpointless_map_starts_with_non_spectator_even_if_marked_observer();
-    test_overflow_grid_spawn_adds_spacing_and_message();
+    test_overflow_grid_spawn_lines_up_behind_the_grid();
     test_overflow_grid_spawn_skips_slots_without_ground();
     test_unnumbered_grid_starts_use_map_order_before_overflow();
     printf("ok\n");

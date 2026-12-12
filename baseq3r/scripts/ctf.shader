@@ -401,65 +401,9 @@ textures/ctf2/redteam02
 // 43.ctf (blue_telep)
 // ------------------------------------------------------------
 
-textures/ctf/blue_telep
-{
-	q3map_lightimage textures/effects/jumpcircblue.jpg
-	surfaceparm noimpact
-	surfaceparm nolightmap
-	surfaceparm nomarks
-	surfaceparm trans
-	cull disable
-	q3map_surfacelight 455
-	{
-		clampmap textures/effects/jumpcircblue.jpg
-		blendfunc add
-		tcMod rotate 46
-	}
-	{
-		clampmap textures/effects/jumpcircblue.jpg
-		blendfunc add
-		tcMod rotate -80
-		tcMod stretch sin 0.6 -0.3 0 0.5 
-	}
-	{
-		clampmap textures/effects/jumpcircblue.jpg
-		blendfunc add
-		tcMod rotate -80
-		tcMod stretch sin 0.5 0.3 0 0.5 
-	}
-}
-
 // ------------------------------------------------------------
 // 44.ctf (red_telep)
 // ------------------------------------------------------------
-
-textures/ctf/red_telep
-{
-	q3map_lightimage textures/effects/jumpcircred.jpg
-	surfaceparm noimpact
-	surfaceparm nolightmap
-	surfaceparm nomarks
-	surfaceparm trans
-	cull disable
-	q3map_surfacelight 455
-	{
-		clampmap textures/effects/jumpcircred.jpg
-		blendfunc add
-		tcMod rotate 46
-	}
-	{
-		clampmap textures/effects/jumpcircred.jpg
-		blendfunc add
-		tcMod rotate -80
-		tcMod stretch sin 0.6 -0.3 0 0.5 
-	}
-	{
-		clampmap textures/effects/jumpcircred.jpg
-		blendfunc add
-		tcMod rotate -80
-		tcMod stretch sin 0.5 0.3 0 0.5 
-	}
-}
 
 // ------------------------------------------------------------
 // 50.flags (flagsphere)

@@ -46,6 +46,9 @@ static int	numTraces;
 
 #define PM_CLEAN_WALL_IMPACT_THRESHOLD 180.0f
 #define PM_CLEAN_WALL_NORMAL_Z_MAX    0.5f
+#define PM_MIN_WHEEL_SUPPORT_Z        0.3f
+#define PM_WHEEL_CONTACT_SLOP         0.3125f
+#define PM_SUSPENSION_STOP_SLOP       0.03125f
 
 #ifdef QAGAME
 #define PM_BREAKABLE_IMPACT_THRESHOLD 400.0f
@@ -272,7 +275,8 @@ void PM_CalculateNetForce( carPoint_t *point, int pointIndex ){
 //	VectorClear( vecForce );
 
 	// calculate normal force
-	if ( point->onGround )
+	/* A wheel can hit a wall without gaining support for tyre forces. */
+	if ( point->onGround || pointIndex < FIRST_FRAME_POINT )
 	{
 		for ( i = 0; i < 3; i++ )
 		{
@@ -324,7 +328,7 @@ PM_AccelerateAndMove
 */
 static void PM_AccelerateAndMove( car_t *car, carPoint_t *source, carPoint_t *target, float time )
 {
-	float	alpha;
+	float	alpha, creep;
 	vec3_t	vec, avgAccel;
 //	vec3_t	avgVel;
 
@@ -371,18 +375,26 @@ static void PM_AccelerateAndMove( car_t *car, carPoint_t *source, carPoint_t *ta
 	// Play transmission grinding sound if the force is too big
 
 	// PHYSICS TEMP
-	if ( car->gear > 0 && target->w > -1.5f )
+	/* The fixed 1.5 rad/s dead zone has to be crossed within one step, which
+	 * depends on the step length: with short steps (pmove_fixed off at high
+	 * frame rates, or a small pmove_msec) a weakly driven wheel never gets out
+	 * of it. Drag launches from low revs rely on that, so Drag only stops
+	 * wheels that turn the wrong way. */
+	creep = ( pm && pm->dragRace ) ? 0.0f : 1.5f;
+	if ( car->gear > 0 && target->w > -creep )
 	{
 //		Com_Printf("You're screwing up your transmission %f\n", target->w);
 		target->w = 0;
 	}
-	else if ( car->gear < 0 && target->w < 1.5f )
+	else if ( car->gear < 0 && target->w < creep )
 	{
 //		Com_Printf("You're screwing up your transmission %f\n", target->w);
 		target->w = 0;
 	}
 
 	target->slipping = source->slipping;
+	target->skidding = source->skidding;
+	target->skidStartTime = source->skidStartTime;
 
 	// copy netForce and netMoment to target so we can use it during the AccelerateandMove next frame
 	VectorCopy( source->netForce, target->netForce );
@@ -416,6 +428,13 @@ static void PM_UpdateFrameVelocities( carBody_t *body, carPoint_t *points )
 	}
 }
 
+static void PM_ClearPointContact( carPoint_t *point ) {
+	point->onGround = qfalse;
+	point->surfaceFlags = 0;
+	memset( point->normals, 0, sizeof( point->normals ) );
+	VectorClear( point->roadContact );
+}
+
 
 /*
 ===================
@@ -435,11 +454,7 @@ static void PM_InitializeFrame( carBody_t *body, carPoint_t *point, float f, flo
 	CrossProduct( body->w, arm, cross );
 	VectorAdd( body->v, cross, point->v );
 
-	VectorClear( point->normals[0] );
-	VectorClear( point->normals[1] );
-	VectorClear( point->normals[2] );
-	
-	point->onGround = qfalse;
+	PM_ClearPointContact( point );
 }
 
 
@@ -461,12 +476,9 @@ static void PM_InitializeWheel( carBody_t *body, carPoint_t *points, int i, int 
 	CrossProduct( body->w, arm, cross );
 	VectorAdd( body->v, cross, points[i].v );
 
-	VectorClear( points[i].normals[0] );
-	VectorClear( points[i].normals[1] );
-	VectorClear( points[i].normals[2] );
-
-	// UPDATE: added for client prediction, should just leave normals instead?
-	points[i].onGround = qfalse;
+	PM_ClearPointContact( &points[i] );
+	points[i].skidding = qfalse;
+	points[i].skidStartTime = 0;
 
 	// recalculate spring length
 	VectorSubtract( points[i+4].r, points[i].r, arm );
@@ -540,7 +552,6 @@ void PM_InitializeVehicle( car_t *car, vec3_t origin, vec3_t angles, vec3_t velo
 		car->sPoints[i].scof = CP_SCOF;
 		car->sPoints[i].kcof = CP_KCOF;
 		car->sPoints[i].slipping = qfalse;
-		car->sPoints[i].onGround = qfalse;
 		car->sPoints[i].onGroundTime = 0;
 		car->sPoints[i].radius = WHEEL_RADIUS;
 		car->tPoints[i].mass = CP_WHEEL_MASS;
@@ -548,7 +559,7 @@ void PM_InitializeVehicle( car_t *car, vec3_t origin, vec3_t angles, vec3_t velo
 		car->tPoints[i].scof = CP_SCOF;
 		car->tPoints[i].kcof = CP_KCOF;
 		car->tPoints[i].slipping = qfalse;
-		car->tPoints[i].onGround = qfalse;
+		PM_ClearPointContact( &car->tPoints[i] );
 		car->tPoints[i].onGroundTime = 0;
 		car->tPoints[i].radius = WHEEL_RADIUS;
 	}
@@ -574,14 +585,13 @@ void PM_InitializeVehicle( car_t *car, vec3_t origin, vec3_t angles, vec3_t velo
 		car->sPoints[i].kcof = CP_KCOF;
 		car->sPoints[i].elasticity = pm->car_body_elasticity;
 		car->sPoints[i].slipping = qfalse;
-		car->sPoints[i].onGround = qfalse;
 		car->sPoints[i].onGroundTime = 0;
 		car->sPoints[i].radius = BODY_RADIUS;
 		car->tPoints[i].scof = CP_SCOF;
 		car->tPoints[i].kcof = CP_KCOF;
 		car->tPoints[i].elasticity = pm->car_body_elasticity;
 		car->tPoints[i].slipping = qfalse;
-		car->tPoints[i].onGround = qfalse;
+		PM_ClearPointContact( &car->tPoints[i] );
 		car->tPoints[i].onGroundTime = 0;
 		car->tPoints[i].radius = BODY_RADIUS;
 	}
@@ -604,7 +614,7 @@ void PM_InitializeVehicle( car_t *car, vec3_t origin, vec3_t angles, vec3_t velo
 	car->springMinLength = CP_SPRING_MINLEN;
 //	car->shockStrength = CP_SHOCK_STRENGTH;
 
-	car->gear = 1;
+	car->gear = pm->dragRace ? 0 : 1;
 	car->rpm = CP_RPM_MIN;
 	car->fuel = keep ? fuel : CP_MAX_FUEL;
 	car->fuelLeak = keep ? leak : qfalse;
@@ -690,10 +700,87 @@ static void PM_SetFluidDensity(carPoint_t *points, int i){
 PM_CheckSurfaceFlags
 ===================
 */
-static void PM_CheckSurfaceFlags( trace_t *trace, carPoint_t *point ){
-	float wet, snow, f;
+/*
+===================
+BG_SurfaceGrip
+
+Q3Rally: the friction of a surface (its flags) in the weather: how wet (0
+to 1) and how snowed in it is. The physics (PM_CheckSurfaceFlags) and the
+HUD's weather panel (how much grip the weather takes) both use it.
+===================
+*/
+void BG_SurfaceGrip( int surfaceFlags, float wet, float snow, float *scof, float *kcof ){
+	float f;
+
+	if (surfaceFlags & SURF_SLICK){
+		*kcof = CP_ICE_KCOF;
+		*scof = CP_ICE_SCOF;
+	}
+	else if (surfaceFlags & SURF_ICE){
+		*kcof = CP_ICE_KCOF;
+		*scof = CP_ICE_SCOF;
+	}
+	else if (surfaceFlags & SURF_SNOW){
+		*kcof = CP_SNOW_KCOF;
+		*scof = CP_SNOW_SCOF;
+	}
+	else if (surfaceFlags & SURF_SAND){
+		*kcof = CP_SAND_KCOF;
+		*scof = CP_SAND_SCOF;
+	}
+	else if (surfaceFlags & SURF_GRASS){
+		*kcof = CP_GRASS_KCOF;
+		*scof = CP_GRASS_SCOF;
+	}
+	else if (surfaceFlags & SURF_GRAVEL){
+		*kcof = CP_GRAVEL_KCOF;
+		*scof = CP_GRAVEL_SCOF;
+	}
+	else if (surfaceFlags & SURF_DIRT){
+		*kcof = CP_DIRT_KCOF;
+		*scof = CP_DIRT_SCOF;
+	}
+	else if (surfaceFlags & SURF_DUST){
+		*kcof = CP_DIRT_KCOF;
+		*scof = CP_DIRT_SCOF;
+	}
+	else if (surfaceFlags & SURF_METAL){
+		*kcof = CP_METAL_KCOF;
+		*scof = CP_METAL_SCOF;
+	}
+	else {
+		// default: dry asphalt (also covers SURF_ASPHALT)
+		*kcof = CP_KCOF;
+		*scof = CP_SCOF;
+	}
+
+	// fresh snow on the ground: from a dusting to packed snow
+	if ( snow > 0.05f && !( surfaceFlags & ( SURF_SNOW | SURF_ICE | SURF_SLICK ) ) ) {
+		f = ( snow - 0.05f ) / 0.55f;
+		if ( f > 1.0f ) {
+			f = 1.0f;
+		}
+		f = f * f * ( 3.0f - 2.0f * f );
+		*kcof += ( CP_SNOW_KCOF - *kcof ) * f;
+		*scof += ( CP_SNOW_SCOF - *scof ) * f;
+	}
+
+	// a wet surface loses grip in proportion to how wet it is
+	if ( wet > 0.0f ) {
+		if ( wet > 1.0f ) {
+			wet = 1.0f;
+		}
+		f = 1.0f - ( 1.0f - CP_WET_SCALE ) * wet;
+		*kcof *= f;
+		*scof *= f;
+	}
+}
+
+static void PM_CheckSurfaceFlags( const trace_t *trace, carPoint_t *point ){
+	float wet, snow;
 
 	// TODO: include rolling friction... harder to roll tires in sand or mud
+	point->surfaceFlags = trace->surfaceFlags;
 
 	// Q3Rally weather: how wet and snowed in the ground is here (0 to 1)
 	wet = pm->weatherWetFunc ? pm->weatherWetFunc( point->r ) : 0.0f;
@@ -709,68 +796,8 @@ static void PM_CheckSurfaceFlags( trace_t *trace, carPoint_t *point ){
 
 		return;
 	}
-	else if (trace->surfaceFlags & SURF_SLICK){
-		point->kcof = CP_ICE_KCOF;
-		point->scof = CP_ICE_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_ICE){
-		point->kcof = CP_ICE_KCOF;
-		point->scof = CP_ICE_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_SNOW){
-		point->kcof = CP_SNOW_KCOF;
-		point->scof = CP_SNOW_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_SAND){
-		point->kcof = CP_SAND_KCOF;
-		point->scof = CP_SAND_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_GRASS){
-		point->kcof = CP_GRASS_KCOF;
-		point->scof = CP_GRASS_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_GRAVEL){
-		point->kcof = CP_GRAVEL_KCOF;
-		point->scof = CP_GRAVEL_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_DIRT){
-		point->kcof = CP_DIRT_KCOF;
-		point->scof = CP_DIRT_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_DUST){
-		point->kcof = CP_DIRT_KCOF;
-		point->scof = CP_DIRT_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_METAL){
-		point->kcof = CP_METAL_KCOF;
-		point->scof = CP_METAL_SCOF;
-	}
-	else {
-		// default: dry asphalt (also covers SURF_ASPHALT)
-		point->kcof = CP_KCOF;
-		point->scof = CP_SCOF;
-	}
 
-	// fresh snow on the ground: from a dusting to packed snow
-	if ( snow > 0.05f && !( trace->surfaceFlags & ( SURF_SNOW | SURF_ICE | SURF_SLICK ) ) ) {
-		f = ( snow - 0.05f ) / 0.55f;
-		if ( f > 1.0f ) {
-			f = 1.0f;
-		}
-		f = f * f * ( 3.0f - 2.0f * f );
-		point->kcof += ( CP_SNOW_KCOF - point->kcof ) * f;
-		point->scof += ( CP_SNOW_SCOF - point->scof ) * f;
-	}
-
-	// a wet surface loses grip in proportion to how wet it is
-	if ( wet > 0.0f ) {
-		if ( wet > 1.0f ) {
-			wet = 1.0f;
-		}
-		f = 1.0f - ( 1.0f - CP_WET_SCALE ) * wet;
-		point->kcof *= f;
-		point->scof *= f;
-	}
+	BG_SurfaceGrip( trace->surfaceFlags, wet, snow, &point->scof, &point->kcof );
 
 	    point->kcof *= pm->car_friction_scale;
 	    point->scof *= pm->car_friction_scale;
@@ -811,7 +838,7 @@ Given: rigid body, impact origin, impact normal, and elasticity
 Find:  the new linear and angular velocities as a result of the impact.
 ================================================================================
 */
-static float PM_ApplyCollision( carBody_t *body, carPoint_t *points, vec3_t at, vec3_t normal, float elasticity ){
+static float PM_ApplyCollision( carBody_t *body, carPoint_t *points, const vec3_t at, const vec3_t normal, float elasticity ){
 	vec3_t	arm;
 	vec3_t	vP1;
 	vec3_t	impulse, impulseMoment;
@@ -866,14 +893,14 @@ static float PM_ApplyCollision( carBody_t *body, carPoint_t *points, vec3_t at, 
     // compute affected auxiliary quantities
 	VectorRotate(body->L, body->inverseWorldInertiaTensor, body->w);
 
-	// temp to help wheel movement when hitting walls
-	// FIXME: is this still needed?
-	VectorMA(impulse, -DotProduct(impulse, body->up), body->up, delta);
-	for (i = 0; i < FIRST_FRAME_POINT; i++){
-		VectorAdd(points[i].v, delta, points[i].v);
+	if ( points ) {
+		// temp to help wheel movement when hitting walls
+		VectorMA(impulse, -DotProduct(impulse, body->up), body->up, delta);
+		for (i = 0; i < FIRST_FRAME_POINT; i++){
+			VectorAdd(points[i].v, delta, points[i].v);
+		}
+		PM_UpdateFrameVelocities(body, points);
 	}
-
-	PM_UpdateFrameVelocities(body, points);
 
 	if ( fabs(oppositeImpulseNum / impulseDen) > 5000.0f )
 		return fabs(oppositeImpulseNum / impulseDen);
@@ -1642,7 +1669,9 @@ static int PM_Generate_FrameWheel_Forces(car_t *car, carPoint_t *points, int fra
 
 //	exp(x/max dist)
 
-	compression = car->springMaxLength - length;
+	/* The stop handles impacts beyond the available travel. Do not store
+	 * additional spring energy in the penetration between two steps. */
+	compression = car->springMaxLength - MAX( length, car->springMinLength );
 
 	if( compression > 0 )
 		compression = (car->springMaxLength - car->springMinLength) * (exp( compression / (car->springMaxLength - car->springMinLength)) - 1 ) / 1.718281828f;
@@ -1688,8 +1717,9 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 	//vec3_t	arm;
 	vec3_t	force, hitOrigin, normal;
 	float	length, k, b, springVel, dot;
-	int		count;
-	int		i, hitType, n;
+	int		count, numBottomed;
+	int		i, hitType, n, pass;
+	int		bottomed[FIRST_FRAME_POINT];
 	//float	impulseDamage;
 
 	VectorClear(force);
@@ -1699,8 +1729,7 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 		VectorSet(points[i].forces[GRAVITY], 0, 0, -CP_CURRENT_GRAVITY * points[i].mass);
 	}
 
-	VectorClear(hitOrigin);
-	count = 0;
+	numBottomed = 0;
 
 	PM_Generate_SwayBar_Forces(car, body, points, 0, 1);
 	PM_Generate_SwayBar_Forces(car, body, points, 2, 3);
@@ -1729,15 +1758,7 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 
 		if (hitType == HTYPE_BOTTOMED_OUT)
 		{
-			// add a normal to the frame point
-			for ( n = 0; n < 3; n++ )
-			{
-				if ( VectorLength( points[i+4].normals[n] ) ) continue;
-				VectorCopy( body->up, points[i+4].normals[n] );
-				break;
-			}
-			VectorAdd( hitOrigin, points[i+4].r, hitOrigin );
-			count++;
+			bottomed[numBottomed++] = i;
 		}
 		else if (hitType == HTYPE_MAXED_OUT)
 		{
@@ -1757,40 +1778,26 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 		}
 	}
 
-	if ( count != 0 )
-	{
-		if (pm->pDebug)
-			Com_Printf("PM_CalculateForces: Frame-Wheel Collision with %i wheels\n", count);
-
-		VectorScale(hitOrigin, 1.0 / (float)count, hitOrigin);
-		/*impulseDamage = */PM_ApplyCollision(body, points, hitOrigin, car->sBody.up, body->elasticity);
-
-		// add normal force
-		// FIXME - change this so i can do it only once right before acceleration
-		// FIXME: replace with proper normal.netForce
-/*
-		VectorSet(delta, 0, 0, -CP_CURRENT_GRAVITY * CP_CAR_MASS);
-		if (DotProduct(body->up, delta) < 0.0f){
-			VectorScale(body->up, -OVERCLIP * DotProduct(body->up, delta), body->normalForce);
-			PM_ApplyForce(body, body->normalForce, hitOrigin);
+	if ( numBottomed ) {
+		/* Resolve each stop at its tyre patch. A later impulse can push a
+		 * preceding contact back into the road, so revisit simultaneous stops. */
+		for ( pass = 0; pass < ( numBottomed > 1 ? 4 : 1 ); pass++ ) {
+			for ( n = 0; n < numBottomed; n++ ) {
+				carPoint_t *wheel = &points[bottomed[n]];
+				PM_ApplyCollision( body, NULL, wheel->roadContact, wheel->normals[0], 0.0f );
+			}
 		}
-*/
-
-		// damage stuff
-// FIXME: taking too much damage during normal driving
-/*
-		impulseDamage /= (2000.0f / sec) / count;
-		if (impulseDamage > 0.00001f){
-			VectorCopy(hitOrigin, pm->damage.origin);
-			VectorCopy(car->sBody.up, pm->damage.dir);
-			pm->damage.damage += impulseDamage;
-			pm->damage.mod = MOD_BO_SHOCKS;
-		}
-*/
-		VectorCopy( hitOrigin, pm->damage.origin );
-		VectorCopy( car->sBody.up, pm->damage.dir );
+		PM_UpdateFrameVelocities( body, points );
+		VectorCopy( points[bottomed[0]].roadContact, pm->damage.origin );
+		VectorCopy( points[bottomed[0]].normals[0], pm->damage.dir );
 		pm->damage.dflags = DAMAGE_NO_KNOCKBACK;
 		pm->damage.mod = MOD_BO_SHOCKS;
+		if ( pm->pDebug > 0 && pm->pDebug <= FIRST_FRAME_POINT ) {
+			for ( n = 0; n < numBottomed; n++ ) {
+				if ( bottomed[n] == pm->pDebug - 1 )
+					Com_Printf( "wheel %d time %d suspension stop\n", pm->pDebug, pm->cmd.serverTime );
+			}
+		}
 	}
 
 	// UPDATE - moved lower down
@@ -1854,17 +1861,14 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 
 	for (i = 0; i < FIRST_FRAME_POINT; i++)
 	{
-		// new
-//		VectorMA(car->sPoints[i].r, -WHEEL_RADIUS, car->sPoints[i].normals[0], arm);
-
-		// remove component of force in body up direction
-		VectorCopy(points[i].forces[ROAD], force);
-		VectorMA(force, -DotProduct(force, car->sBody.up), car->sBody.up, force);
-		// apply force to axle, not tire-ground contact
-		PM_ApplyForce(body, force, car->sPoints[i].r);
-//		PM_ApplyForce(body, force, arm);
-
-		// end new
+		if ( points[i].onGround ) {
+			/* The current suspension passes steady tyre loads to the chassis
+			 * at the hub. The full ground-level lever makes the existing
+			 * rolling tyre forces overturn the body during steering changes. */
+			VectorCopy( points[i].forces[ROAD], force );
+			VectorMA( force, -DotProduct( force, body->up ), body->up, force );
+			PM_ApplyForce( body, force, points[i].r );
+		}
 		VectorScale(points[i].forces[ROAD], points[i].mass / points[i+4].mass, points[i].forces[ROAD]);
 //	}
 
@@ -1898,8 +1902,74 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 	for (i = 0; i < NUM_CAR_POINTS; i++){
 		PM_CalculateNetForce(&points[i], i);
 	}
+
+	if ( pm->pDebug > 0 && pm->pDebug <= FIRST_FRAME_POINT ) {
+		const carPoint_t *wheel = &points[pm->pDebug - 1];
+		Com_Printf( "wheel %d time %d support %d normal %.3f %.3f %.3f surface 0x%x load_N %.1f patch %.3f %.3f %.3f\n",
+			pm->pDebug, pm->cmd.serverTime, wheel->onGround, wheel->normals[0][0],
+			wheel->normals[0][1], wheel->normals[0][2], (unsigned int)wheel->surfaceFlags,
+			wheel->onGround ? DotProduct( wheel->forces[NORMAL], wheel->normals[0] ) / CP_M_2_QU : 0.0f,
+			wheel->roadContact[0], wheel->roadContact[1], wheel->roadContact[2] );
+	}
 }
 
+
+/*
+ * The rolling tyre model needs lateral motion before it creates side force.
+ * At parking speeds, use the remaining grip to balance the downhill force
+ * and bring the lateral velocity to rest. Leave the rolling axis free.
+ */
+static void PM_ApplyStaticTireFriction( const car_t *car, const carBody_t *body,
+		carBody_t *target, float time ) {
+	vec3_t normal, right, armSum, arm, impulse, moment;
+	float load, grip, rollingForce, reserve, maxForce, maxDeltaV, deltaV;
+	float stopSpeed = 0.35f * CP_M_2_QU;
+	int i;
+
+	if ( VectorLengthSquared( body->v ) > stopSpeed * stopSpeed ||
+		car->throttle > 0.01f )
+		return;
+
+	VectorClear( normal );
+	VectorClear( armSum );
+	maxForce = 0.0f;
+	for ( i = 0; i < FIRST_FRAME_POINT; i++ ) {
+		const carPoint_t *wheel = &car->sPoints[i];
+		if ( !wheel->onGround )
+			continue;
+		load = DotProduct( wheel->forces[NORMAL], wheel->normals[0] );
+		if ( load <= 0.0f )
+			continue;
+		VectorMA( normal, load, wheel->normals[0], normal );
+		grip = load * wheel->scof;
+		/* Undo the wheel-to-frame mass scaling of ROAD below the axle. */
+		rollingForce = VectorLength( wheel->forces[ROAD] ) *
+			car->sPoints[i + FIRST_FRAME_POINT].mass / wheel->mass;
+		reserve = grip - rollingForce;
+		if ( reserve > 0.0f ) {
+			maxForce += reserve;
+			VectorSubtract( wheel->roadContact, body->CoM, arm );
+			VectorMA( armSum, reserve, arm, armSum );
+		}
+	}
+	if ( maxForce <= 0.0f )
+		return;
+
+	VectorNormalize( normal );
+	CrossProduct( body->forward, normal, right );
+	if ( VectorNormalize( right ) < 0.01f )
+		return;
+	/* Limit the impulse that cancels the predicted lateral motion by the
+	 * grip of this step's contacts. */
+	maxDeltaV = maxForce * time / body->mass;
+	deltaV = Com_Clamp( -maxDeltaV, maxDeltaV, -DotProduct( target->v, right ) );
+	VectorMA( target->v, deltaV, right, target->v );
+	/* The resultant of the grip-weighted impulses acts at the weighted patch. */
+	VectorScale( armSum, 1.0f / maxForce, arm );
+	VectorScale( right, deltaV * body->mass, impulse );
+	CrossProduct( arm, impulse, moment );
+	VectorAdd( target->L, moment, target->L );
+}
 
 /*
 ================================================================================
@@ -1948,14 +2018,13 @@ static void PM_AccelerateAndMoveBody( car_t *car, carBody_t *sBody, carBody_t *t
 	// tBody contains netForce from last frame
 	VectorAdd(sBody->netForce, tBody->netForce, vec);
 	VectorMA(sBody->v, time_2 / sBody->mass, vec, tBody->v);
+	VectorAdd(sBody->netMoment, tBody->netMoment, vec);
+	VectorMA(sBody->L, time_2, vec, tBody->L);
 
+	PM_ApplyStaticTireFriction( car, sBody, tBody, time );
 	VectorAdd(sBody->v, tBody->v, vec);
 	VectorMA(sBody->r, time_2, vec, tBody->r);
 
-	// angular
-	VectorAdd(sBody->netMoment, tBody->netMoment, vec);
-
-	VectorMA(sBody->L, time_2, vec, tBody->L);
 	VectorRotate(tBody->L, sBody->inverseWorldInertiaTensor, tBody->w);
 
 	VectorAdd(sBody->w, tBody->w, vec);
@@ -2310,6 +2379,73 @@ static void PM_ConstrainCarBodyToWorld( car_t *car ) {
 	}
 }
 
+static void PM_CarPointTraceBounds( const carPoint_t *point, int index, vec3_t mins, vec3_t maxs ) {
+	VectorSet( mins, -point->radius, -point->radius, -point->radius );
+	VectorSet( maxs,  point->radius,  point->radius,  point->radius );
+	if ( index >= LAST_FRAME_POINT ) {
+		/* Flatten chassis traces near the top and bottom edges. */
+		mins[2] /= 1.5f;
+		maxs[2] /= 1.5f;
+	}
+}
+
+static void PM_ConstrainSuspensionToRoad( car_t *car ) {
+	carBody_t *body = &car->tBody;
+	carPoint_t *points = car->tPoints;
+	vec3_t delta, mins, maxs, end;
+	float depth, into, lift = 0.0f;
+	qboolean movedWheel = qfalse;
+	int i;
+
+	for ( i = 0; i < FIRST_FRAME_POINT; i++ ) {
+		carPoint_t *wheel = &points[i];
+		if ( !wheel->onGround )
+			continue;
+
+		/* The sweep's patch includes the trace margin. Leave a small contact
+		 * tolerance so a wheel at rest can find the road on the next sweep. */
+		VectorSubtract( wheel->r, wheel->roadContact, delta );
+		depth = wheel->radius - DotProduct( delta, wheel->normals[0] ) - PM_WHEEL_CONTACT_SLOP;
+		if ( depth > 0.0f ) {
+			VectorMA( wheel->r, depth, wheel->normals[0], wheel->r );
+			into = DotProduct( wheel->v, wheel->normals[0] );
+			if ( into < 0.0f )
+				VectorMA( wheel->v, -into, wheel->normals[0], wheel->v );
+			VectorSubtract( points[i + FIRST_FRAME_POINT].r, wheel->r, delta );
+			body->curSpringLengths[i] = DotProduct( delta, body->up );
+			movedWheel = qtrue;
+		}
+
+		/* Lift only an upright chassis. Leave a small compression so the
+		 * stop can still resolve the impact velocity on the next step. */
+		if ( DotProduct( body->up, wheel->normals[0] ) > 0.5f ) {
+			lift = MAX( lift, car->springMinLength - PM_SUSPENSION_STOP_SLOP -
+				body->curSpringLengths[i] );
+		}
+	}
+
+	/* Limit any upward chassis correction by the existing chassis hulls.
+	 * Keep the supported wheel centres fixed while moving the frame. */
+	for ( i = LAST_FRAME_POINT; i < NUM_CAR_POINTS && lift > 0.0f; i++ ) {
+		trace_t trace;
+		PM_CarPointTraceBounds( &points[i], i, mins, maxs );
+		VectorMA( points[i].r, lift, body->up, end );
+		pm->trace( &trace, points[i].r, mins, maxs, end, pm->ps->clientNum,
+			pm->tracemask & ~CONTENTS_BODY );
+		lift *= trace.allsolid ? 0.0f : trace.fraction;
+	}
+	if ( lift > 0.0f ) {
+		VectorMA( body->r, lift, body->up, body->r );
+		for ( i = FIRST_FRAME_POINT; i < NUM_CAR_POINTS; i++ )
+			VectorMA( points[i].r, lift, body->up, points[i].r );
+		for ( i = 0; i < FIRST_FRAME_POINT; i++ )
+			body->curSpringLengths[i] += lift;
+	}
+
+	if ( movedWheel || lift > 0.0f )
+		PM_SetCoM( body, points );
+}
+
 static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoints, float time ){
 	vec3_t	maxs, mins;
 	vec3_t	start, dest, dir;
@@ -2363,24 +2499,13 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 
 		sPoint = &sPoints[i];
 		tPoint = &tPoints[i];
+		PM_ClearPointContact( tPoint );
 		worldCorrectionDepth = 0.0f;
 		VectorClear( worldOffset );
 
-		VectorSet( mins, -sPoint->radius, -sPoint->radius, -sPoint->radius );
-		VectorSet( maxs,  sPoint->radius,  sPoint->radius,  sPoint->radius );
-
-		if( i >= LAST_FRAME_POINT ) {
-			/* Body contact points: slight Z-flattening to reduce
-			 * spurious hits near the top/bottom edges of the car. */
-			mins[2] /= 1.5f;
-			maxs[2] /= 1.5f;
-		}
-		/* NOTE: Wheel points (i < FIRST_FRAME_POINT) intentionally keep a
-		 * symmetric ±WHEEL_RADIUS box in all three axes.  A Z-flatten would
-		 * reduce how early the ground-contact trace detects the floor,
-		 * collapsing the suspension and pinning the car body to the ground.
-		 * Unlike body points, wheel traces drive the spring-length
-		 * calculation directly, so the box size directly sets ride height. */
+		/* Equal extents turn the wheel capsule into a sphere without changing
+		 * the radius measured vertically on a flat road. */
+		PM_CarPointTraceBounds( sPoint, i, mins, maxs );
 
 /*
 		VectorSubtract( car->sBody.r, sPoints[i].r, dir);
@@ -2521,7 +2646,11 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 
 			// see if we can make it there
 			numTraces++;
-			pm->trace ( &trace, start, mins, maxs, dest, pm->ps->clientNum, pm->tracemask);
+			if ( i < FIRST_FRAME_POINT && pm->traceWheel ) {
+				pm->traceWheel( &trace, start, mins, maxs, dest, pm->ps->clientNum, pm->tracemask );
+			} else {
+				pm->trace( &trace, start, mins, maxs, dest, pm->ps->clientNum, pm->tracemask );
+			}
 			if ( trace.fraction < 1.0f &&
 				!( trace.contents & CONTENTS_BODY ) &&
 				VectorLengthSquared( trace.plane.normal ) > 0.0f &&
@@ -2621,13 +2750,6 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 			}
 
 			if ( trace.fraction == 1 ) {
-				if ( !bumpcount ){
-					tPoint->onGround = qfalse;
-					VectorClear(tPoint->normals[0]);
-					VectorClear(tPoint->normals[1]);
-					VectorClear(tPoint->normals[2]);
-				}
-
 				break;		// moved the entire distance
 			}
 
@@ -2702,7 +2824,8 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 						carHitFractions[j] ) {
 						carHitFractions[j] = trace.fraction;
 					}
-					tPoints[i].onGround = qtrue;
+					if ( i >= FIRST_FRAME_POINT )
+						tPoint->onGround = qtrue;
 
 					/* Keep tracing the other points with CONTENTS_BODY enabled
 					 * so one crowded contact cannot hide a second opponent. */
@@ -2737,10 +2860,22 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 			if ( !scriptedObjectPlane )
 #endif
 			{
-				VectorCopy( trace.plane.normal, tPoint->normals[contactPlaneCount] );
+				if ( i >= FIRST_FRAME_POINT ) {
+					VectorCopy( trace.plane.normal, tPoint->normals[contactPlaneCount] );
+					tPoint->onGround = qtrue;
+					PM_CheckSurfaceFlags( &trace, tPoint );
+				} else if ( !tPoint->onGround && trace.plane.normal[2] > PM_MIN_WHEEL_SUPPORT_Z ) {
+					/* Keep the first supporting plane and its material together. */
+					VectorCopy( tPoint->normals[0], tPoint->normals[contactPlaneCount] );
+					VectorCopy( trace.plane.normal, tPoint->normals[0] );
+					VectorMA( trace.endpos, -sPoint->radius, trace.plane.normal, tPoint->roadContact );
+					tPoint->onGround = qtrue;
+					PM_CheckSurfaceFlags( &trace, tPoint );
+				} else {
+					/* Wall hits still supply a wheel collision normal. */
+					VectorCopy( trace.plane.normal, tPoint->normals[contactPlaneCount] );
+				}
 				contactPlaneCount++;
-				tPoint->onGround = qtrue;
-				PM_CheckSurfaceFlags( &trace, tPoint );
 			}
 			numplanes++;
 
@@ -2777,6 +2912,10 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 				VectorAdd( tPoints[j].r, worldOffset, tPoints[j].r );
 		}
 
+		if ( i < FIRST_FRAME_POINT && !tPoint->onGround ) {
+			tPoint->skidding = qfalse;
+			tPoint->skidStartTime = 0;
+		}
 		PM_SetFluidDensity( tPoints, i );
 	}
 
@@ -3147,6 +3286,7 @@ void PM_DriveMove( car_t *car, float time, qboolean includeBodies )
 
 	PM_Trace_Points(car, car->sPoints, car->tPoints, time);
 	PM_ConstrainCarBodyToWorld( car );
+	PM_ConstrainSuspensionToRoad( car );
 
 	//t5 = trap_Milliseconds();
 

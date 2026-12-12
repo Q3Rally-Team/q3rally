@@ -298,6 +298,26 @@ int Sys_Milliseconds (void)
 
 /*
 ================
+Sys_Microseconds
+
+Q3Rally: monotonic, for measuring frame times (the benchmark)
+================
+*/
+long long Sys_Microseconds (void)
+{
+	static LARGE_INTEGER frequency;
+	LARGE_INTEGER now;
+
+	if ( !frequency.QuadPart ) {
+		QueryPerformanceFrequency( &frequency );
+	}
+	QueryPerformanceCounter( &now );
+	return (long long)( now.QuadPart / frequency.QuadPart ) * 1000000 +
+		(long long)( now.QuadPart % frequency.QuadPart ) * 1000000 / frequency.QuadPart;
+}
+
+/*
+================
 Sys_RandomBytes
 ================
 */

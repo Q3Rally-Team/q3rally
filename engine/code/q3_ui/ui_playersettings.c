@@ -22,6 +22,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 //
 #include "ui_local.h"
+#include "ui_rally_garage.h"
+#include "ui_rally_driver.h"
 #include "ui_rally_frontend.h"
 #include "../game/bg_achievements.h"
 
@@ -96,7 +98,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define PLAYERSETTINGS_FRAME_HEIGHT	440
 #define PLAYERSETTINGS_TAB_WIDTH		128
 #define PLAYERSETTINGS_TAB_GAP		4
-#define PLAYERSETTINGS_TAB_TOP		88
+#define PLAYERSETTINGS_TAB_TOP		80
 #define PLAYERSETTINGS_TAB_HEIGHT	26
 #define PLAYERSETTINGS_TAB_TEXT_OFFSET	5
 #define PLAYERSETTINGS_CONTENT_TOP	( PLAYERSETTINGS_TAB_TOP + PLAYERSETTINGS_TAB_HEIGHT + 12 )
@@ -125,12 +127,17 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define PLAYERSETTINGS_BACK_BUTTON_LEFT			48
 
-/* Vehicle tab: showroom card (left) and setup card (right), like the profile cards. */
-#define VEHICLE_SHOW_X			48
-#define VEHICLE_SHOW_W			344
-#define VEHICLE_SETUP_X			408
+/* Keep the setup column readable; extra widescreen space goes to the car. */
+static int PlayerSettings_GarageInset( void ) {
+	if ( uis.xscale <= 0.0f ) return 0;
+	return (int)Com_Clamp( 0.0f, 64.0f, uis.bias / uis.xscale );
+}
+
+#define VEHICLE_SHOW_X			( 48 - PlayerSettings_GarageInset() )
+#define VEHICLE_SHOW_W			( 344 + 2 * PlayerSettings_GarageInset() )
+#define VEHICLE_SETUP_X			( 408 + PlayerSettings_GarageInset() )
 #define VEHICLE_SETUP_W			184
-#define VEHICLE_CARD_Y			126
+#define VEHICLE_CARD_Y			118
 #define VEHICLE_CARD_H			294
 #define VEHICLE_PREVIEW_X		( VEHICLE_SHOW_X + 8 )
 #define VEHICLE_PREVIEW_Y		( VEHICLE_CARD_Y + 30 )
@@ -520,6 +527,8 @@ typedef struct {
 	int					current_fx;
 	char				playerModel[MAX_QPATH];
 	int					currentTab;
+	qboolean vehicleDragging;
+	int vehicleDragX;
 	profile_info_t	profileInfo;
 	qhandle_t	avatarShader;
 	qboolean	avatarShaderInitialized;
@@ -1573,52 +1582,21 @@ PlayerSettings_DrawCustomize
 =================
 */
 static void PlayerSettings_DrawCustomize( void *self ) {
-	menulist_s		*item;
-	qboolean		focus;
-
-	item = (menulist_s *)self;
-	focus = ( Menu_ItemAtCursor( item->generic.parent ) == &item->generic );
-	Frontend_DrawButtonFocused( item->generic.left, item->generic.top,
-	                     item->generic.right - item->generic.left,
-	                     item->generic.bottom - item->generic.top,
-	                     PlayerSettings_CarLocked() ? "Locked secret car" : "Customize vehicle",
-	                     uis.tFrac, focus, UI_CENTER );
+	Frontend_DrawShowcaseSecondary( self,
+		PlayerSettings_CarLocked() ? "Locked secret car" : "Customize vehicle", uis.tFrac, qfalse );
 }
 
 static void PlayerSettings_DrawPlateItem( void *self ) {
-	menutext_s *item;
-	qboolean focus;
-
-	item = (menutext_s *)self;
-	focus = ( Menu_ItemAtCursor( item->generic.parent ) == &item->generic );
-	Frontend_DrawButtonFocused( item->generic.left, item->generic.top,
-	                     item->generic.right - item->generic.left,
-	                     item->generic.bottom - item->generic.top,
-	                     "Change plate", uis.tFrac, focus, UI_CENTER );
+	Frontend_DrawShowcaseSecondary( self, "Change plate", uis.tFrac, qfalse );
 }
 
 static void PlayerSettings_DrawBackItem( void *self ) {
-	menutext_s *item;
-	qboolean focus;
-
-	item = (menutext_s *)self;
-	focus = ( Menu_ItemAtCursor( item->generic.parent ) == &item->generic );
-	Frontend_DrawButtonFocused( item->generic.left, item->generic.top,
-	                     item->generic.right - item->generic.left,
-	                     item->generic.bottom - item->generic.top,
-	                     "Back", uis.tFrac, focus, UI_CENTER );
+	Frontend_DrawShowcaseSecondary( self, "Back", uis.tFrac, qfalse );
 }
 
 static void PlayerSettings_DrawVehicleControl( void *self ) {
-	menubitmap_s *item;
-	qboolean focus;
-
-	item = (menubitmap_s *)self;
-	focus = ( Menu_ItemAtCursor( item->generic.parent ) == &item->generic );
-	Frontend_DrawButtonFocused( item->generic.left, item->generic.top,
-	                     item->generic.right - item->generic.left,
-	                     item->generic.bottom - item->generic.top,
-	                     item->generic.id == ID_LEFT ? "<" : ">", uis.tFrac, focus, UI_CENTER );
+	menucommon_s *item = self;
+	Frontend_DrawShowcaseSecondary( item, item->id == ID_LEFT ? "<" : ">", uis.tFrac, qfalse );
 }
 
 static void PlayerSettings_DrawFavoriteButton( void *self ) {
@@ -1649,8 +1627,7 @@ static void PlayerSettings_DrawFavoriteButton( void *self ) {
 		return;
 	}
 
-	Frontend_DrawPanel( x, y, w, h, uis.tFrac,
-	                    ( focus || hovered ) ? UI_FRONTEND_STYLE_ACTIVE : UI_FRONTEND_STYLE_CARD );
+	Frontend_DrawShowcaseFocus( x, y, w, h, uis.tFrac, focus || hovered );
 	icon = s_playersettings.favIcons[slot][0] ?
 	       trap_R_RegisterShaderNoMip( s_playersettings.favIcons[slot] ) : 0;
 	if ( icon ) {
@@ -1694,7 +1671,7 @@ static void PlayerSettings_DrawSetupRow( void *self ) {
 	hovered = UI_CursorInRect( x, y, w, h );
 
 	if ( focus || hovered ) {
-		Frontend_DrawPanel( x, y, w, h, uis.tFrac, UI_FRONTEND_STYLE_ACTIVE );
+		Frontend_DrawShowcaseFocus( x, y, w, h, uis.tFrac, qtrue );
 	}
 	Vector4Copy( playerSettingsMutedColor, line );
 	line[3] = 0.3f * uis.tFrac;
@@ -1748,8 +1725,7 @@ static void PlayerSettings_DrawVehiclePanelBackground( void ) {
 	}
 
 	/* Showroom: the car, its name between the arrows, saved setups below. */
-	Frontend_DrawCard( VEHICLE_SHOW_X, VEHICLE_CARD_Y, VEHICLE_SHOW_W, VEHICLE_CARD_H,
-	                   uis.tFrac, qfalse );
+	Frontend_DrawShowcasePanel( VEHICLE_SHOW_X, VEHICLE_CARD_Y, VEHICLE_SHOW_W, VEHICLE_CARD_H, uis.tFrac );
 	Frontend_DrawText( VEHICLE_SHOW_X + 16, VEHICLE_CARD_Y + 18, "Showroom",
 	                   UI_LEFT | UI_SMALLFONT, playerSettingsMutedColor );
 	if ( s_playersettings.numModels > 0 ) {
@@ -1770,8 +1746,7 @@ static void PlayerSettings_DrawVehiclePanelBackground( void ) {
 	                   UI_LEFT | UI_SMALLFONT, playerSettingsMutedColor );
 
 	/* Setup: what is fitted, each row opens Customize vehicle. */
-	Frontend_DrawCard( VEHICLE_SETUP_X, VEHICLE_CARD_Y, VEHICLE_SETUP_W, VEHICLE_CARD_H,
-	                   uis.tFrac, qfalse );
+	Frontend_DrawShowcasePanel( VEHICLE_SETUP_X, VEHICLE_CARD_Y, VEHICLE_SETUP_W, VEHICLE_CARD_H, uis.tFrac );
 	Frontend_DrawText( VEHICLE_SETUP_X + 16, VEHICLE_CARD_Y + 18, "Setup",
 	                   UI_LEFT | UI_SMALLFONT, playerSettingsMutedColor );
 }
@@ -1920,6 +1895,10 @@ static void PlayerSettings_DrawTabItem( void *self ) {
         focus = ( Menu_ItemAtCursor( tab->generic.parent ) == &tab->generic );
         selected = ( s_playersettings.currentTab == PlayerSettings_TabFromId( tab->generic.id ) );
 
+        if ( s_playersettings.currentTab == TAB_VEHICLE ) {
+                Frontend_DrawShowcaseSecondary( &tab->generic, tab->string, uis.tFrac, selected );
+                return;
+        }
         Frontend_DrawNavButton( tab->generic.left, tab->generic.top,
                                 PLAYERSETTINGS_TAB_WIDTH,
                                 PLAYERSETTINGS_TAB_HEIGHT,
@@ -2588,24 +2567,7 @@ static void PlayerSettings_DrawStatsModesDashboard( const profile_stats_t *stats
 }
 
 static double PlayerSettings_GetAchievementProgress( const profile_stats_t *stats, int categoryIndex ) {
-	if ( !stats ) {
-		return 0.0;
-	}
-
-	switch ( categoryIndex ) {
-	case BG_ACHIEVEMENT_DISTANCE:       return stats->distanceKm;
-	case BG_ACHIEVEMENT_KILLS:          return stats->kills;
-	case BG_ACHIEVEMENT_WINS:           return stats->wins;
-	case BG_ACHIEVEMENT_SPRINT_WINS:    return stats->sprintWins;
-	case BG_ACHIEVEMENT_FLAG_CAPTURES:  return stats->flagCaptures;
-	case BG_ACHIEVEMENT_FLAG_ASSISTS:   return stats->flagAssists;
-	case BG_ACHIEVEMENT_FUEL:           return stats->fuelUsed;
-	case BG_ACHIEVEMENT_ACCURACY:       return stats->accuracyAwards;
-	case BG_ACHIEVEMENT_EXCELLENT:      return stats->excellentAwards;
-	case BG_ACHIEVEMENT_IMPRESSIVE:     return stats->impressiveAwards;
-	case BG_ACHIEVEMENT_PERFECT:        return stats->perfectAwards;
-	default:                            return 0.0;
-	}
+	return BG_AchievementProgress( categoryIndex, stats );
 }
 
 static void PlayerSettings_DrawCareerRank( const profile_stats_t *stats, int x, int y, int width ) {
@@ -3327,20 +3289,24 @@ PlayerSettings_DrawBackShaders
 */
 static void PlayerSettings_DrawBackShaders( void ) {
         const char *statusLabel;
+        int inset = s_playersettings.currentTab == TAB_VEHICLE ? PlayerSettings_GarageInset() : 0;
 
         Frontend_DrawBackground( playerSettingsScrimColor );
-        Frontend_DrawPanel( PLAYERSETTINGS_FRAME_X, PLAYERSETTINGS_FRAME_Y,
-                            PLAYERSETTINGS_FRAME_WIDTH,
+        Frontend_DrawPanel( PLAYERSETTINGS_FRAME_X - inset, PLAYERSETTINGS_FRAME_Y,
+                            PLAYERSETTINGS_FRAME_WIDTH + 2 * inset,
                             PLAYERSETTINGS_FRAME_HEIGHT, uis.tFrac,
                             UI_FRONTEND_STYLE_FRAME );
-        Frontend_DrawText( PLAYERSETTINGS_FRAME_X + 24,
-                           PLAYERSETTINGS_FRAME_Y + 24,
-                           "Driver", UI_LEFT | UI_BIGFONT,
-                           playerSettingsTextColor );
-        Frontend_DrawText( PLAYERSETTINGS_FRAME_X + 24,
-                           PLAYERSETTINGS_FRAME_Y + 48,
-                           "Shape your driver identity and active vehicle",
-                           UI_LEFT | UI_SMALLFONT, playerSettingsMutedColor );
+        if ( s_playersettings.currentTab == TAB_VEHICLE ) {
+                Frontend_DrawShowcaseTitle( PLAYERSETTINGS_FRAME_X - inset + 24,
+                                            PLAYERSETTINGS_FRAME_Y + 13,
+                                            "02 / YOUR VEHICLE", "GARAGE", uis.tFrac );
+        } else {
+                Frontend_DrawText( PLAYERSETTINGS_FRAME_X + 24, PLAYERSETTINGS_FRAME_Y + 24,
+                                   "Driver", UI_LEFT | UI_BIGFONT, playerSettingsTextColor );
+                Frontend_DrawText( PLAYERSETTINGS_FRAME_X + 24, PLAYERSETTINGS_FRAME_Y + 48,
+                                   "Shape your driver identity and active vehicle",
+                                   UI_LEFT | UI_SMALLFONT, playerSettingsMutedColor );
+        }
 
         switch ( s_playersettings.currentTab ) {
         case TAB_VEHICLE:
@@ -3365,7 +3331,7 @@ static void PlayerSettings_DrawBackShaders( void ) {
         }
 
         Frontend_DrawStatusChip( PLAYERSETTINGS_FRAME_X +
-                                 PLAYERSETTINGS_FRAME_WIDTH - 104,
+                                 PLAYERSETTINGS_FRAME_WIDTH + inset - 104,
                                  PLAYERSETTINGS_FRAME_Y + 26,
                                  statusLabel, playerSettingsStatusColor,
                                  uis.tFrac );
@@ -4141,6 +4107,7 @@ static void PlayerSettings_UpdateModel( void )
 	
 	VectorClear( viewangles );
 	VectorClear( moveangles );
+	moveangles[YAW] = 135.0f;
 
 	trap_Cvar_VariableStringBuffer( "plate", plate, sizeof( plate ) );
 	UI_PlayerInfo_SetModel( &s_playersettings.playerinfo, s_playersettings.modelskin, s_playersettings.rimskin, s_playersettings.headskin, plate);
@@ -4174,7 +4141,16 @@ static void PlayerSettings_DrawPlayer( void *self ) {
 */
 // END
 	b = (menubitmap_s*) self;
-	UI_DrawPlayer( b->generic.x, b->generic.y, b->width, b->height, &s_playersettings.playerinfo, uis.realtime );
+	if ( !trap_Key_IsDown( K_MOUSE1 ) ) {
+		s_playersettings.vehicleDragging = qfalse;
+	}
+	if ( s_playersettings.vehicleDragging ) {
+		s_playersettings.playerinfo.moveAngles[YAW] = AngleNormalize360(
+			s_playersettings.playerinfo.moveAngles[YAW] + ( uis.cursorx - s_playersettings.vehicleDragX ) * 0.75f );
+		s_playersettings.vehicleDragX = uis.cursorx;
+	}
+	UI_DrawShowroomPlayer( b->generic.x, b->generic.y, b->width, b->height,
+	                       &s_playersettings.playerinfo, uis.realtime );
 	if ( PlayerSettings_CarLocked() ) {
 		PlayerSettings_DrawCarLock( b->generic.x, b->generic.y, b->width, b->height );
 	}
@@ -4225,7 +4201,7 @@ static qboolean PlayerSettings_TryProfileFavorite( const char *favorite, char *m
 
 static qboolean PlayerSettings_GetFavoriteValues( const char *favorite, char *modelName, char *skinName, char *rimName, char *headName ) {
 	if ( PlayerSettings_TryProfileFavorite( favorite, modelName, skinName, rimName, headName ) ) {
-		return qtrue; /* profile favorite found - success */
+		return qfalse; /* Match GetValuesFromFavorite: false means success. */
 	}
 
 	return GetValuesFromFavorite( favorite, modelName, skinName, rimName, headName );
@@ -4288,6 +4264,12 @@ PlayerSettings_GetFavoriteValues( favorite, modelName, skinName, rimName, headNa
 		trap_Cvar_Set( "model", s_playersettings.modelskin );
 		trap_Cvar_Set( "rim", rimName );
 		trap_Cvar_Set( "head", headName );
+        {
+            const profile_info_t *info = UI_Profile_GetActiveInfo();
+            int slot = PlayerSettings_FavoriteIndex( favorite );
+            if ( info && slot >= 0 && slot < PROFILE_MAX_FAVORITE_CARS && info->favoriteCars[slot].plate[0] )
+                trap_Cvar_Set( "plate", info->favoriteCars[slot].plate );
+        }
 
 		s_playersettings.modelChanged = qtrue;
 	}
@@ -4489,6 +4471,13 @@ static sfxHandle_t PlayerSettings_MenuKey( int key ) {
 		return 0;
 // END
 	}
+if ( s_playersettings.currentTab == TAB_VEHICLE && key == K_MOUSE1 &&
+     uis.cursorx >= VEHICLE_PREVIEW_X && uis.cursorx < VEHICLE_PREVIEW_X + VEHICLE_PREVIEW_W &&
+     uis.cursory >= VEHICLE_PREVIEW_Y && uis.cursory < VEHICLE_PREVIEW_Y + VEHICLE_PREVIEW_H ) {
+	s_playersettings.vehicleDragging = qtrue;
+	s_playersettings.vehicleDragX = uis.cursorx;
+	return menu_null_sound;
+}
 if ( s_playersettings.currentTab == TAB_STATS ) {
 const playersettingsPaginationInfo_t *info;
 
@@ -5276,6 +5265,7 @@ static void PlayerSettings_MenuEvent( void* ptr, int event ) {
 		break;
 
 	case ID_TAB_VEHICLE:
+        PlayerSettings_SaveChanges();
 		PlayerSettings_SetTab( TAB_VEHICLE );
 		break;
 
@@ -5909,7 +5899,7 @@ static void PlayerSettings_MenuInit( void ) {
 		s_playersettings.favpicbuttons[j].focuspic  		= ART_SELECT;
 		s_playersettings.favpicbuttons[j].focuscolor  		= text_color_highlight;
 
-		x += 80;
+		x += ( VEHICLE_SHOW_W - 24 ) / NUM_FAVORITES;
 	}
 
 	s_playersettings.plate.generic.type				= MTYPE_PTEXT;
@@ -6082,6 +6072,11 @@ void UI_PlayerSettingsMenu( void ) {
 	PlayerSettings_DiscardDroppedFile();
 	Frontend_SetBackButton( &s_playersettings.back.generic );
     UI_PushMenu( &s_playersettings.menu );
+}
+
+/* the garage is drawn in the WebUI's look (ui_rally_garage.c) */
+void UI_GarageMenu( void ) {
+	UI_RallyGarageMenu();
 }
 
 void UI_PlayerStatsMenu( void ) {
@@ -6359,3 +6354,70 @@ void UI_PlateSelectionMenu( void ) {
 	UI_PushMenu( &s_plateSelection.menu );
 }
 // END
+
+static menuframework_s s_webDriverMenu;
+
+void UI_WebDriverMenu( void ) {
+    Com_Memset( &s_webDriverMenu, 0, sizeof( s_webDriverMenu ) );
+    s_webDriverMenu.fullscreen = qtrue;
+    UI_PushMenu( &s_webDriverMenu );
+    /* drawn like the WebUI's driver page (ui_rally_driver.c) */
+    Driver_Install( &s_webDriverMenu );
+}
+int UI_WebDriverScreen( void ) {
+    return uis.activemenu == &s_webDriverMenu ||
+           (uis.activemenu == &s_playersettings.menu &&
+            (s_playersettings.currentTab == TAB_STATS || s_playersettings.currentTab == TAB_ACHIEVEMENTS));
+}
+void UI_WebDriverAction( int action ) {
+    if ( !UI_WebDriverScreen() ) return;
+    uis.transitionIn = uis.transitionOut = 0;
+    switch ( action ) {
+    case 0:
+        if ( uis.activemenu == &s_playersettings.menu ) PlayerSettings_SetTab( TAB_PROFILE );
+        else UI_PopMenu();
+        break;
+    case 1: UI_PlayerSettingsMenu(); break;
+    case 2: UI_ProfileOverlay_Open( qtrue ); break;
+    case 3: UI_GarageMenu(); break;
+    case 4: case 5: case 6: UI_WebProfileMutation( action ); break;
+    }
+}
+int UI_WebDriverValue( int field, int index ) {
+    const profile_stats_t *stats = UI_Profile_GetActiveStats();
+    profile_rank_t rank;
+    qboolean hasRank = stats && UI_Profile_GetRank( stats, &rank );
+    switch ( field ) {
+    case 0: return UI_Profile_HasActiveProfile() && UI_Profile_GetActiveInfo() && stats;
+    case 1: return hasRank ? rank.index : 0;
+    case 2: return hasRank && rank.current ? rank.current->minimumScore : 0;
+    case 3: return hasRank && rank.next ? rank.next->minimumScore : 0;
+    case 4: return BG_AchievementCategoryCount();
+    case 5: return BG_AchievementTierCount( index );
+    case 6:
+        if ( uis.activemenu != &s_playersettings.menu ) return 0;
+        return s_playersettings.currentTab == TAB_ACHIEVEMENTS ? 2 : 1;
+    }
+    return 0;
+}
+int UI_WebAchievementChar( int categoryIndex, int tierIndex, int field, int character ) {
+    const bgAchievementCategoryDef_t *category = BG_AchievementGetCategory( categoryIndex );
+    const bgAchievementTierDef_t *tier = BG_AchievementGetTier( categoryIndex, tierIndex );
+    const profile_stats_t *stats = UI_Profile_GetActiveStats();
+    const char *value = "";
+    char number[64];
+    double progress;
+    if ( !category ) return 0;
+    progress = PlayerSettings_GetAchievementProgress( stats, categoryIndex );
+    switch ( field ) {
+    case 0: value = category->title; break;
+    case 1: if ( tier ) value = tier->name; break;
+    case 2: if ( tier ) value = tier->description; break;
+    case 3: if ( tier ) value = bg_achievementMedalTierPaths[category->icon][tierIndex]; break;
+    case 4: Com_sprintf( number, sizeof( number ), "%.6f", progress ); value = number; break;
+    case 5: if ( tier ) { Com_sprintf( number, sizeof( number ), "%.0f", tier->threshold ); value = number; } break;
+    case 6: value = tier && tierIndex < BG_AchievementUnlockedTiers( category, progress ) ? "1" : "0"; break;
+    }
+    if ( character < 0 || character >= (int)strlen( value ) ) return 0;
+    return (unsigned char)value[character];
+}

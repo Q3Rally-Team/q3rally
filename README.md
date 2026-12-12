@@ -15,6 +15,8 @@ optional Ladder service used for match reporting.
 * CTF4 announcer asset notes: [baseq3r/sound/teamplay/README.md](baseq3r/sound/teamplay/README.md)
 
 * Roadmap: [docs/roadmap.md](docs/roadmap.md)
+* v0.9 changes and release checks: [docs/releasing-v0.9.md](docs/releasing-v0.9.md)
+* Player and server guides: [Q3Rally Wiki](https://github.com/Q3Rally-Team/q3rally/wiki)
 * Launcher: [docs/launcher.md](docs/launcher.md)
 * Repository workflow: [docs/repository-workflow.md](docs/repository-workflow.md)
 
@@ -22,7 +24,7 @@ optional Ladder service used for match reporting.
 
 Use `make_release.py` to audit assets and package existing platform builds.
 See the [release procedure](docs/releasing.md) and the
-[current asset findings](docs/asset-audit-v0.8.md).
+[game asset and license inventory](docs/assets/README.md).
 
 ## Repository Layout
 
@@ -40,8 +42,19 @@ See the [release procedure](docs/releasing.md) and the
 
 ## License
 
-The source code in `engine/` is licensed under the GPLv2 or later unless
-specified otherwise.
+Q3Rally is licensed under the GNU General Public License version 2
+([COPYING](COPYING)).
 
-The data files in `baseq3r/` do not have a known license and should be treated
-as non-commercial / non-free.
+* The source code in `engine/` is licensed under the GPLv2 or later unless
+  specified otherwise ([engine/docs/COPYING.txt](engine/docs/COPYING.txt)).
+* The launcher (`launcher/`), the Ladder service (`ladder_service/`), the
+  tools (`tools/`), the tests and the release scripts are licensed under the
+  GPLv2 or later as well.
+* The game data in `baseq3r/` is licensed under the GPLv2
+  ([baseq3r/documents/license.txt](baseq3r/documents/license.txt)). Some
+  third-party parts of it are "version 2 only", so the data stays at version 2.
+* Third-party authors and their licenses are listed in
+  [baseq3r/documents/credits.txt](baseq3r/documents/credits.txt).
+* The license status of every file is tracked in
+  [docs/assets/lizenz_einheiten.csv](docs/assets/lizenz_einheiten.csv)
+  (see [docs/assets/README.md](docs/assets/README.md)).

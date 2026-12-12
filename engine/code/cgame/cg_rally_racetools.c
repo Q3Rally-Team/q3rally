@@ -22,25 +22,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "cg_local.h"
+#include "cg_race_gap.h"
+#include "cg_race_result.h"
 
 #define MAX_GHOST_FILE_SIZE ( 2 * 1024 * 1024 )
-#define CG_RACE_SPLIT_HISTORY 32
 #define CG_GHOST_SAMPLE_MIN_DISTANCE 72.0f
 #define CG_GHOST_SAMPLE_MAX_INTERVAL 150
 #define CG_GHOST_SAMPLE_MIN_TURN_INTERVAL 20
 #define CG_GHOST_SAMPLE_TURN_DEGREES 8.0f
-
-typedef struct {
-	int lap;
-	int checkpoint;
-	int time;
-} cgRaceSplit_t;
-
-typedef struct {
-	cgRaceSplit_t splits[CG_RACE_SPLIT_HISTORY];
-	int next;
-	int count;
-} cgRaceSplitHistory_t;
 
 static cgRaceSplitHistory_t s_raceSplitHistory[MAX_CLIENTS];
 /* Also allow clients that joined after the raceTime command to show standings. */
@@ -1440,6 +1429,11 @@ void CG_PrecacheGhostVehicle( const char *vehicle ) {
 }
 
 /* Vehicle of the ghost that is currently played back, "" = own car. */
+static const char *CG_ActiveGhostVehicle( void );
+const char *CG_GhostRace_Vehicle( void ) {
+        return CG_ActiveGhostVehicle();
+}
+
 static const char *CG_ActiveGhostVehicle( void ) {
         switch ( CG_GhostPlaybackMode() ) {
         case 3:
@@ -1777,6 +1771,17 @@ void CG_UpdateGhostSplitDelta( void ) {
         cg.ghostSplitDeltaTime = cg.time;
         cg.ghostSplitDeltaValid = qtrue;
 
+        if ( cg.ghostSplitLapStart != startLapTime ) {
+                cg.ghostSplitLapStart = startLapTime;
+                cg.ghostSplitCount = 0;
+        }
+        if ( cg.ghostSplitCount < MAX_GHOST_SPLITS ) {
+                cg.ghostSplitCheckpoint[cg.ghostSplitCount] = crossedCheckpoint;
+                cg.ghostSplitElapsed[cg.ghostSplitCount] = localElapsed;
+                cg.ghostSplitDeltaAt[cg.ghostSplitCount] = deltaMs;
+                cg.ghostSplitCount++;
+        }
+
         trap_Cvar_Update( &cg_ghostSplitAudio );
         if ( cg_ghostSplitAudio.integer && deltaMs < 0 && cgs.media.excellentSound ) {
                 trap_S_StartLocalSound( cgs.media.excellentSound, CHAN_ANNOUNCER );
@@ -1785,80 +1790,55 @@ void CG_UpdateGhostSplitDelta( void ) {
         cg.ghostSplitLastNextCheckpoint = nextCheckpoint;
 }
 
-void CG_RecordRaceSplit( int client, int lap, int checkpoint, int time ) {
-	cgRaceSplitHistory_t *history;
-	cgRaceSplit_t *split;
-	int i;
-	int index;
+/* the race for the end screen (cg_race_result.c): every driver's laps,
+ * best sector, position at the start */
+static cgRaceResult_t s_raceResults[MAX_CLIENTS];
 
+const cgRaceResult_t *CG_RaceResult( int client ) {
+	return client >= 0 && client < MAX_CLIENTS ? &s_raceResults[client] : NULL;
+}
+
+/* the server's positions: before the start (and until the first one
+ * arrives) that is the grid */
+void CG_RaceResultPosition( int client, int position ) {
+	cgRaceResult_t *r;
+	if ( client < 0 || client >= MAX_CLIENTS ) return;
+	r = &s_raceResults[client];
+	r->position = position;
+	if ( !r->present || !r->grid ) r->grid = position;
+}
+
+void CG_RecordRaceSplit( int client, int lap, int checkpoint, int time ) {
 	if ( client < 0 || client >= MAX_CLIENTS || lap <= 0 ||
 	     checkpoint <= 0 || time <= 0 ) {
 		return;
 	}
-
-	history = &s_raceSplitHistory[client];
-	for ( i = 0; i < history->count; i++ ) {
-		index = history->next - 1 - i;
-		while ( index < 0 ) {
-			index += CG_RACE_SPLIT_HISTORY;
-		}
-		split = &history->splits[index];
-		if ( split->lap == lap && split->checkpoint == checkpoint ) {
-			split->time = time;
-			return;
-		}
-	}
-
-	split = &history->splits[history->next];
-	split->lap = lap;
-	split->checkpoint = checkpoint;
-	split->time = time;
-	history->next = ( history->next + 1 ) % CG_RACE_SPLIT_HISTORY;
-	if ( history->count < CG_RACE_SPLIT_HISTORY ) {
-		history->count++;
-	}
+	CG_RaceSplitAdd( &s_raceSplitHistory[client], lap, checkpoint, time );
+	CG_ResultSplit( &s_raceResults[client], checkpoint, time );
 }
 
+/* the gap of a driver to one ahead (cg_race_gap.c): at the last checkpoint
+ * both crossed, growing while the one ahead is past the next one */
 qboolean CG_GetRaceSplitGap( int aheadClient, int behindClient, int *gapMs ) {
-	cgRaceSplitHistory_t *aheadHistory;
-	cgRaceSplitHistory_t *behindHistory;
-	cgRaceSplit_t *behindSplit;
-	int i, j;
-	int behindIndex, aheadIndex;
-
 	if ( !gapMs || aheadClient < 0 || aheadClient >= MAX_CLIENTS ||
 	     behindClient < 0 || behindClient >= MAX_CLIENTS ||
 	     aheadClient == behindClient ) {
 		return qfalse;
 	}
-
-	aheadHistory = &s_raceSplitHistory[aheadClient];
-	behindHistory = &s_raceSplitHistory[behindClient];
-	for ( i = 0; i < behindHistory->count; i++ ) {
-		behindIndex = behindHistory->next - 1 - i;
-		while ( behindIndex < 0 ) {
-			behindIndex += CG_RACE_SPLIT_HISTORY;
-		}
-		behindSplit = &behindHistory->splits[behindIndex];
-
-		for ( j = 0; j < aheadHistory->count; j++ ) {
-			aheadIndex = aheadHistory->next - 1 - j;
-			while ( aheadIndex < 0 ) {
-				aheadIndex += CG_RACE_SPLIT_HISTORY;
-			}
-			if ( aheadHistory->splits[aheadIndex].lap == behindSplit->lap &&
-			     aheadHistory->splits[aheadIndex].checkpoint == behindSplit->checkpoint ) {
-				*gapMs = behindSplit->time - aheadHistory->splits[aheadIndex].time;
-				return qtrue;
-			}
-		}
-	}
-
-	return qfalse;
+	return CG_RaceGap( &s_raceSplitHistory[aheadClient], cg_entities[aheadClient].finishRaceTime,
+	                   &s_raceSplitHistory[behindClient], cg_entities[behindClient].finishRaceTime,
+	                   cg.snap ? cg.snap->serverTime : cg.time, gapMs ) ? qtrue : qfalse;
 }
 
-qboolean CG_RaceOrderIsActive( void ) {
-	return s_raceOrderActive;
+/* a new best lap of ours: keep its splits against the ghost for the end
+ * screen (those of the lap just done, before the next one starts) */
+static void CG_GhostKeepBestSplits( const centity_t *cent, int lapMs ) {
+	int n = cg.ghostSplitLapStart == cent->startLapTime ? cg.ghostSplitCount : 0;
+	cg.ghostBestSplitCount = n;
+	cg.ghostBestSplitLapMs = lapMs;
+	cg.ghostBestSplitLap = cent->currentLap;
+	memcpy( cg.ghostBestSplitCheckpoint, cg.ghostSplitCheckpoint, n * sizeof( int ) );
+	memcpy( cg.ghostBestSplitDeltaAt, cg.ghostSplitDeltaAt, n * sizeof( int ) );
 }
 
 void CG_NewLapTime( int client, int lap, int time ) {
@@ -1866,6 +1846,7 @@ void CG_NewLapTime( int client, int lap, int time ) {
 	char		*t;
 
 	cent = &cg_entities[client];
+	if ( client >= 0 && client < MAX_CLIENTS ) CG_ResultLap( &s_raceResults[client], time );
 
         if ((time - cent->startLapTime) < cent->bestLapTime || cent->bestLapTime == 0){
                 // New bestlap
@@ -1874,6 +1855,7 @@ void CG_NewLapTime( int client, int lap, int time ) {
                 cent->bestLapStartTime = cent->startLapTime;
 
 		if ( client == cg.snap->ps.clientNum ) {
+			CG_GhostKeepBestSplits( cent, cent->bestLapTime );
 			t = getStringForTime( cent->bestLapTime );
 
 			Com_Printf("You got a personal record lap time of %s!\n", t);
@@ -1902,6 +1884,7 @@ void CG_RaceLapStart( int client, int time ) {
 	cent = &cg_entities[client];
 	cent->lastStartLapTime = cent->startLapTime;
 	cent->startLapTime = time;
+	if ( cgs.tutorial ) CG_ModernHUD_TutorialClock( client, time );
 }
 
 void CG_FinishedRace( int client, int time ) {
@@ -1912,6 +1895,10 @@ void CG_FinishedRace( int client, int time ) {
 		return;
 	}
 	cent = &cg_entities[client];
+	if ( cgs.gametype == GT_DRAG ) {
+		cent->finishRaceTime = time;
+		return;
+	}
 
         if ( client == cg.snap->ps.clientNum
                 && ((time - cent->startLapTime) < cent->bestLapTime || cent->bestLapTime == 0) ){
@@ -1919,6 +1906,7 @@ void CG_FinishedRace( int client, int time ) {
                 cent->bestLapTime = (time - cent->startLapTime);
                 cent->bestLap = cent->currentLap;
                 cent->bestLapStartTime = cent->startLapTime;
+		CG_GhostKeepBestSplits( cent, cent->bestLapTime );
 
 		t = getStringForTime( cent->bestLapTime );
 
@@ -1926,6 +1914,7 @@ void CG_FinishedRace( int client, int time ) {
 	}
 
         cent->finishRaceTime = time;
+	CG_ResultFinish( &s_raceResults[client], time );
 
         if ( client == cg.snap->ps.clientNum ) {
                 if ( isRallyRace() && cgs.gametype != GT_GHOST &&
@@ -1966,6 +1955,11 @@ void CG_StartRace( int time ) {
 	cg.wrongWayTime = 0;
 	s_raceOrderActive = qtrue;
 	memset( s_raceSplitHistory, 0, sizeof( s_raceSplitHistory ) );
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( cgs.clientinfo[i].infoValid && cgs.clientinfo[i].team != TEAM_SPECTATOR ) CG_ResultStart( &s_raceResults[i], time );
+		else s_raceResults[i].present = 0;
+	}
+	cg.raceTopSpeed = 0.0f;
 	CG_LadderGhost_ClosePicker();
 	CG_GhostRace_ResetRace();
 
@@ -1983,7 +1977,7 @@ void CG_StartRace( int time ) {
                 player->lastStartLapTime = 0;
         }
 
-        if ( isRallyRace() ) {
+        if ( isRallyRace() && cgs.gametype != GT_DRAG ) {
                 CG_LoadPersonalGhost();
                 CG_BeginGhostRecording( time );
                 /* Ghost Race: tell the server which ghost is raced. */
@@ -1999,37 +1993,131 @@ void CG_StartRace( int time ) {
         cg.ghostSplitDeltaMs = 0;
         cg.ghostSplitDeltaTime = 0;
         cg.ghostSplitDeltaValid = qfalse;
+        cg.ghostSplitLapStart = 0;
+        cg.ghostSplitCount = 0;
 
         cg.eliminationWarningActive = qfalse;
         cg.eliminationWarningTime = 0;
         cg.eliminationPlayersRemaining = CG_GetPlayersRemaining( NULL );
 }
 
-void CG_DrawRaceCountDown( void ){
-	float	f, scale;
-	int		x, y, w, h;
-	vec4_t	color;
+/* The world lights, HUD and tones share the server's Drag start sequence.
+ * Use any connected participant so spectators and a disqualified driver see
+ * the same physical lights as the remaining driver. Personal faults belong
+ * in that driver's HUD, not on the common start signal.
+ *
+ * Returns the countdown start, which identifies the heat (0 when no heat is
+ * armed). The server does not reveal the green time in advance: greenTime is
+ * 0 until green has happened, and the third red stays lit until then. */
+int CG_DragStartLightState( int *reds, qboolean *green, int *greenTime ) {
+	int i, heat = 0, elapsed;
 
-	if (cg.countDownEnd + 1000 < cg.time || cg.countDownPrint[0] == 0)
-		return;
-
-	f = cg.countDownEnd < cg.time ? 0.0f : (cg.countDownEnd - cg.time) / 3000.0f;
-
-	color[0] = 1.0f * f;
-	color[1] = 1.0f * (1-f);
-	color[2] = 0;
-	color[3] = 1.0f;
-
-	scale = cg.countDownEnd < cg.time ? 0.8f : ((cg.countDownEnd - cg.time) % 1000) / 1000.0f;
-	w = 3*GIANTCHAR_WIDTH * scale;
-	h = 3*GIANTCHAR_HEIGHT * scale;
-	x = 320 - (strlen(cg.countDownPrint) * w) / 2;
-	y = 240 - h/2;
-	CG_DrawStringExt( x, y, cg.countDownPrint, color, qfalse, qtrue, w, h, 0 );
+	*reds = 0;
+	*green = qfalse;
+	*greenTime = 0;
+	if ( cgs.gametype != GT_DRAG || !cg.snap ||
+		cg.snap->ps.pm_type == PM_INTERMISSION ) {
+		return 0;
+	}
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		const centity_t *driver = &cg_entities[i];
+		if ( cgs.clientinfo[i].infoValid && driver->dragPhase >= DRAG_COUNTDOWN &&
+			driver->dragCountdownTime > heat ) {
+			heat = driver->dragCountdownTime;
+		}
+	}
+	if ( !heat ) {
+		return 0;
+	}
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		const centity_t *driver = &cg_entities[i];
+		if ( cgs.clientinfo[i].infoValid && driver->dragPhase >= DRAG_COUNTDOWN &&
+			driver->dragCountdownTime == heat && driver->dragGreenTime > *greenTime ) {
+			*greenTime = driver->dragGreenTime;
+		}
+	}
+	if ( *greenTime && cg.time >= *greenTime ) {
+		*green = cg.time < *greenTime + 4000;
+	} else {
+		/* One red per second from the countdown start, as on the server;
+		 * the third stays lit through the variable final hold. */
+		elapsed = cg.time - heat;
+		*reds = elapsed < 0 ? 1 : 1 + elapsed / 1000;
+		if ( *reds > 3 ) {
+			*reds = 3;
+		}
+	}
+	return heat;
 }
 
 void CG_RaceCountDown( const char *str, int secondsLeft ){
 	cg.centerPrintTime = 0;
 	cg.countDownEnd = cg.time + secondsLeft * 1000;
 	Q_strncpyz( cg.countDownPrint, str, sizeof(cg.countDownPrint) );
+}
+
+/* Drag start tones follow the same state as the world lights and HUD.
+ * Keep this outside drawing: hidden HUDs, rear views and stereo rendering
+ * must not suppress or repeat the start signal. */
+static int s_dragSoundHeat;
+static int s_dragSoundLamp;
+static int s_dragSoundTime = -1;
+static int s_dragSoundMutedHeat;
+
+void CG_ResetDragStartSounds( void ) {
+	s_dragSoundHeat = 0;
+	s_dragSoundLamp = 0;
+	s_dragSoundTime = -1;
+	s_dragSoundMutedHeat = 0;
+}
+
+void CG_UpdateDragStartSounds( void ) {
+	int heat, reds, lamp, greenTime;
+	qboolean green;
+	sfxHandle_t sound = 0;
+
+	if ( cgs.gametype != GT_DRAG || !cg.snap || cg_startLightPreview.integer > 0 ) {
+		CG_ResetDragStartSounds();
+		return;
+	}
+	heat = CG_DragStartLightState( &reds, &green, &greenTime );
+	lamp = green ? 4 : reds;
+	if ( cg.time < s_dragSoundTime ) {
+		/* A backwards demo seek must not replay a launch cue for this heat. */
+		s_dragSoundMutedHeat = heat;
+		s_dragSoundHeat = heat;
+		s_dragSoundLamp = lamp;
+		s_dragSoundTime = cg.time;
+		return;
+	}
+	if ( heat <= 0 ) {
+		CG_ResetDragStartSounds();
+		return;
+	}
+	if ( heat != s_dragSoundHeat ) {
+		s_dragSoundHeat = heat;
+		s_dragSoundLamp = 0;
+		/* Joining, seeking or enabling audio after green is not a new GO. */
+		if ( greenTime && cg.time >= greenTime ) {
+			s_dragSoundLamp = lamp;
+			s_dragSoundTime = cg.time;
+			return;
+		}
+	}
+	if ( cg.time != s_dragSoundTime && heat != s_dragSoundMutedHeat ) {
+		if ( lamp >= 1 && lamp <= 3 && lamp > s_dragSoundLamp ) {
+			sound = cgs.media.dragCountdownSound;
+		} else if ( lamp == 4 && s_dragSoundLamp >= 1 && s_dragSoundLamp <= 3
+			&& cg.time - greenTime <= 250 ) {
+			/* Green becomes known only with its announcement, which a lost
+			 * snapshot can delay slightly. Skip a stale green after a long
+			 * pause or forward demo seek. */
+			sound = cgs.media.dragGreenSound;
+		}
+	}
+	s_dragSoundLamp = lamp;
+	s_dragSoundTime = cg.time;
+	if ( sound ) {
+		trap_S_StartLocalSound( sound, CHAN_ANNOUNCER );
+	}
 }

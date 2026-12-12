@@ -1,52 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_nightcity"
-
-//IN-GAME MAP NAME
-longname "Night City"
-
-//AUTHOR OF THE MAP
-author "Amphetamine"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
-
-//ELIMINATION READY
-elimination "1"
-
-//CUSTOM BOTS
-bots "Tony Minori Carla Chloe Vlad"
-
-//PLAYER STARTS
-starts "12"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "34 sec & 45 sec"
-
-//CHECKPOINTS
-checkpoints "9 & 12"
-
-//OBSERVER SPOTS
-observerspots "8"
-
-//WEAPONS
-weapons "GL,RG,RL"
-
-//POWERUPS
-powerups "5"
-
-//REVERSABLE
-reversable "1"
-
-//TRACK LENGTHS
-tracklengths "0 1"
-
-//BOT SUPPORTS
-botsupport "Very bad"
-
-//TEAMS
-teams "All"
+	map "q3r_nightcity"
+	longname "Night City"
+	author "Amphetamine"
+	type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
+	bots "Tanya Paul Josh Alexandra Samuel Ivan Tony"
+	starts "12"
+	laptime "0:34 / 0:45"
+	checkpoints "9 / 12"
+	observerspots "8"
+	weapons "GL,RG,RL"
+	powerups "5"
+	reversable "1"
+	tracklengths "0 1"
+	botsupport "Very bad"
+	teams "2"
 }

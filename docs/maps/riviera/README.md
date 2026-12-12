@@ -70,6 +70,11 @@ aus nur über die Fahrbahn ins Ziel kommt.
   Fels, Steilwand, Sand. Bis 700 Units um Kai und Altstadt Schotter statt Sand.
 - Meer als Wasservolumen auf Höhe 0, Himmel `env/ely_sunset` mit tief stehender Sonne
   und Dunst.
+- **Wetter:** Regen, 25 % der Zeit (`weather rain`, `weatherChance 25`, Schauer 120 bis
+  240 s, Stärke 0,3 bis 0,9, Seewind 30 bis 160 u/s); meist bleibt der Abend trocken.
+  Im Tunnel regnet es nicht (Wettergitter). Bei starkem Regen kommen Gewitter.
+  Nachgetragen ohne Neukompilieren: der Worldspawn im Entity-Lump der BSP, die `.aas`
+  mit `make_aas_proxy.py --checksum` neu gestempelt.
 - Bäume: Palmen am Wasser und in der Stadt (`models/mapobjects/palmier`) und
   Olivenbäume auf den Hügeln (`GR_trees/tree4`, `tree6`), zusammen 460, nie in einem
   Haus oder an der Kaimauer. Die Palmenmodelle sind nur 15 Units hoch und zeigen auf

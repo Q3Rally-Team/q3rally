@@ -1,0 +1,67 @@
+{
+  "map": "q3r_funland",
+  "park": [
+    4352.0,
+    4352.0
+  ],
+  "flume": {
+    "width": 352.0,
+    "dip": -128.0,
+    "ramp": 600.0,
+    "ramp_degrees": 12.0
+  },
+  "coaster": {
+    "deck": 256.0,
+    "deck_length": 900.0,
+    "ramp_length": 900.0,
+    "ramp_degrees": 15.9,
+    "clearance_under_deck": 232.0
+  },
+  "ferris_wheel": {
+    "radius": 560.0,
+    "axle": 820.0,
+    "lowest_gondola": 126,
+    "drive_under": "x -380..380"
+  },
+  "splash_pool": {
+    "depth": 160.0,
+    "degrees": 28.1
+  },
+  "spawns": 12,
+  "spawn_min_gap": 732,
+  "paths_clear": {
+    "flume": true,
+    "avenue": true,
+    "under_wheel": true,
+    "under_deck": true,
+    "coaster_top": true,
+    "bowl_floor": true,
+    "ghost_train": true,
+    "hall_way_in": true
+  },
+  "brushes_world": 864,
+  "brushes_movers": 135,
+  "pickups": {
+    "ammo_cells": 2,
+    "ammo_flame": 2,
+    "ammo_rockets": 2,
+    "ammo_shells": 2,
+    "ammo_slugs": 2,
+    "item_armor_green": 1,
+    "item_armor_yellow": 1,
+    "item_fuelcan": 2,
+    "item_health": 4,
+    "item_health_large": 3,
+    "item_health_mega": 1,
+    "rally_item_quad": 1,
+    "rally_item_turbo": 2,
+    "rally_weapon_mine": 1,
+    "rally_weapon_oil": 1,
+    "rally_weapon_smoke": 1,
+    "weapon_flamethrower": 1,
+    "weapon_plasmagun": 1,
+    "weapon_railgun": 1,
+    "weapon_rocketlauncher": 1,
+    "weapon_shotgun": 1
+  }
+}

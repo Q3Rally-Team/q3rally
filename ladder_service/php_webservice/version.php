@@ -6,9 +6,19 @@
 
 declare(strict_types=1);
 
-const LADDER_VERSION = '1.0.17';
+const LADDER_VERSION = '1.0.18';
 
 const LADDER_CHANGELOG = [
+    '1.0.18' => [
+        'date'    => '2026-12-04',
+        'changes' => [
+            'Achievements: 22 categories. Older clients still send 11 tiers. Valid earned tiers are preserved across uploads, and the Ladder awards tiers from recorded career results, including dedicated matches.',
+            'Drag Race: results and duel career awards from the Ladder, best-of matches, bots in the second lane, a minimum reaction time',
+            'Mode end rules fixed; official Ladder outcomes are kept',
+            'Rankings: filter for human drivers only',
+            'Instant Ladder registration (register_player.php, keys.php)',
+        ],
+    ],
     '1.0.17' => [
         'date'    => '2026-10-21',
         'changes' => [

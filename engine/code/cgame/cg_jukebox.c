@@ -106,41 +106,6 @@ static void CG_JukeboxFormatDuration( int duration, char *out, int outSize ) {
     }
 }
 
-static void CG_JukeboxFitText( const char *text, char *out, int outSize,
-                               int maxWidth, float scale ) {
-    int length;
-
-    if ( !out || outSize <= 0 ) {
-        return;
-    }
-
-    Q_strncpyz( out, text ? text : "", outSize );
-    if ( CG_IngameStringWidth( out, UI_SMALLFONT, scale ) <= maxWidth ) {
-        return;
-    }
-
-    length = strlen( out );
-    if ( outSize < 5 ) {
-        out[outSize - 1] = '\0';
-        return;
-    }
-
-    while ( length > 0 ) {
-        if ( length > outSize - 4 ) {
-            length = outSize - 4;
-        }
-        out[length] = '\0';
-        Q_strcat( out, outSize, "..." );
-        if ( CG_IngameStringWidth( out, UI_SMALLFONT, scale ) <= maxWidth ) {
-            return;
-        }
-        out[length] = '\0';
-        length--;
-    }
-
-    Q_strncpyz( out, "...", outSize );
-}
-
 static cgJukeboxRepeatMode_t CG_JukeboxGetRepeatMode( void ) {
     if ( !Q_stricmp( cg_jukeboxRepeatMode.string, "off" ) ) {
         return JUKEBOX_REPEAT_OFF;
@@ -441,117 +406,58 @@ void CG_JukeboxFrame( void ) {
     }
 }
 
-void CG_JukeboxDraw( float x, float y, float w, float h ) {
-    vec4_t backgroundColor = { 0.008f, 0.012f, 0.016f, 0.82f };
-    vec4_t borderColor = { 0.300f, 0.390f, 0.430f, 0.78f };
-    vec4_t accentColor = { Q3RALLY_ACCENT_RED, Q3RALLY_ACCENT_GREEN,
-                           Q3RALLY_ACCENT_BLUE, 0.78f };
-    vec4_t textColor = { 0.900f, 0.960f, 0.980f, 1.00f };
-    vec4_t mutedColor = { 0.480f, 0.640f, 0.680f, 1.00f };
-    vec4_t progressBackgroundColor = { 0.040f, 0.060f, 0.065f, 0.96f };
-    screenPlacement_e savedHorizontalPlacement;
-    screenPlacement_e savedVerticalPlacement;
-    int textX, headerY, titleY, infoY, progressY;
-    int titleWidth;
-    qboolean showProgress = qfalse;
-    qboolean haveTimeLine = qfalse;
-    float progress = 0.0f;
-    float titleScale = 0.64f;
-    float infoScale = 0.40f;
-    char timeLine[32] = "";
-    char fittedTitle[sizeof( cg_jukebox.statusLine )];
-    char fittedInfo[sizeof( cg_jukebox.subtitleLine )];
+/*
+=================
+CG_JukeboxView
 
-    if ( cg_jukebox.displayExpireTime <= cg.time || !cg_jukebox.statusLine[0] ) {
-        return;
+What the v0.9 HUD shows of the jukebox: one line while a track plays,
+opened for a while after a change (cg_hud_modern.c).
+=================
+*/
+qboolean CG_JukeboxView( cgJukeboxView_t *view ) {
+    int index, elapsed, duration;
+    char elapsedText[16], durationText[16];
+    const char *title, *artist;
+
+    memset( view, 0, sizeof( *view ) );
+    view->playing = cg_jukebox.active && cg_jukebox.trackCount > 0;
+    view->open = cg_jukebox.displayExpireTime > cg.time && cg_jukebox.statusLine[0];
+    if ( !view->playing && !view->open ) {
+        return qfalse;
     }
-
-    savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-    savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-    CG_SetScreenPlacement( PLACE_LEFT, PLACE_BOTTOM );
-
-    CG_FillRect( x, y, w, h, backgroundColor );
-    CG_DrawRect( x, y, w, h, 1.0f, borderColor );
-    CG_FillRect( x, y, w, 1.0f, accentColor );
-
-    textX = (int)( x + CG_JUKEBOX_TEXT_MARGIN );
-    headerY = (int)( y + 4.0f );
-    titleY = (int)( y + 12.0f );
-    infoY = (int)( y + 26.0f );
-    progressY = (int)( y + h - 5.0f );
-
-    if ( cg_jukebox.active && cg_jukebox.trackCount > 0 ) {
-        int duration = cg_jukebox.trackDurations[cg_jukebox.currentTrack];
-
-        if ( duration > 0 ) {
-            int elapsed = cg.time - cg_jukebox.trackStartTime;
-            char elapsedBuffer[16];
-            char durationBuffer[16];
-
-            if ( elapsed < 0 ) {
-                elapsed = 0;
-            }
-
-            if ( elapsed > duration ) {
-                elapsed = duration;
-            }
-
-            progress = (float)elapsed / (float)duration;
-            showProgress = qtrue;
-
-            CG_JukeboxFormatDuration( elapsed, elapsedBuffer, sizeof( elapsedBuffer ) );
-            CG_JukeboxFormatDuration( duration, durationBuffer, sizeof( durationBuffer ) );
-            Com_sprintf( timeLine, sizeof( timeLine ), "%s / %s", elapsedBuffer, durationBuffer );
-            haveTimeLine = qtrue;
-        }
+    Com_sprintf( view->modes, sizeof( view->modes ), "%sREPEAT %s",
+        cg_jukeboxShuffle.integer ? "SHUFFLE \xb7 " : "", CG_JukeboxGetRepeatModeLabel() );
+    if ( !view->playing ) {
+        Q_strncpyz( view->state, "JUKEBOX", sizeof( view->state ) );
+        Q_strncpyz( view->title, cg_jukebox.statusLine, sizeof( view->title ) );
+        Q_strncpyz( view->line, cg_jukebox.statusLine, sizeof( view->line ) );
+        Q_strncpyz( view->time, "--:--", sizeof( view->time ) );
+        Q_strncpyz( view->times, "--:--", sizeof( view->times ) );
+        return qtrue;
     }
-
-    titleWidth = (int)w - (int)( CG_JUKEBOX_TEXT_MARGIN * 2.0f );
-    if ( titleWidth < 40 ) {
-        titleWidth = 40;
+    index = cg_jukebox.currentTrack;
+    title = cg_jukebox.trackTitles[index][0] ? cg_jukebox.trackTitles[index] : cg_jukebox.trackNames[index];
+    artist = cg_jukebox.trackArtists[index];
+    Q_strncpyz( view->state, "NOW PLAYING", sizeof( view->state ) );
+    Q_strncpyz( view->title, title, sizeof( view->title ) );
+    if ( artist[0] ) {
+        Q_strncpyz( view->artist, artist, sizeof( view->artist ) );
+        Com_sprintf( view->line, sizeof( view->line ), "%s \x9f %s", artist, title );
+    } else {
+        Com_sprintf( view->artist, sizeof( view->artist ), "TRACK %02i/%02i", index + 1, cg_jukebox.trackCount );
+        Q_strncpyz( view->line, title, sizeof( view->line ) );
     }
-    CG_JukeboxFitText( cg_jukebox.statusLine, fittedTitle, sizeof( fittedTitle ),
-        titleWidth, titleScale );
-    CG_JukeboxFitText( cg_jukebox.subtitleLine, fittedInfo, sizeof( fittedInfo ),
-        (int)w - (int)( CG_JUKEBOX_TEXT_MARGIN * 2.0f ), infoScale );
-
-    CG_DrawIngameString( textX, headerY, "JUKEBOX", UI_SMALLFONT,
-        0.40f, accentColor );
-    if ( haveTimeLine ) {
-        CG_DrawIngameString( (int)( x + w - CG_JUKEBOX_TEXT_MARGIN ), headerY,
-            timeLine, UI_RIGHT | UI_SMALLFONT, infoScale, mutedColor );
-    }
-    CG_DrawIngameString( textX, titleY, fittedTitle, UI_SMALLFONT,
-        titleScale, textColor );
-    if ( fittedInfo[0] ) {
-        CG_DrawIngameString( textX, infoY, fittedInfo, UI_SMALLFONT,
-            infoScale, mutedColor );
-    }
-
-    if ( showProgress ) {
-        float progressX = x + CG_JUKEBOX_PROGRESS_MARGIN;
-        float progressW = w - ( CG_JUKEBOX_PROGRESS_MARGIN * 2.0f );
-
-        if ( progressW < 0.0f ) {
-            progressW = 0.0f;
-        }
-
-        CG_FillRect( progressX, progressY, progressW, CG_JUKEBOX_PROGRESS_HEIGHT,
-            progressBackgroundColor );
-
-        if ( progress > 0.0f ) {
-            float filledWidth = progressW * progress;
-
-            if ( filledWidth > progressW ) {
-                filledWidth = progressW;
-            }
-
-            CG_FillRect( progressX, progressY, filledWidth, CG_JUKEBOX_PROGRESS_HEIGHT,
-                accentColor );
-        }
-    }
-
-    CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
+    duration = cg_jukebox.trackDurations[index];
+    elapsed = cg.time - cg_jukebox.trackStartTime;
+    if ( elapsed < 0 ) elapsed = 0;
+    if ( duration > 0 && elapsed > duration ) elapsed = duration;
+    CG_JukeboxFormatDuration( elapsed > 0 ? elapsed : 1, elapsedText, sizeof( elapsedText ) );
+    if ( elapsed <= 0 ) Q_strncpyz( elapsedText, "0:00", sizeof( elapsedText ) );
+    CG_JukeboxFormatDuration( duration, durationText, sizeof( durationText ) );
+    Q_strncpyz( view->time, elapsedText, sizeof( view->time ) );
+    Com_sprintf( view->times, sizeof( view->times ), "%s / %s", elapsedText, durationText );
+    view->progress = duration > 0 ? (float)elapsed / duration : 0.0f;
+    return qtrue;
 }
 
 void CG_JukeboxToggle_f( void ) {

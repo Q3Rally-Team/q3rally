@@ -33,6 +33,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_achievements.h"
 #include "../game/profile_shared.h"
 #include "cg_public.h"
+#include "cg_race_result.h"
+#include "cg_drag_log.h"
+#include "cg_drag_bracket.h"
+#include "cg_combat_log.h"
 
 
 // The entire cgame module is unloaded and reloaded on each level change,
@@ -62,22 +66,22 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	ATTACKER_HEAD_TIME	10000
 #define ACHIEVEMENT_LOCKED_TIME         650
 #define HUD_TOAST_QUEUE_SIZE            12
+/* the side of our car a Derby hit came from, as the HUD draws the car from
+ * above with the front up (cg.derbyHitFxDir) */
+#define DERBY_HIT_SEG_FRONT		0
+#define DERBY_HIT_SEG_LEFT		1
+#define DERBY_HIT_SEG_RIGHT		2
+#define DERBY_HIT_SEG_REAR		3
+
 #define HUD_TOAST_DISPLAY_TIME          1100
 #define HUD_TOAST_FADE_TIME             300
 #define HUD_TOAST_ANNOUNCEMENT_TIME     2200
 #define HUD_TOAST_CLEAN_SECTOR_ITEM     -1
-#define ELIM_TIMELINE_MAX_EVENTS         5
 
 #define	PULSE_SCALE			1.5			// amount to scale up the icons when activating
 
 #define	MAX_STEP_CHANGE		32
 
-typedef struct {
-    int clientNum;
-    int round;
-    int remaining;
-    int timestamp;
-} cgElimTimelineEvent_t;
 
 typedef enum {
     CG_HUD_TOAST_PICKUP,
@@ -85,7 +89,9 @@ typedef enum {
     CG_HUD_TOAST_REWARD,
     CG_HUD_TOAST_ACHIEVEMENT,
     CG_HUD_TOAST_RANK,
-    CG_HUD_TOAST_MESSAGE
+    CG_HUD_TOAST_MESSAGE,
+    CG_HUD_TOAST_HEAT,			/* drag: "Heat 2 of 3", the score under it */
+    CG_HUD_TOAST_DERBY_HIT		/* derby: "Rear hit on Josh", the damage under it */
 } cgHudToastType_t;
 
 typedef struct {
@@ -104,6 +110,8 @@ typedef struct {
     qboolean rankUp;
     char name[PROFILE_MAX_NAME];
     char message[128];
+    int hitClient, hitZone, hitDamage;	/* CG_HUD_TOAST_DERBY_HIT */
+    qboolean hitBonus;
 } cgHudToast_t;
 
 
@@ -145,15 +153,15 @@ typedef struct {
 // Q3Rally Code END
 #ifdef MISSIONPACK
 #define	DEFAULT_TEAM_MODEL		"doom"
-#define	DEFAULT_TEAM_HEAD		"doom"
+#define	DEFAULT_TEAM_HEAD		"classic"
 #else
 // Q3Rally Code Start
 // #define	DEFAULT_TEAM_MODEL		"sarge"
 // #define	DEFAULT_TEAM_HEAD		"sarge"
 #define	DEFAULT_TEAM_MODEL		"sidepipe"
-#define	DEFAULT_TEAM_HEAD		"doom"
+#define	DEFAULT_TEAM_HEAD		"classic"
 #endif
-#define	DEFAULT_HEAD			"doom"
+#define	DEFAULT_HEAD			"classic"
 #define	DEFAULT_RIM				"svt_cobra"
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"player0"
@@ -230,6 +238,11 @@ typedef struct {
 	float			barrelAngle;
 	int				barrelTime;
 	qboolean		barrelSpinning;
+
+	// Q3Rally: where the roof weapon's muzzle (tag_flash) was last drawn,
+	// for effects started by events (Nitro Flamer side burst)
+	vec3_t			muzzleOrigin;
+	int				muzzleTime;
 } playerEntity_t;
 
 //=================================================
@@ -280,6 +293,12 @@ typedef struct centity_s {
 	// race variables
 	int				finishRaceTime;
 	int				startRaceTime;
+	int				dragPhase;
+	int				dragCountdownTime;	// server time the start lights began, 0 if not armed
+	int				dragGreenTime;		// server time of green, 0 until green has happened
+	int				dragLaunchTime;
+	int				dragFinishTime;
+	int				dragTrapSpeed;
 
 	int				startLapTime;
 	int				lastStartLapTime;
@@ -332,6 +351,23 @@ typedef struct centity_s {
 	int				tyreWetContacts;	// tyres on wet ground
 	qboolean		tyreHardSkid;		// a tyre squeals (the skid loop plays)
 	qboolean		tyreSoftSkid;		// a tyre slides on snow or ice (no squeal)
+	int				tyreSamples;		// Q3Rally: tyre samples this frame (cg_cardirt.c)
+	float			tyreDirtRate;		// dirt the tyres throw up
+	vec3_t			tyreDirtColor;		// its colour, weighted by the rate
+	int				tyreMudContacts;	// tyres on wet loose ground
+	int				tyreRoadContacts;	// tyres on a road (dry or wet)
+	int				tyreDryRoadContacts;	// tyres on a dry road
+	int				tyreWaterContacts;	// tyres in water
+
+	// Q3Rally: dirt on the car (cg_cardirt.c), on the entity of the client
+	float			dirt;				// 0 clean to 1
+	vec3_t			dirtColor;
+	float			dirtMud;			// 0 dry dust to 1 wet mud
+	float			dirtWet;			// wet paint
+	float			dirtSnow;			// snow on the top
+	float			dirtRubber;			// tyre rubber and brake dust from the road
+	int				dirtTime;			// last update, 0 = not seen yet
+	qboolean		dirtDead;			// destroyed at the last update
 
 	// scripted object variables
 	qboolean		scriptLoadAttempted;
@@ -732,6 +768,13 @@ typedef struct {
 
 #define MAX_SOUNDBUFFER		25
 
+// Q3Rally: the lead calls (CG_LeadCalls)
+#define LEADCALL_TAKEN		1
+#define LEADCALL_TIED		2
+#define LEADCALL_LOST		3
+#define LEADCALL_HOLD		1500	// the order has to hold this long
+#define LEADCALL_GAP		6000	// at most one call this often
+
 //======================================================================
 
 // all cg.stepTime, cg.duckTime, cg.landTime, etc are set to cg.time when the action
@@ -745,6 +788,10 @@ typedef struct {
 	int			clientNum;
 	
 	qboolean	demoPlayback;
+	qboolean	trunkOpen;
+	qboolean	trunkUseHeld;
+	int		trunkSelected;
+	int		trunkOpenTime;
 	qboolean	levelShot;			// taking a level menu screenshot
 	int			deferredPlayerLoading;
 	qboolean	loading;			// don't defer players at initial startup
@@ -835,8 +882,6 @@ typedef struct {
 	int			eliminationPlayersRemaining;
 	int			eliminationWarningTime;
 	qboolean	eliminationWarningActive;
-	cgElimTimelineEvent_t	elimTimelineEvents[ELIM_TIMELINE_MAX_EVENTS];
-	int			elimTimelineCount;
 	char		killerName[MAX_NAME_LENGTH];
 	char			spectatorList[MAX_STRING_CHARS];		// list of names
 	int				spectatorLen;												// length of list
@@ -886,6 +931,11 @@ typedef struct {
 	int			soundBufferIn;
 	int			soundBufferOut;
 	int			soundTime;
+	// Q3Rally: the lead calls, held back until the order settles (cg_playerstate.c)
+	int			leadPending;		// LEADCALL_*: the state to call, 0 none
+	int			leadPendingTime;	// when it may be called, if it still holds
+	int			leadCalled;			// the state last called (or taken silently)
+	int			leadNextTime;		// no lead call before this
 	qhandle_t	soundBuffer[MAX_SOUNDBUFFER];
 
 	// warmup countdown
@@ -908,7 +958,7 @@ typedef struct {
 	int			derbyHitFxTime;
 	int			derbyHitFxLevel;
 	int			derbyHitFxDamage;
-	int			derbyHitFxDir;		/* 0=top/right 1=left/front 2=right/rear 3=bottom/left */
+	int			derbyHitFxDir;		/* DERBY_HIT_SEG_*: the side hit; -1 unknown, -2 roof or underbody */
 	int			derbyLastDamageTaken;	/* previous STAT_DAMAGE_TAKEN for delta detection */
 
 	// status bar head
@@ -1047,6 +1097,19 @@ typedef struct {
 	int			ghostSplitDeltaMs;
 	int			ghostSplitDeltaTime;
 	qboolean	ghostSplitDeltaValid;
+	/* this lap's splits against the ghost, for the HUD's split list */
+#define MAX_GHOST_SPLITS 64
+	int			ghostSplitLapStart;					/* startLapTime they belong to */
+	int			ghostSplitCount;
+	int			ghostSplitCheckpoint[MAX_GHOST_SPLITS];
+	int			ghostSplitElapsed[MAX_GHOST_SPLITS];	/* our time into the lap */
+	int			ghostSplitDeltaAt[MAX_GHOST_SPLITS];	/* to the ghost, negative: ahead */
+	/* the same for the best lap, for the end screen */
+	int			ghostBestSplitCount, ghostBestSplitLapMs, ghostBestSplitLap;
+	int			ghostBestSplitCheckpoint[MAX_GHOST_SPLITS];
+	int			ghostBestSplitDeltaAt[MAX_GHOST_SPLITS];
+	int			ghostPrevPersonalMs;	/* the personal ghost's lap before this run replaced it, 0: none */
+	float		raceTopSpeed;		/* the end screen: our top speed in this race (display units) */
 } cg_t;
 
 
@@ -1083,16 +1146,7 @@ typedef struct {
     qhandle_t   greenSigilModel;
     qhandle_t   yellowSigilModel;
     qhandle_t   neutralSigilModel;
-	qhandle_t	redFlagShader[3];
-	qhandle_t	blueFlagShader[3];
-    qhandle_t   greenFlagShader[3];
-    qhandle_t   yellowFlagShader[3];
 	qhandle_t	flagShader[4];
-	qhandle_t   sigilShader;
-    qhandle_t   redsigilShader;
-    qhandle_t   bluesigilShader;
-    qhandle_t   greensigilShader;
-    qhandle_t   yellowsigilShader;
 	/* KOTH hill indicator shaders */
 	qhandle_t   kothCrownModel;             /* floating crown above the hill: models/mapobjects/koth/crown.md3 */
 	qhandle_t   kothPostModel;              /* bollards on the hill border: models/mapobjects/koth/post.md3 */
@@ -1275,9 +1329,9 @@ typedef struct {
 	qhandle_t	SMSnowShader;
 	qhandle_t	SMIceShader;
 	qhandle_t	checkpointArrow;
-	qhandle_t	derbyHudPanelShader;
-	qhandle_t	derbyHudVehicleShader;
-	qhandle_t	derbyHudWarningShader;
+	qhandle_t	trunkSectorShader[TRUNK_ITEM_COUNT];
+	qhandle_t	trunkEdgeShader[TRUNK_ITEM_COUNT];
+	qhandle_t	trunkOutlineShader;
 
 
 	// weapon effect models
@@ -1345,6 +1399,9 @@ typedef struct {
 	sfxHandle_t	weatherRainLoopSound;
 	sfxHandle_t	weatherSnowLoopSound;
 	sfxHandle_t	weatherWindLoopSound;
+	sfxHandle_t	thunderNearSound;		// a thunderstorm (cg_atmospheric.c): a crack close by
+	sfxHandle_t	thunderMidSound;		// a rumble a mile off
+	sfxHandle_t	thunderFarSound;		// further away
 	sfxHandle_t	shieldSound;
 	sfxHandle_t	sfx_lghit1;
 	sfxHandle_t	sfx_lghit2;
@@ -1450,6 +1507,8 @@ sfxHandle_t neutralFlagReturnedSound;
 	sfxHandle_t	count1Sound;
 	sfxHandle_t	countFightSound;
 	sfxHandle_t	countPrepareSound;
+	sfxHandle_t	dragCountdownSound;
+	sfxHandle_t	dragGreenSound;
 
 #ifdef MISSIONPACK
 	// new stuff
@@ -1537,6 +1596,7 @@ typedef struct {
 	char			redTeam[MAX_QPATH];
 	char			blueTeam[MAX_QPATH];
 	int				eliminationWeapons;
+	qboolean		tutorial;		/* g_tutorial: the tutorial map, its stations' cards in the HUD */
 
 	float			car_spring;
 	float			car_shock_up;
@@ -1594,6 +1654,7 @@ typedef struct {
 	float			kothHillRadius;		/* XY radius of the hill brush, from CS_KOTHSTATUS */
 	int				kothCapturingTeam;	/* team taking the hill while kothCapturePct runs (TEAM_FREE = none) */
 	float			kothHillHalf[2];	/* half extents of the hill zone (0 = unknown, use the radius) */
+	int				kothPresence[2];	/* red and blue players on the hill, -1: unknown (older servers) */
 	qboolean  newHud;
 
 	//
@@ -1648,6 +1709,29 @@ typedef struct {
 
 	// Q3Rally: worldspawn "wetness", how wet the ground is without rain
 	float			mapWetness;
+	/* Drag Race match (dragMatch server command) */
+	struct {
+		int		bestOf;
+		int		heat;		/* current heat, or the last one once over */
+		qboolean	over;
+		int		winner;
+		int		count;
+		int		client[2];
+		int		wins[2];
+	} dragMatch;
+	/* Drag Race tournament bracket (dragTourney server command) */
+	struct {
+		int		size;		/* 0: no tournament */
+		int		bestOf;
+		int		played;
+		int		current[2];	/* entrants of the match up next, -1 when over */
+		char	name[16][16];
+		qboolean	human[16];
+		int		winner[16];	/* play order; size-2 third place, size-1 final */
+		int		wins[16][2];
+	} dragTourney;
+	char			dragTourneyCar[16][MAX_QPATH];	/* each entrant's car ("viper/graphite"), "" for a human (dragTourneyCars) */
+	cgDragLog_t		dragLog;	/* the heats of the match, for the end screen */
 } cgs_t;
 
 //==============================================================================
@@ -1762,7 +1846,6 @@ extern	vmCvar_t		cg_noTaunt;
 #endif
 extern	vmCvar_t		cg_noProjectileTrail;
 extern	vmCvar_t		cg_oldRail;
-extern	vmCvar_t		cg_oldRocket;
 extern	vmCvar_t		cg_oldPlasma;
 extern	vmCvar_t		cg_trueLightning;
 extern  vmCvar_t        cg_sigilLocator;
@@ -1811,7 +1894,6 @@ void CG_Autoball_AddScoreboard( const vec3_t origin, float yaw, int sides, float
 	float width, float height, float range );
 void CG_Autoball_OverrideView( void );
 qboolean CG_Autoball_IntroActive( void );
-void CG_Autoball_DrawAwards( int y, float fade );
 extern	vmCvar_t		cg_minSkidLength;
 extern	vmCvar_t		cg_controlMode;
 extern	vmCvar_t		cg_manualShift;
@@ -1821,22 +1903,25 @@ extern	vmCvar_t		cg_drawMMap; //TBB - minimap
 extern	vmCvar_t		cg_mmap_fov;
 extern	vmCvar_t		cg_mmap_size;
 extern	vmCvar_t		cg_mmap_renderLevel;
+extern	vmCvar_t		cg_mmap_rotate;
 extern	vmCvar_t		cg_checkpointArrowMode;
 extern	vmCvar_t		cg_checkpointSound;
 extern      vmCvar_t                cg_distanceFormat;
 
 
 extern	vmCvar_t		cg_atmosphericLevel;
+extern	vmCvar_t		cg_lightning;
 extern	vmCvar_t		cg_mapEffects;
 extern	vmCvar_t		cg_tireSmoke;
 extern	vmCvar_t		cg_weatherAudio;
 extern	vmCvar_t		cg_weatherPreview;
+extern	vmCvar_t		cg_carDirtDebug;
+extern	vmCvar_t		cg_startLightPreview;
 extern	vmCvar_t		cg_developer;
 
 extern	vmCvar_t		cg_fpsLimit;
 extern	vmCvar_t		cg_autodrop;
 extern	vmCvar_t		cg_drawPositionSprites;
-extern	vmCvar_t		cg_elimTimeline;
 extern	vmCvar_t		cg_tightCamTracking;
 extern	vmCvar_t		cg_rearViewRenderLevel;
 extern	vmCvar_t		cg_mainViewRenderLevel;
@@ -1887,6 +1972,9 @@ int CG_CrosshairPlayer( void );
 int CG_LastAttacker( void );
 void CG_LoadMenus(const char *menuFile);
 void CG_KeyEvent(int key, qboolean down);
+#ifndef MISSIONPACK
+qboolean CG_TrunkKeyEvent( int key );
+#endif
 void CG_MouseEvent(int x, int y);
 void CG_EventHandling(int type);
 void CG_RankRunFrame( void );
@@ -1943,7 +2031,6 @@ void CG_DrawStringExt( int x, int y, const char *string, const float *setColor, 
 void CG_DrawBigString( int x, int y, const char *s, float alpha );
 void CG_DrawBigStringColor( int x, int y, const char *s, vec4_t color );
 void CG_DrawSmallString( int x, int y, const char *s, float alpha );
-void CG_DrawSmallStringColor( int x, int y, const char *s, vec4_t color );
 
 int CG_DrawStrlen( const char *str );
 
@@ -1970,7 +2057,6 @@ extern  char systemChat[256];
 extern  char teamChat1[256];
 extern  char teamChat2[256];
 
-float CG_DrawScores( float x, float y );
 void CG_AddLagometerFrameInfo( void );
 void CG_AddLagometerSnapshotInfo( snapshot_t *snap );
 void CG_CenterPrint( const char *str, int y, int charWidth );
@@ -2006,6 +2092,14 @@ qhandle_t CG_StatusHandle(int task);
 // cg_player.c
 //
 void CG_Player( centity_t *cent );
+/* the handles the showroom draws a car with (CG_ShowroomCarOf) */
+typedef struct {
+	qhandle_t	body, bodySkin, wheel, wheelSkin, plate, plateShader;
+} cgShowroomCar_t;
+qboolean CG_ShowroomCarOf( int clientNum, cgShowroomCar_t *car );
+qboolean CG_ShowroomCarLoad( const char *name, const char *model, int slot, cgShowroomCar_t *car );
+void CG_DrawShowroomModel( float x, float y, float w, float h, const cgShowroomCar_t *car, float yaw );
+void CG_DrawShowroomCar( float x, float y, float w, float h, int clientNum, float yaw );
 void CG_ResetPlayerEntity( centity_t *cent );
 void CG_AddRefEntityWithPowerups( refEntity_t *ent, entityState_t *state, int team );
 void CG_NewClientInfo( int clientNum );
@@ -2030,7 +2124,6 @@ void CG_LoadDeferredPlayers( void );
 //
 void CG_JukeboxInit( void );
 void CG_JukeboxFrame( void );
-void CG_JukeboxDraw( float x, float y, float w, float h );
 void CG_JukeboxToggle_f( void );
 void CG_JukeboxNext_f( void );
 void CG_JukeboxPrev_f( void );
@@ -2196,14 +2289,6 @@ void CG_LoadingClient( int clientNum );
 void CG_DrawInformation( void );
 
 //
-// cg_scoreboard.c
-//
-qboolean CG_DrawOldScoreboard( void );
-// Q3Rally Code Start - removed
-// void CG_DrawTourneyScoreboard( void );
-// Q3Rally Code END
-
-//
 // cg_consolecmds.c
 //
 qboolean CG_ConsoleCommand( void );
@@ -2229,6 +2314,7 @@ void CG_Respawn( void );
 void CG_TransitionPlayerState( playerState_t *ps, playerState_t *ops );
 void CG_ApplyDerbyDamageEvent( const playerState_t *ps, const playerState_t *ops );
 void CG_CheckChangedPredictableEvents( playerState_t *ps );
+void CG_LeadCalls( void );
 
 
 // Q3Rally Code Start
@@ -2260,11 +2346,33 @@ void CG_FX_Spray( const vec3_t origin, const vec3_t up, const vec3_t throwVel, i
 // cg_atmospheric.c
 //
 void CG_AddAtmosphericEffects( void );
+void CG_AddAtmosphericEffectsToView( const refdef_t *view );
 void CG_Atmospheric_Init( void );
 void CG_Atmospheric_Shutdown( void );
 void CG_WeatherInit( void );
 void CG_WeatherInfo_f( void );
 void CG_WeatherConfigStringModified( void );
+void CG_WeatherNextModified( void );
+float CG_LightningFlash( void );
+
+/* the HUD's weather panel (CG_WeatherHud) */
+typedef enum {
+	WEATHERHUD_NONE,
+	WEATHERHUD_RAIN,		/* falling on the car */
+	WEATHERHUD_SNOW,
+	WEATHERHUD_WET,			/* the ground still wet */
+	WEATHERHUD_SNOW_COVER,	/* or snowed in */
+	WEATHERHUD_FORECAST		/* the next shower, a minute or less away */
+} weatherHudKind_t;
+
+typedef struct {
+	weatherHudKind_t	kind;
+	float	loss;			/* the grip the weather takes, 0 to 1 */
+	int		nextType;		/* WEATHER_RAIN or WEATHER_SNOW, for the forecast */
+	int		nextMs;			/* until it starts */
+} cgWeatherHud_t;
+
+qboolean CG_WeatherHud( cgWeatherHud_t *h );
 void CG_WeatherUpdate( void );
 void CG_WeatherRefdef( refdef_t *refdef );
 qboolean CG_AtmosphericPointInWeather( const vec3_t point, int type );
@@ -2273,6 +2381,15 @@ void CG_UpdateWetness( void );
 float CG_AtmosphericPointSnow( const vec3_t point );
 void CG_AtmosphericAddLoopingSounds( void );
 void CG_WeatherWindAt( const vec3_t point, vec3_t out );
+void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall );
+
+//
+// cg_cardirt.c
+//
+void CG_CarDirtContact( centity_t *cent, int surfaceFlags, qboolean snowSurface, qboolean wetSurface, qboolean inWater );
+void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn );
+void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel );
+void CG_CarDirt_f( void );
 
 //
 // cg_rally_scripted_objects.c
@@ -2286,8 +2403,6 @@ void CG_DrawGiantDigitalString( int x, int y, const char *s, float alpha );
 void CG_DrawGiantDigitalStringColor( int x, int y, const char *s, vec4_t color );
 void CG_DrawSmallDigitalString( int x, int y, const char *s, float alpha );
 void CG_DrawSmallDigitalStringColor( int x, int y, const char *s, vec4_t color );
-void CG_DrawTinyDigitalString( int x, int y, const char *s, float alpha );
-void CG_DrawTinyDigitalStringColor( int x, int y, const char *s, vec4_t color );
 
 void CG_DrawTinyString( int x, int y, const char *s, float alpha );
 void CG_DrawTinyStringColor( int x, int y, const char *s, vec4_t color );
@@ -2295,15 +2410,76 @@ int  CG_FrontendStringWidth( const char *text, int style, float scale );
 void CG_DrawFrontendString( int x, int y, const char *text, int style,
 	                        float scale, const float *color );
 int  CG_IngameStringWidth( const char *text, int style, float scale );
+qboolean CG_DragTourneyDue( void );
+void CG_ModernHUD_DrawTourney( void );
 void CG_DrawIngameString( int x, int y, const char *text, int style,
 	                        float scale, const float *color );
-void CG_DrawIngameSmallString( int x, int y, const char *text,
-	                             const float *color );
 void CG_QueueHudToast( int itemNum );
 void CG_QueueRewardToast( qhandle_t icon, sfxHandle_t sound, int rewardCount );
 void CG_QueueAchievementToast( bgAchievementCategory_t category, int tierIndex );
 void CG_QueueRankToast( int rankIndex, const char *name, qboolean rankUp );
 void CG_QueueMessageToast( const char *message );
+void CG_QueueHeatToast( const char *title, const char *sub );
+void CG_QueueDerbyHitToast( int client, int zone, int damage, qboolean bonus );
+/* the HUD's notification and jukebox, for the v0.9 HUD (cg_hud_modern.c) */
+typedef struct {
+	char		tag[32];		/* "Pickup", "Reward", ... */
+	char		title[128];
+	char		sub[64];		/* empty: none */
+	qhandle_t	icon;
+	float		alpha;			/* fading out */
+	int			tone;			/* 0 accent, 1 blue (rank up), 2 grey (message) */
+} cgHudToastView_t;
+qboolean CG_HudToastView( cgHudToastView_t *view );
+typedef struct {
+	qboolean	playing;
+	qboolean	open;			/* for a while after a change */
+	char		line[160];		/* "Artist \x9f Title" */
+	char		title[64], artist[64], state[24], modes[48];
+	char		time[16];		/* elapsed */
+	char		times[32];		/* "1:42 / 3:58" */
+	float		progress;
+} cgJukeboxView_t;
+qboolean CG_JukeboxView( cgJukeboxView_t *view );
+qboolean CG_ModernHUD_EndActive( void );
+void CG_ModernHUD_DrawEnd( void );
+qboolean CG_ModernHUD_DrawTab( void );
+void CG_ModernHUD_DrawViews( void );
+void CG_ModernHUD_Draw( void );
+void CG_ModernHUD_DrawStandings( void );
+void CG_ModernHUD_DrawMessages( void );
+void CG_ModernHUD_DrawSpectator( void );
+void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime, int yes, int no,
+                            qboolean voted, const char *yesCmd, const char *noCmd );
+#define MH_VOTE_CENTRED		0
+#define MH_VOTE_END			1
+#define MH_VOTE_TABLE		2
+void CG_ModernHUD_DrawPodiumVote( int frame );
+void CG_ModernHUD_DrawFPS( int fps );
+void CG_Minimap_SetupView( const playerState_t *ps );
+qboolean CG_PodiumVoteKey( int n );
+void CG_ModernHUD_Obituary( int target, int attacker, int mod );
+void CG_ModernHUD_CombatScores( void );
+void CG_ModernHUD_ElimReset( void );
+void CG_ModernHUD_ElimEvent( int client, int round, int time );
+void CG_ModernHUD_ElimWinner( int client );
+void CG_ModernHUD_ObjectiveFrame( void );
+qboolean CG_ModernHUD_Chat( const char *raw, qboolean team );
+qboolean CG_ModernHUD_Notice( const char *text, qboolean obituary );
+void CG_ModernHUD_DrawChat( void );
+void CG_ModernHUD_ChatInputFrame( void );
+void CG_ModernHUD_ChatShutdown( void );
+void CG_ModernHUD_Goal( int team, int scorer, int speed );
+void CG_ModernHUD_Eliminated( int clientNum, int remaining );
+void CG_ModernHUD_TutorialCommand( void );
+void CG_ModernHUD_LessonCommand( void );
+void CG_ModernHUD_TutorialClock( int client, int time );
+void CG_ModernHUD_LessonEnd( void );
+void CG_ModernHUD_LessonStart( void );
+void CG_ModernHUD_TutorialFrame( void );
+void CG_ModernHUD_DrawTutorial( void );
+void CG_ModernHUD_TutorialReset( void );
+void CG_ModernHUD_DrawAmmoWarning( const char *text, qboolean out );
 
 //
 // cg_rally_tools.c
@@ -2337,8 +2513,7 @@ void CG_ParseTrackLength( const char *str );
 qboolean isRaceObserver( int clientNum );
 int CG_GetPlayersRemaining( int *lastClientNum );
 void CG_CheckEliminationWarning( int playersRemaining );
-void CG_ResetEliminationTimeline( void );
-void CG_AddEliminationTimelineEvent( int clientNum, int round, int remaining, int timestamp );
+void CG_ResetElimination( void );
 qboolean CG_IsActiveCompetitor( int clientNum );
 
 qboolean CG_InsideBox( const vec3_t mins, const vec3_t maxs, const vec3_t pos );
@@ -2351,7 +2526,6 @@ void CG_NewLapTime( int client, int lap, int time );
 void CG_RaceLapStart( int client, int time );
 void CG_RecordRaceSplit( int client, int lap, int checkpoint, int time );
 qboolean CG_GetRaceSplitGap( int aheadClient, int behindClient, int *gapMs );
-qboolean CG_RaceOrderIsActive( void );
 void CG_UpdateGhostSplitDelta( void );
 void CG_FinishedRace( int client, int time );
 void CG_StartRace( int time );
@@ -2388,15 +2562,19 @@ void CG_LadderGhost_DrawPicker( void );
 const char *CG_LadderGhost_StatusText( qboolean *isError );
 qboolean CG_GhostRace_Opponent( char *name, int nameSize, int *lapMs );
 void CG_GhostRace_ResetResult( void );
+const char *CG_GhostRace_Vehicle( void );
 void CG_GhostRace_ResetRace( void );
 void CG_GhostRace_EvaluateFinish( int bestLapMs );
 qboolean CG_GhostRace_ScoreboardGhost( char *name, int nameSize, int *ghostMs, int *playerMs, qboolean *finished );
 void CG_GhostRace_DrawResultBanner( void );
 void CG_GhostRace_ReportOpponent( void );
-qboolean CG_GhostRace_ClientResult( int clientNum, qboolean *won );
 void CG_AttemptSavePersonalGhost( int finishTime );
-void CG_DrawRaceCountDown( void );
+int CG_DragStartLightState( int *reds, qboolean *green, int *greenTime );
+void CG_RaceResultPosition( int client, int position );
+const cgRaceResult_t *CG_RaceResult( int client );
 void CG_RaceCountDown( const char *str, int secondsLeft );
+void CG_UpdateDragStartSounds( void );
+void CG_ResetDragStartSounds( void );
 
 //
 // Modular HUD interfaces (cg_hud_core.c and HUD element modules)
@@ -2408,7 +2586,6 @@ float CG_DrawUpperRightHUD( float y );
 float CG_DrawLowerLeftHUD( float y );
 void CG_DrawMMap( float x, float y, float w, float h );
 void CG_DrawHUD_DerbyList(float x, float y);
-void CG_DrawKOTH_HillStatus( void ); /* Q3Rally KOTH */
 void CG_DrawKOTH_RespawnWave( void ); /* Q3Rally KOTH */
 
 
@@ -2688,3 +2865,6 @@ int CG_NewParticleArea ( int num );
 #endif /* CG_LOCAL_H */
 
 qboolean CG_DemoPlayerActive( void );
+
+void CG_DragPredictFirstGear( const centity_t *car, const playerState_t *ps,
+    int clientNum, int commandTime );

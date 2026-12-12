@@ -6,8 +6,9 @@
 
 /* Number of achievement categories. Mirrors BG_ACHIEVEMENT_CATEGORY_COUNT
  * from bg_achievements.h without pulling in that header in the server build
- * (where bg_achievements.c is not linked). Must stay in sync. */
-#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 11
+ * (where bg_achievements.c is not linked). Must stay in sync: g_main.c checks it
+ * at compile time. */
+#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 22
 
 #define LADDER_MAX_MATCH_ID             64
 #define LADDER_MAX_MODE                 32
@@ -84,6 +85,13 @@ typedef struct ladderProfileSnapshot_s {
         int             sprintWins;
         int             sprintCompleted;
         int             sprintBestMs;
+
+        /* GT_DRAG: valid finishes and independently recorded best times. */
+        int             dragWins;
+        int             dragCompleted;
+        int             dragBestMs;
+        int             dragBestReactionMs;
+        int             dragBestElapsedMs;
 
         /* ── GT_ELIMINATION ─────────────────────────────────────────────── */
         int             eliminationWins;
@@ -175,6 +183,11 @@ typedef struct ladderPlayerPayload_s {
         int                     position;
         int                     bestLapMs;
         int                     totalRaceMs;
+        char                    dragStatus[16]; /* GT_DRAG: finished / false_start / dnf (best heat of the match) */
+        int                     dragHeatWins;   /* GT_DRAG: heats won in the match */
+        int                     reactionMs;
+        int                     elapsedMs;
+        float                   trapSpeedKph;
         int                     lapCount;
         int                     lapTimes[LADDER_MAX_LAP_TIMES];
         int                     kills;
@@ -224,6 +237,8 @@ typedef struct ladderMatchPayload_s {
         int                     winnerClientNum;
         int                     numberOfLaps;
         qboolean        trackReversed;
+        qboolean        dragDuel; /* GT_DRAG: two drivers (human or bot) in the match */
+        int             dragBestOf; /* GT_DRAG: heats per match (1, 3, 5, 7) */
         int                     eliminationStartDelay;
         int                     eliminationInterval;
         int                     eliminationWarning;

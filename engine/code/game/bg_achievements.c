@@ -121,101 +121,144 @@ const bgAchievementTierDef_t bg_perfectAchievementTiers[] = {
         { 75.0, "Mythic Survivor", "Reach 75 perfect finishes." }
 };
 
-const char *const bg_achievementMedalLockedPaths[BG_ACHIEVEMENT_ICON_COUNT] = {
-    "menu/achievements/medal_driven_locked",
-    "menu/achievements/medal_kills_locked",
-    "menu/achievements/medal_wins_locked",
-    "menu/achievements/medal_sprint_locked",
-    "menu/achievements/medal_flags_locked",
-    "menu/achievements/medal_assists_locked",
-    "menu/achievements/medal_fuel_locked",
-    "menu/achievements/medal_accuracy_locked",
-    "menu/achievements/medal_excellent_locked",
-    "menu/achievements/medal_impressive_locked",
-    "menu/achievements/medal_perfect_locked"
+const bgAchievementTierDef_t bg_podiumAchievementTiers[] = {
+        { 1.0, "Champagne Shower", "Finish on the podium once." },
+        { 5.0, "Box Visitor", "Reach the podium 5 times." },
+        { 10.0, "Podium Regular", "Collect 10 podium finishes." },
+        { 25.0, "Trophy Cabinet", "Stand on the podium 25 times." },
+        { 50.0, "Silverware Collector", "Collect 50 podium finishes." },
+        { 100.0, "Century on the Box", "Reach the podium 100 times." },
+        { 200.0, "Podium Machine", "Collect 200 podium finishes." },
+        { 350.0, "Eternal Podium", "Stand on the podium 350 times." }
 };
 
-const char *const bg_achievementMedalUnlockedPaths[BG_ACHIEVEMENT_ICON_COUNT] = {
-    "menu/achievements/medal_driven_unlocked",
-    "menu/achievements/medal_kills_unlocked",
-    "menu/achievements/medal_wins_unlocked",
-    "menu/achievements/medal_sprint_unlocked",
-    "menu/achievements/medal_flags_unlocked",
-    "menu/achievements/medal_assists_unlocked",
-    "menu/achievements/medal_fuel_unlocked",
-    "menu/achievements/medal_accuracy_unlocked",
-    "menu/achievements/medal_excellent_unlocked",
-    "menu/achievements/medal_impressive_unlocked",
-    "menu/achievements/medal_perfect_unlocked"
+const bgAchievementTierDef_t bg_topSpeedAchievementTiers[] = {
+        { 120.0, "Highway Pace", "Reach 120 km/h." },
+        { 150.0, "Overtaking Lane", "Reach 150 km/h." },
+        { 180.0, "Autobahn Cruiser", "Reach 180 km/h." },
+        { 200.0, "Double Ton", "Reach 200 km/h." },
+        { 220.0, "Two-Twenty Club", "Reach 220 km/h." },
+        { 240.0, "Speed Demon", "Reach 240 km/h." },
+        { 260.0, "Sound of Speed", "Reach 260 km/h." },
+        { 280.0, "Light Speed", "Reach 280 km/h." }
 };
 
+const bgAchievementTierDef_t bg_dragWinAchievementTiers[] = {
+        { 1.0, "Off the Line", "Win your first Drag Race." },
+        { 3.0, "Quarter Miler", "Win 3 Drag Races." },
+        { 10.0, "Tree Reader", "Win 10 Drag Races." },
+        { 20.0, "Launch Control", "Win 20 Drag Races." },
+        { 30.0, "Strip Regular", "Win 30 Drag Races." },
+        { 40.0, "Christmas Tree King", "Win 40 Drag Races." },
+        { 50.0, "Drag Royalty", "Win 50 Drag Races." },
+        { 100.0, "Top Fuel", "Win 100 Drag Races." }
+};
+
+const bgAchievementTierDef_t bg_derbyWreckAchievementTiers[] = {
+        { 5.0, "Fender Bender", "Wreck 5 cars in Derby." },
+        { 25.0, "Bumper Car", "Wreck 25 cars in Derby." },
+        { 50.0, "Panel Beater", "Wreck 50 cars in Derby." },
+        { 100.0, "Wrecking Ball", "Wreck 100 cars in Derby." },
+        { 250.0, "Scrapyard Supplier", "Wreck 250 cars in Derby." },
+        { 500.0, "Crumple Zone", "Wreck 500 cars in Derby." },
+        { 1000.0, "Demolition Expert", "Wreck 1,000 cars in Derby." },
+        { 2500.0, "Junkyard King", "Wreck 2,500 cars in Derby." }
+};
+
+const bgAchievementTierDef_t bg_survivorAchievementTiers[] = {
+        { 1.0, "Last One Running", "Win Last Car Standing or Elimination once." },
+        { 3.0, "Still Standing", "Be the last car 3 times." },
+        { 10.0, "Hard to Kill", "Be the last car 10 times." },
+        { 20.0, "Iron Chassis", "Be the last car 20 times." },
+        { 30.0, "Endurance Shell", "Be the last car 30 times." },
+        { 40.0, "Unbreakable", "Be the last car 40 times." },
+        { 50.0, "Last Car Legend", "Be the last car 50 times." },
+        { 100.0, "Immortal Engine", "Be the last car 100 times." }
+};
+
+const bgAchievementTierDef_t bg_zoneTimeAchievementTiers[] = {
+        { 5.0, "Squatter", "Hold zones for 5 minutes." },
+        { 15.0, "Holding Ground", "Hold zones for 15 minutes." },
+        { 30.0, "Zone Keeper", "Hold zones for 30 minutes." },
+        { 60.0, "Hill Holder", "Hold zones for an hour." },
+        { 120.0, "Territory Boss", "Hold zones for 2 hours." },
+        { 240.0, "Landlord", "Hold zones for 4 hours." },
+        { 480.0, "Fortress", "Hold zones for 8 hours." },
+        { 1000.0, "King of All Hills", "Hold zones for 1,000 minutes." }
+};
+
+const bgAchievementTierDef_t bg_autoballGoalAchievementTiers[] = {
+        { 1.0, "First Goal", "Score your first Autoball goal." },
+        { 5.0, "Hat-Trick Hunter", "Score 5 Autoball goals." },
+        { 10.0, "Box Striker", "Score 10 Autoball goals." },
+        { 25.0, "Goal Machine", "Score 25 Autoball goals." },
+        { 50.0, "Golden Boot", "Score 50 Autoball goals." },
+        { 100.0, "Century Striker", "Score 100 Autoball goals." },
+        { 200.0, "Stadium Hero", "Score 200 Autoball goals." },
+        { 350.0, "Autoball Legend", "Score 350 Autoball goals." }
+};
+
+const bgAchievementTierDef_t bg_teamWinAchievementTiers[] = {
+        { 1.0, "Team Player", "Win with a team once." },
+        { 5.0, "Shared Glory", "Win 5 team matches." },
+        { 10.0, "Squad Goals", "Win 10 team matches." },
+        { 25.0, "Crew Chief", "Win 25 team matches." },
+        { 50.0, "Team Captain", "Win 50 team matches." },
+        { 100.0, "Dynasty Squad", "Win 100 team matches." },
+        { 200.0, "Hall of Teams", "Win 200 team matches." },
+        { 350.0, "Eternal Squad", "Win 350 team matches." }
+};
+
+const bgAchievementTierDef_t bg_nosAchievementTiers[] = {
+        { 60.0, "First Squirt", "Burn a minute of NOS." },
+        { 300.0, "Nitro Habit", "Burn 5 minutes of NOS." },
+        { 900.0, "Bottle Popper", "Burn 15 minutes of NOS." },
+        { 1800.0, "Boost Junkie", "Burn 30 minutes of NOS." },
+        { 3600.0, "Purple Flame", "Burn an hour of NOS." },
+        { 7200.0, "Nitrous Baron", "Burn 2 hours of NOS." },
+        { 18000.0, "Rocket Fuel", "Burn 5 hours of NOS." },
+        { 36000.0, "Nitro Legend", "Burn 10 hours of NOS." }
+};
+
+const bgAchievementTierDef_t bg_schoolAchievementTiers[] = {
+        { 1.0, "Learner", "Earn a gold medal in the driving school." },
+        { 2.0, "Probation", "Earn gold in 2 driving school lessons." },
+        { 3.0, "Licensed", "Earn gold in 3 lessons." },
+        { 4.0, "Advanced Driver", "Earn gold in 4 lessons." },
+        { 5.0, "Instructor's Pet", "Earn gold in 5 lessons." },
+        { 6.0, "Honour Roll", "Earn gold in 6 lessons." },
+        { 7.0, "Top of the Class", "Earn gold in 7 lessons." },
+        { 8.0, "Graduate with Honours", "Earn gold in all 8 lessons." }
+};
+
+const bgAchievementTierDef_t bg_ghostAchievementTiers[] = {
+        { 1.0, "Phantom Chaser", "Beat the ghost in a Ghost Race." },
+        { 3.0, "Shadow Beater", "Beat the ghost 3 times." },
+        { 10.0, "Self Improver", "Beat the ghost 10 times." },
+        { 20.0, "Personal Best", "Beat the ghost 20 times." },
+        { 30.0, "Haunted Lap", "Beat the ghost 30 times." },
+        { 40.0, "Spectre Slayer", "Beat the ghost 40 times." },
+        { 50.0, "Time Bender", "Beat the ghost 50 times." },
+        { 100.0, "Beyond the Ghost", "Beat the ghost 100 times." }
+};
+
+/* the medals: menu/achievements/medal_<name>_{locked,unlocked,t1..t8}
+   (tools/ui_webstyle/hud_design/build_achievement_medals.py) */
+#define MEDAL( name ) "menu/achievements/medal_" name
+#define MEDAL_TIERS( name ) { MEDAL( name ) "_t1", MEDAL( name ) "_t2", MEDAL( name ) "_t3", MEDAL( name ) "_t4", \
+                              MEDAL( name ) "_t5", MEDAL( name ) "_t6", MEDAL( name ) "_t7", MEDAL( name ) "_t8" }
+#define MEDAL_NAMES( X ) X( "driven" ) X( "kills" ) X( "wins" ) X( "sprint" ) X( "flags" ) X( "assists" ) \
+                         X( "fuel" ) X( "accuracy" ) X( "excellent" ) X( "impressive" ) X( "perfect" ) \
+                         X( "podium" ) X( "speed" ) X( "drag" ) X( "derby" ) X( "survivor" ) X( "zones" ) \
+                         X( "autoball" ) X( "team" ) X( "nos" ) X( "school" ) X( "ghost" )
+#define MEDAL_LOCKED( name ) MEDAL( name ) "_locked",
+#define MEDAL_UNLOCKED( name ) MEDAL( name ) "_unlocked",
+#define MEDAL_TIER_ROW( name ) MEDAL_TIERS( name ),
+
+const char *const bg_achievementMedalLockedPaths[BG_ACHIEVEMENT_ICON_COUNT] = { MEDAL_NAMES( MEDAL_LOCKED ) };
+const char *const bg_achievementMedalUnlockedPaths[BG_ACHIEVEMENT_ICON_COUNT] = { MEDAL_NAMES( MEDAL_UNLOCKED ) };
 const char *const bg_achievementMedalTierPaths[BG_ACHIEVEMENT_ICON_COUNT][BG_ACHIEVEMENT_MAX_TIERS] = {
-    {
-        "menu/achievements/medal_driven_t1", "menu/achievements/medal_driven_t2",
-        "menu/achievements/medal_driven_t3", "menu/achievements/medal_driven_t4",
-        "menu/achievements/medal_driven_t5", "menu/achievements/medal_driven_t6",
-        "menu/achievements/medal_driven_t7", "menu/achievements/medal_driven_t8"
-    },
-    {
-        "menu/achievements/medal_kills_t1", "menu/achievements/medal_kills_t2",
-        "menu/achievements/medal_kills_t3", "menu/achievements/medal_kills_t4",
-        "menu/achievements/medal_kills_t5", "menu/achievements/medal_kills_t6",
-        "menu/achievements/medal_kills_t7", "menu/achievements/medal_kills_t8"
-    },
-    {
-        "menu/achievements/medal_wins_t1", "menu/achievements/medal_wins_t2",
-        "menu/achievements/medal_wins_t3", "menu/achievements/medal_wins_t4",
-        "menu/achievements/medal_wins_t5", "menu/achievements/medal_wins_t6",
-        "menu/achievements/medal_wins_t7", "menu/achievements/medal_wins_t8"
-    },
-    {
-        "menu/achievements/medal_sprint_t1", "menu/achievements/medal_sprint_t2",
-        "menu/achievements/medal_sprint_t3", "menu/achievements/medal_sprint_t4",
-        "menu/achievements/medal_sprint_t5", "menu/achievements/medal_sprint_t6",
-        "menu/achievements/medal_sprint_t7", "menu/achievements/medal_sprint_t8"
-    },
-    {
-        "menu/achievements/medal_flags_t1", "menu/achievements/medal_flags_t2",
-        "menu/achievements/medal_flags_t3", "menu/achievements/medal_flags_t4",
-        "menu/achievements/medal_flags_t5", "menu/achievements/medal_flags_t6",
-        "menu/achievements/medal_flags_t7", "menu/achievements/medal_flags_t8"
-    },
-    {
-        "menu/achievements/medal_assists_t1", "menu/achievements/medal_assists_t2",
-        "menu/achievements/medal_assists_t3", "menu/achievements/medal_assists_t4",
-        "menu/achievements/medal_assists_t5", "menu/achievements/medal_assists_t6",
-        "menu/achievements/medal_assists_t7", "menu/achievements/medal_assists_t8"
-    },
-    {
-        "menu/achievements/medal_fuel_t1", "menu/achievements/medal_fuel_t2",
-        "menu/achievements/medal_fuel_t3", "menu/achievements/medal_fuel_t4",
-        "menu/achievements/medal_fuel_t5", "menu/achievements/medal_fuel_t6",
-        "menu/achievements/medal_fuel_t7", "menu/achievements/medal_fuel_t8"
-    },
-    {
-        "menu/achievements/medal_accuracy_t1", "menu/achievements/medal_accuracy_t2",
-        "menu/achievements/medal_accuracy_t3", "menu/achievements/medal_accuracy_t4",
-        "menu/achievements/medal_accuracy_t5", "menu/achievements/medal_accuracy_t6",
-        "menu/achievements/medal_accuracy_t7", "menu/achievements/medal_accuracy_t8"
-    },
-    {
-        "menu/achievements/medal_excellent_t1", "menu/achievements/medal_excellent_t2",
-        "menu/achievements/medal_excellent_t3", "menu/achievements/medal_excellent_t4",
-        "menu/achievements/medal_excellent_t5", "menu/achievements/medal_excellent_t6",
-        "menu/achievements/medal_excellent_t7", "menu/achievements/medal_excellent_t8"
-    },
-    {
-        "menu/achievements/medal_impressive_t1", "menu/achievements/medal_impressive_t2",
-        "menu/achievements/medal_impressive_t3", "menu/achievements/medal_impressive_t4",
-        "menu/achievements/medal_impressive_t5", "menu/achievements/medal_impressive_t6",
-        "menu/achievements/medal_impressive_t7", "menu/achievements/medal_impressive_t8"
-    },
-    {
-        "menu/achievements/medal_perfect_t1", "menu/achievements/medal_perfect_t2",
-        "menu/achievements/medal_perfect_t3", "menu/achievements/medal_perfect_t4",
-        "menu/achievements/medal_perfect_t5", "menu/achievements/medal_perfect_t6",
-        "menu/achievements/medal_perfect_t7", "menu/achievements/medal_perfect_t8"
-    }
+    MEDAL_NAMES( MEDAL_TIER_ROW )
 };
 
 const bgAchievementCategoryDef_t bg_achievementCategories[BG_ACHIEVEMENT_CATEGORY_COUNT] = {
@@ -229,7 +272,18 @@ const bgAchievementCategoryDef_t bg_achievementCategories[BG_ACHIEVEMENT_CATEGOR
     { "Accuracy", bg_accuracyAchievementTiers, ARRAY_LEN( bg_accuracyAchievementTiers ), BG_ACHIEVEMENT_ICON_ACCURACY },
     { "Excellent", bg_excellentAchievementTiers, ARRAY_LEN( bg_excellentAchievementTiers ), BG_ACHIEVEMENT_ICON_EXCELLENT },
     { "Impressive", bg_impressiveAchievementTiers, ARRAY_LEN( bg_impressiveAchievementTiers ), BG_ACHIEVEMENT_ICON_IMPRESSIVE },
-    { "Perfect", bg_perfectAchievementTiers, ARRAY_LEN( bg_perfectAchievementTiers ), BG_ACHIEVEMENT_ICON_PERFECT }
+    { "Perfect", bg_perfectAchievementTiers, ARRAY_LEN( bg_perfectAchievementTiers ), BG_ACHIEVEMENT_ICON_PERFECT },
+    { "Podiums", bg_podiumAchievementTiers, ARRAY_LEN( bg_podiumAchievementTiers ), BG_ACHIEVEMENT_ICON_PODIUM },
+    { "Top Speed", bg_topSpeedAchievementTiers, ARRAY_LEN( bg_topSpeedAchievementTiers ), BG_ACHIEVEMENT_ICON_SPEED },
+    { "Drag Wins", bg_dragWinAchievementTiers, ARRAY_LEN( bg_dragWinAchievementTiers ), BG_ACHIEVEMENT_ICON_DRAG },
+    { "Derby Wrecks", bg_derbyWreckAchievementTiers, ARRAY_LEN( bg_derbyWreckAchievementTiers ), BG_ACHIEVEMENT_ICON_DERBY },
+    { "Last One Standing", bg_survivorAchievementTiers, ARRAY_LEN( bg_survivorAchievementTiers ), BG_ACHIEVEMENT_ICON_SURVIVOR },
+    { "Zone Holder", bg_zoneTimeAchievementTiers, ARRAY_LEN( bg_zoneTimeAchievementTiers ), BG_ACHIEVEMENT_ICON_ZONES },
+    { "Autoball Goals", bg_autoballGoalAchievementTiers, ARRAY_LEN( bg_autoballGoalAchievementTiers ), BG_ACHIEVEMENT_ICON_AUTOBALL },
+    { "Team Wins", bg_teamWinAchievementTiers, ARRAY_LEN( bg_teamWinAchievementTiers ), BG_ACHIEVEMENT_ICON_TEAM },
+    { "Nitro Burned", bg_nosAchievementTiers, ARRAY_LEN( bg_nosAchievementTiers ), BG_ACHIEVEMENT_ICON_NOS },
+    { "Driving School", bg_schoolAchievementTiers, ARRAY_LEN( bg_schoolAchievementTiers ), BG_ACHIEVEMENT_ICON_SCHOOL },
+    { "Ghost Beaten", bg_ghostAchievementTiers, ARRAY_LEN( bg_ghostAchievementTiers ), BG_ACHIEVEMENT_ICON_GHOST }
 };
 
 int BG_AchievementCategoryCount( void ) {
@@ -275,4 +329,54 @@ int BG_AchievementUnlockedTiers( const bgAchievementCategoryDef_t *category, dou
     }
 
     return unlocked;
+}
+
+int BG_AchievementSchoolGolds( int schoolGoldMask ) {
+    int n = 0;
+
+    for ( ; schoolGoldMask; schoolGoldMask &= schoolGoldMask - 1 ) {
+        n++;
+    }
+
+    return n;
+}
+
+/* What counts for a category, from a profile's stats. */
+double BG_AchievementProgress( int categoryIndex, const profile_stats_t *s ) {
+    if ( !s ) {
+        return 0.0;
+    }
+
+    switch ( categoryIndex ) {
+    case BG_ACHIEVEMENT_DISTANCE:       return s->distanceKm;
+    case BG_ACHIEVEMENT_KILLS:          return s->kills;
+    case BG_ACHIEVEMENT_WINS:           return s->wins;
+    case BG_ACHIEVEMENT_SPRINT_WINS:    return s->sprintWins;
+    case BG_ACHIEVEMENT_FLAG_CAPTURES:  return s->flagCaptures;
+    case BG_ACHIEVEMENT_FLAG_ASSISTS:   return s->flagAssists;
+    case BG_ACHIEVEMENT_FUEL:           return s->fuelUsed;
+    case BG_ACHIEVEMENT_ACCURACY:       return s->accuracyAwards;
+    case BG_ACHIEVEMENT_EXCELLENT:      return s->excellentAwards;
+    case BG_ACHIEVEMENT_IMPRESSIVE:     return s->impressiveAwards;
+    case BG_ACHIEVEMENT_PERFECT:        return s->perfectAwards;
+    case BG_ACHIEVEMENT_PODIUMS:
+        return s->racingPodiums + s->racingDmPodiums + s->teamRacingPodiums + s->teamRacingDmPodiums;
+    case BG_ACHIEVEMENT_TOP_SPEED:      return s->topSpeedKph;
+    case BG_ACHIEVEMENT_DRAG_WINS:      return s->dragWins;
+    case BG_ACHIEVEMENT_DERBY_WRECKS:   return s->derbyKills;
+    case BG_ACHIEVEMENT_SURVIVOR:       return s->lcsWins + s->eliminationWins;
+    case BG_ACHIEVEMENT_ZONE_TIME:
+        return ( (double)s->dominationZoneHoldMs + (double)s->kothZoneHoldMs ) / 60000.0;
+    case BG_ACHIEVEMENT_AUTOBALL_GOALS: return s->autoballGoals;
+    case BG_ACHIEVEMENT_TEAM_WINS:
+        return s->teamWins + s->teamRacingWins + s->teamRacingDmWins + s->ctfWins + s->ctf4Wins
+             + s->dominationWins + s->kothWins + s->autoballWins;
+    case BG_ACHIEVEMENT_NOS:            return s->nosUsedMs / 1000.0;
+    case BG_ACHIEVEMENT_SCHOOL:         return BG_AchievementSchoolGolds( s->schoolGoldMask );
+    case BG_ACHIEVEMENT_GHOST:          return s->ghostBeaten;
+    default:
+        break;
+    }
+
+    return 0.0;
 }

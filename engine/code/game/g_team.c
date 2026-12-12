@@ -60,6 +60,7 @@ typedef struct teamgame_s {
 	int				numSigils;
 	int				sigilCaptureStart[MAX_SIGILS];
 	team_t			sigilCapturingTeam[MAX_SIGILS];
+	int				sigilLastTouch[MAX_SIGILS];	/* the capturing team's last touch */
 	// KOTH hill state
 	int				kothOwner;
 	int				kothContested;
@@ -471,6 +472,9 @@ void Init_Sigils( void ) {
             
         if (!Q_stricmp(point->classname, "team_domination_sigil")) {
             teamgame.sigil[teamgame.numSigils].entity = point;
+            /* the HUD's markers: every point, with its letter */
+            point->r.svFlags |= SVF_BROADCAST;
+            point->s.generic1 = teamgame.numSigils + 1;
             teamgame.numSigils++;
             if ( teamgame.numSigils == MAX_SIGILS )
                 return;
@@ -574,6 +578,7 @@ void ValidateSigilsInMap( gentity_t *ent )
           targ->item = item;
           targ->r.svFlags = SVF_BROADCAST;
           targ->s.powerups = PW_SIGILWHITE;
+          targ->s.generic1 = teamgame.numSigils + 1;
           targ->count = 0;
           teamgame.sigil[teamgame.numSigils].entity = targ;
           teamgame.numSigils++;
@@ -1163,6 +1168,10 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	gclient_t	*cl = other->client;
 	int			enemy_flag = 0;
 
+	if ( level.intermissionQueued || level.intermissiontime ) {
+		return 0;
+	}
+
 	if ( g_gametype.integer == GT_CTF4 ) {
 		if ( cl->ps.powerups[PW_REDFLAG] && cl->sess.sessionTeam != TEAM_RED) {
 			enemy_flag = PW_REDFLAG;
@@ -1245,7 +1254,7 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
         G_Profile_RecordFlagCapture( other->client );
 
 	// other gets another 10 frag bonus
-	AddScore(other, ent->r.currentOrigin, CTF_CAPTURE_BONUS);
+	AddScoreWithoutRankUpdate( other, ent->r.currentOrigin, CTF_CAPTURE_BONUS );
 
 	Team_CaptureFlagSound( ent, team );
 
@@ -1263,12 +1272,12 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 		} else if (player->client->sess.sessionTeam ==
 			cl->sess.sessionTeam) {
 #ifdef MISSIONPACK
-			AddScore(player, ent->r.currentOrigin, CTF_TEAM_BONUS);
+			AddScoreWithoutRankUpdate( player, ent->r.currentOrigin, CTF_TEAM_BONUS );
 #endif
 			// award extra points for capture assists
 			if (player->client->pers.teamState.lastreturnedflag + 
 				CTF_RETURN_FLAG_ASSIST_TIMEOUT > level.time) {
-				AddScore (player, ent->r.currentOrigin, CTF_RETURN_FLAG_ASSIST_BONUS);
+				AddScoreWithoutRankUpdate( player, ent->r.currentOrigin, CTF_RETURN_FLAG_ASSIST_BONUS );
                                 other->client->pers.teamState.assists++;
 
                                 player->client->ps.persistant[PERS_ASSIST_COUNT]++;
@@ -1281,7 +1290,7 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 			} 
 			if (player->client->pers.teamState.lastfraggedcarrier + 
 				CTF_FRAG_CARRIER_ASSIST_TIMEOUT > level.time) {
-				AddScore(player, ent->r.currentOrigin, CTF_FRAG_CARRIER_ASSIST_BONUS);
+				AddScoreWithoutRankUpdate( player, ent->r.currentOrigin, CTF_FRAG_CARRIER_ASSIST_BONUS );
                                 other->client->pers.teamState.assists++;
                                 player->client->ps.persistant[PERS_ASSIST_COUNT]++;
                                 G_Profile_RecordFlagAssist( player->client );
@@ -1411,6 +1420,10 @@ Sigil_Think
 void Sigil_Think( gentity_t *ent ) {
   team_t team;
 
+  if ( level.intermissionQueued || level.intermissiontime ) {
+    return;
+  }
+
   switch( ent->s.powerups ) {
     case PW_SIGILRED :
       team = TEAM_RED;
@@ -1497,6 +1510,8 @@ void CaptureSigil(gentity_t *ent, int sigilNum, sigilStatus_t status, powerup_t 
 Sigil_Touch
 ====================================
 */
+#define SIGIL_TOUCH_GAP	1000	/* ms without a touch that end a capture */
+
 int Sigil_Touch( gentity_t *ent, gentity_t *other ) {
     gclient_t *cl = other->client;
     int sigilNum = 0;
@@ -1546,13 +1561,20 @@ int Sigil_Touch( gentity_t *ent, gentity_t *other ) {
     }
 
     if ( g_dominationCaptureDelay.integer > 0 ) {
-        if ( teamgame.sigilCapturingTeam[sigilNum] != team ) {
+        int held;
+        /* a capture starts over when another team took over the point or
+         * the capturing team left it for a moment */
+        if ( teamgame.sigilCapturingTeam[sigilNum] != team ||
+             level.time - teamgame.sigilLastTouch[sigilNum] > SIGIL_TOUCH_GAP ) {
             teamgame.sigilCapturingTeam[sigilNum] = team;
             teamgame.sigilCaptureStart[sigilNum] = level.time;
-            return 0;
         }
+        teamgame.sigilLastTouch[sigilNum] = level.time;
 
-        if ( level.time - teamgame.sigilCaptureStart[sigilNum] < g_dominationCaptureDelay.integer ) {
+        held = level.time - teamgame.sigilCaptureStart[sigilNum];
+        if ( held < g_dominationCaptureDelay.integer ) {
+            cl->ps.stats[STAT_DOM_CAPTURE] = DOM_CAPTURE_PACK( sigilNum, team,
+                held * 100 / g_dominationCaptureDelay.integer );
             return 0;
         }
     }
@@ -1691,11 +1713,12 @@ Encodes hill state into CS_KOTHSTATUS configstring:
   capture_pct: 0-100
   capturer: team that is taking the hill while capture_pct runs (0 = none)
   half_x, half_y: half extents of the hill zone (the client draws its border)
+  red, blue: the living players of each team on the hill
 Readers that only know the first seven fields keep working.
 ===================
 */
 void KOTH_SetHillStatus( int owner, int contested, int pct, const vec3_t hillOrigin, float hillRadius ) {
-	trap_SetConfigstring( CS_KOTHSTATUS, va( "%i %i %i %i %i %i %i %i %i %i",
+	trap_SetConfigstring( CS_KOTHSTATUS, va( "%i %i %i %i %i %i %i %i %i %i %i %i",
 		owner,
 		contested,
 		pct,
@@ -1705,7 +1728,9 @@ void KOTH_SetHillStatus( int owner, int contested, int pct, const vec3_t hillOri
 		(int)hillRadius,
 		teamgame.kothCapturingTeam,
 		(int)teamgame.kothHillHalfX,
-		(int)teamgame.kothHillHalfY ) );
+		(int)teamgame.kothHillHalfY,
+		teamgame.kothPresenceRed,
+		teamgame.kothPresenceBlue ) );
 }
 
 qboolean KOTH_IsClientInHill( int clientNum ) {
@@ -1867,7 +1892,7 @@ void KOTH_Think( void ) {
 				if ( !teamgame.kothOvertimeActive ) {
 					level.teamScores[presentTeam] += defendPoints;
 					CalculateRanks();
-					trap_SendServerCommand( -1, va( "print \"%s^7 team defended the hill! (+%d)\\n\"",
+					trap_SendServerCommand( -1, va( "print \"%s^7 team defended the hill! (+%d)\n\"",
 						( presentTeam == TEAM_RED ) ? "^1Red" : "^4Blue", defendPoints ) );
 					G_LogPrintf( "koth_hill_defended: team=%i points=%i attackTeam=%i contested_ms=%i\n",
 						presentTeam, defendPoints, teamgame.kothLastAttackingTeam, contestedDuration );
@@ -1931,10 +1956,10 @@ void KOTH_Think( void ) {
 				/* Award capture reward to all team members on the hill. */
 				KOTH_AwardPersistToHillTeamPlayers( hill, presentTeam, PERS_CAPTURES );
 				if ( teamgame.kothOvertimeActive ) {
-					trap_SendServerCommand( -1, va( "print \"%s^7 team captured the hill!\\n\"",
+					trap_SendServerCommand( -1, va( "print \"%s^7 team captured the hill!\n\"",
 						( presentTeam == TEAM_RED ) ? "^1Red" : "^4Blue" ) );
 				} else {
-					trap_SendServerCommand( -1, va( "print \"%s^7 team captured the hill! (+%d)\\n\"",
+					trap_SendServerCommand( -1, va( "print \"%s^7 team captured the hill! (+%d)\n\"",
 						( presentTeam == TEAM_RED ) ? "^1Red" : "^4Blue", capturePoints ) );
 				}
 				KOTH_SetHillStatus( presentTeam, qfalse, 100, hillCenter, hillRadius );
@@ -2006,7 +2031,6 @@ qboolean KOTH_HandleOvertime( void ) {
 		if ( level.teamScores[holdingTeam] <= level.teamScores[otherTeam] ) {
 			level.teamScores[holdingTeam] = level.teamScores[otherTeam] + 1;
 		}
-		CalculateRanks();
 		G_LogPrintf( "koth_overtime_end: team=%i hold_ms=%i\n", teamgame.kothOvertimeOwner, holdMs );
 		teamgame.kothOvertimeActive = qfalse;
 		return qtrue;

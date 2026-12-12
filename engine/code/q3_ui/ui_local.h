@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __UI_LOCAL_H__
 #define __UI_LOCAL_H__
 
+#include "../qcommon/paintshop.h"
 #include "../qcommon/q_shared.h"
 #include "../renderercommon/tr_types.h"
 //NOTE: include the ui_public.h from the new UI
@@ -45,8 +46,8 @@ typedef void (*voidfunc_f)(void);
 #define	DEFAULT_MODEL			"sidepipe"
 #define	DEFAULT_SKIN			"red"
 #define	DEFAULT_TEAM_MODEL		"sidepipe"
-#define	DEFAULT_TEAM_HEAD		"doom"
-#define	DEFAULT_HEAD			"doom"
+#define	DEFAULT_TEAM_HEAD		"classic"
+#define	DEFAULT_HEAD			"classic"
 #define	DEFAULT_RIM				"svt_cobra"
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"default"
@@ -576,6 +577,7 @@ extern void PlayerModel_Cache( void );
 // ui_playersettings.c
 //
 extern void UI_PlayerSettingsMenu( void );
+extern void UI_GarageMenu( void );
 extern void UI_PlayerStatsMenu( void );
 extern void PlayerSettings_Cache( void );
 extern const char *UI_RimBrandName( const char *rim );
@@ -773,7 +775,26 @@ typedef struct {
 // END
 } playerInfo_t;
 
+void UI_DrawShowroomPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
 void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
+qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                             float yaw, float elevation, float distance, float mouseX, float mouseY,
+                             paintshopPick_t *pick );
+qboolean UI_ProjectVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                                float yaw, float elevation, float distance, const float *point,
+                                float *screenX, float *screenY, float *eye );
+/* what the car stands on: the showroom's turntable, or the Paintshop's
+ * booth (the turntable on a floor grate) */
+typedef enum { VEHICLE_STAGE_NONE, VEHICLE_STAGE_SHOWROOM, VEHICLE_STAGE_STUDIO } vehicleStage_t;
+void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, int time,
+                          float yaw, float elevationDegrees, float distanceRadii, vehicleStage_t stage );
+void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
+                            float yaw, float elevationDegrees, float distanceRadii );
+/* yaw: the camera swung round the bays, degrees (GARAGE_BAYS_MAX_YAW either way) */
+#define GARAGE_BAYS_MAX_YAW	55.0f
+int UI_GarageBayAt( float x, float y, float w, float h, int count, float yaw );
+void UI_DrawGarageBays( float x, float y, float w, float h, float yaw, playerInfo_t *const *cars, int count,
+                        int highlighted, int time );
 // STONELANCE
 // void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model );
 void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model, const char *rim, const char *head, const char *plate );
@@ -918,6 +939,7 @@ extern vmCvar_t	ui_dl_state;
 extern vmCvar_t	ui_dl_progress;
 extern vmCvar_t	ui_dl_filename;
 extern vmCvar_t	ui_dl_error;
+extern vmCvar_t	ui_schoolOffer;
 // Q3RALLY DOWNLOADS END
 
 void UI_ProfileOverlay_InitSession( void );
@@ -930,6 +952,8 @@ const profile_stats_t *UI_Profile_GetActiveStats( void );
 const profile_info_t *UI_Profile_GetActiveInfo( void );
 qboolean UI_Profile_GetRank( const profile_stats_t *stats, profile_rank_t *outRank );
 qboolean UI_Profile_SaveActiveInfo( const profile_info_t *info );
+qboolean UI_Profile_GetFavorite( int slot, profile_favorite_car_t *favorite );
+qboolean UI_Profile_SaveFavorite( int slot, const profile_favorite_car_t *favorite );
 qboolean UI_Profile_HasActiveProfile( void );
 
 //
@@ -984,6 +1008,12 @@ int				trap_FS_GetFileList(  const char *path, const char *extension, char *list
 int				trap_FS_Seek( fileHandle_t f, long offset, int origin ); // fsOrigin_t
 int				trap_UI_ImportAvatar( const char *profileName, char *shaderPath, int shaderPathSize );
 int				trap_UI_TakeDroppedFile( char *path, int pathSize );
+int trap_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, char *paint );
+int trap_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result );
+qboolean trap_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker );
+int trap_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker );
+int trap_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                           int index, paintshopStickerFrame_t *frame );
 qhandle_t		trap_R_RegisterModel( const char *name );
 void			trap_R_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
 qhandle_t		trap_R_RegisterSkin( const char *name );
@@ -1168,6 +1198,17 @@ typedef enum {
 
 const char *UI_GetArenaInfoByNumber( int num );
 const char *UI_GetArenaInfoByMap( const char *map );
+
+//
+// ui_rally_school.c
+//
+const char *UI_SchoolArena( const char *map );
+void UI_DrawSchoolScreen( const char *map, const char *info, qboolean ready, const char *detail, float progress );
+void UI_SchoolBriefMenu( void );
+void UI_SchoolMenu( void );
+void UI_SchoolStartLesson( int lesson );
+void UI_SchoolOfferMenu( const char *driver );
+void UI_MainMenu_DrawBehind( void );
 const char *UI_GetSpecialArenaInfo( const char *tag );
 int UI_GetNumArenas( void );
 int UI_GetNumSPArenas( void );
@@ -1195,3 +1236,93 @@ void UI_InitGameinfo( void );
 #endif
 
 void UI_DemoSaveMenu(void);
+
+/* Embedded frontend exports. Screen 1 is graphics loading, 2 is the main menu. */
+int UI_WebLoadingScreen( void );
+void UI_WebLoadingTick( int realtime );
+int UI_WebLoadingProgress( void );
+
+int UI_WebCreditCount( void );
+int UI_WebCreditKind( int index );
+
+int UI_WebRivalsScreen( void );
+int UI_WebDownloadsScreen( void );
+void UI_WebCatalogAction( int screen, int action, int index );
+void UI_WebRivalsBack( void );
+
+void UI_WebDriverMenu( void );
+int UI_WebDriverScreen( void );
+void UI_WebDriverAction( int action );
+int UI_WebDriverValue( int field, int index );
+int UI_WebAchievementChar( int category, int tier, int field, int character );
+
+int UI_WebProfileMutation( int action );
+
+int UI_WebOfflineScreen( void );
+int UI_WebOfflineNumber( int field, int index );
+int UI_WebOfflineChar( int kind, int index, int choice, int character );
+void UI_WebOfflineAction( int action, int index, int value );
+
+int UI_WebOnlineScreen( void );
+int UI_WebOnlineNumber( int field, int index );
+int UI_WebOnlineChar( int kind, int index, int character );
+void UI_WebOnlineAction( int action, int index, int value );
+void UI_WebOnlineTick( int realtime );
+
+int UI_WebConfigScreen( void );
+menuframework_s *UI_WebProfileWizardMenu( void );
+int UI_WebProfileWizardPage( void );
+const char *UI_WebProfileWizardDescription( void );
+const char *UI_WebProfileWizardAvatar( const menucommon_s *item, int choice );
+void UI_WebProfileWizardBack( void );
+menuframework_s *UI_WebLadderWizardMenu( void );
+const char *UI_WebLadderWizardDescription( void );
+menuframework_s *UI_WebDemoSaveMenu( void );
+const char *UI_WebDemoSaveDescription( void );
+int UI_WebConfigNumber( int field, int index );
+int UI_WebConfigChar( int kind, int index, int choice, int character );
+void UI_WebConfigAction( int action, int index, int value );
+menuframework_s *UI_WebSoundMenu( void );
+menuframework_s *UI_WebDisplayMenu( void );
+menuframework_s *UI_WebNetworkMenu( void );
+menuframework_s *UI_WebPreferencesMenu( void );
+menuframework_s *UI_WebRallyOptionsMenu( void );
+menuframework_s *UI_WebDriverInfoMenu( void );
+menuframework_s *UI_WebGraphicsMenu( void );
+menuframework_s *UI_WebControlsMenu( void );
+menuframework_s *UI_WebConfirmMenu( void );
+const char *UI_WebGraphicsTitle( void );
+const char *UI_WebConfirmQuestion( void );
+const char *UI_WebControlText( int index, int field );
+const char *UI_WebControlsPrompt( void );
+void UI_WebControlsBind( int index, int key );
+
+void UI_WebControlsSearch( const char *text );
+int UI_WebControlsConfirm( void );
+menuframework_s *UI_WebPauseMenu( void );
+
+//
+// ui_rally_vote.c
+//
+#define CONFIG_PAGE_VOTE	22		/* the web config page "Call a vote" */
+#define CONFIG_PAGE_BENCHMARK	23	/* Settings > Graphics > Benchmark */
+
+// ui_rally_benchmark.c
+void			UI_BenchmarkMenu( void );
+menuframework_s	*UI_WebBenchmarkMenu( void );
+const char		*UI_WebBenchmarkDescription( void );
+qboolean		UI_Benchmark_Resume( qboolean showPage );
+void			UI_Benchmark_Register( void );
+void			UI_VoteMenu( void );
+menuframework_s	*UI_WebVoteMenu( void );
+const char		*UI_WebVoteDescription( void );
+qboolean		UI_VoteAvailable( void );
+menuframework_s *UI_WebAddBotsMenu( void );
+menuframework_s *UI_WebRemoveBotsMenu( void );
+menuframework_s *UI_WebTeamMenu( void );
+menuframework_s *UI_WebTeamOrdersMenu( void );
+menuframework_s *UI_WebServerInfoMenu( void );
+const char *UI_WebServerInfo( void );
+
+const char *UI_WebAddBotsLabel( int index );
+const char *UI_WebRemoveBotsLabel( int index );

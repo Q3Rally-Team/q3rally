@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 	User interface building blocks and support functions.
 **********************************************************************/
 #include "ui_local.h"
+#include "ui_rally_config.h"
 
 #define POOLSIZE	128 * 1024
 static char		memoryPool[POOLSIZE];
@@ -1145,7 +1146,10 @@ void UI_KeyEvent( int key, int down ) {
 		return;
 // END
 
-	if (uis.activemenu->key)
+	/* the settings and race control pages are drawn like the WebUI's (ui_rally_config.c) */
+	if ( Config_Native() )
+		s = Config_Key( key );
+	else if (uis.activemenu->key)
 		s = uis.activemenu->key( key );
 	else
 		s = Menu_DefaultKey( uis.activemenu, key );
@@ -1320,6 +1324,11 @@ qboolean UI_ConsoleCommand( int realTime ) {
 		return qtrue;
 	}
 
+	if ( Q_stricmp (cmd, "ui_schoolbrief") == 0 ) {
+		UI_SchoolBriefMenu();		/* a driving school lesson is in (cgame) */
+		return qtrue;
+	}
+
 	if ( Q_stricmp (cmd, "ui_cache") == 0 ) {
 		UI_Cache_f();
 		return qtrue;
@@ -1403,6 +1412,60 @@ void UI_Shutdown( void ) {
 
 /*
 =================
+UI_HeadExists
+=================
+*/
+static qboolean UI_HeadExists( const char *head ) {
+	fileHandle_t f;
+	int len = trap_FS_FOpenFile( va( "models/players/heads/%s.skin", head ), &f, FS_READ );
+	if ( len < 0 || !f ) {
+		return qfalse;
+	}
+	trap_FS_FCloseFile( f );
+	return qtrue;
+}
+
+
+/*
+=================
+UI_BindVoteKeys
+
+F1 and F2 answer votes. Configs from before they were default binds get
+them once, where the keys are free and nothing answers votes yet.
+=================
+*/
+static void UI_BindVoteKeys( void ) {
+	static const struct { int key; const char *command; } keys[] = {
+		{ K_F1, "vote yes" }, { K_F2, "vote no" }
+	};
+	char	binding[MAX_STRING_CHARS];
+	int		i, k;
+
+	if ( trap_Cvar_VariableValue( "ui_voteKeysBound" ) ) {
+		return;
+	}
+	trap_Cvar_Register( NULL, "ui_voteKeysBound", "0", CVAR_ARCHIVE );
+	trap_Cvar_Set( "ui_voteKeysBound", "1" );
+
+	for ( i = 0; i < ARRAY_LEN( keys ); i++ ) {
+		for ( k = 0; k < 256; k++ ) {
+			trap_Key_GetBindingBuf( k, binding, sizeof( binding ) );
+			if ( !Q_stricmp( binding, keys[i].command ) ) {
+				break;
+			}
+		}
+		if ( k < 256 ) {
+			continue;
+		}
+		trap_Key_GetBindingBuf( keys[i].key, binding, sizeof( binding ) );
+		if ( !binding[0] ) {
+			trap_Key_SetBinding( keys[i].key, keys[i].command );
+		}
+	}
+}
+
+/*
+=================
 UI_Init
 =================
 */
@@ -1414,6 +1477,7 @@ void UI_Init( void ) {
 // END
 
         UI_RegisterCvars();
+        UI_BindVoteKeys();
 
         UI_InitRand();
         UI_InitGameinfo();
@@ -1443,9 +1507,10 @@ void UI_Init( void ) {
 
 	// check for head again
 	trap_Cvar_VariableStringBuffer( "head", modelname, sizeof( modelname ) );
-	if (modelname[0] == 0)
+	if (modelname[0] == 0 || !UI_HeadExists( modelname ))
 	{
-		trap_Cvar_Set( "head", "doom" );
+		// also replaces heads that are no longer shipped (the old Quake 3 heads)
+		trap_Cvar_Set( "head", DEFAULT_HEAD );
 	}
 
 	// check for head again
@@ -1681,7 +1746,15 @@ void UI_Refresh( int realtime )
 	UI_UpdateCvars();
 	UI_UpdateMenuBackShader( qfalse );
 
-	if ( uis.activemenu )
+	if ( uis.activemenu && Config_Native() )
+	{
+		Config_Draw();
+		if( uis.firstdraw ) {
+			UI_MouseEvent( 0, 0 );
+			uis.firstdraw = qfalse;
+		}
+	}
+	else if ( uis.activemenu )
 	{
 		if (uis.activemenu->fullscreen)
 		{

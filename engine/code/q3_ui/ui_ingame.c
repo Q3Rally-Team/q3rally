@@ -48,6 +48,7 @@ INGAME MENU
 #define ID_QUIT					17
 #define ID_RESUME				18
 #define ID_TEAMORDERS			19
+#define ID_VOTE					20
 
 #define INGAME_FRAME_X              72
 #define INGAME_FRAME_Y              32
@@ -80,6 +81,7 @@ typedef struct {
 	menutext_s		addbots;
 	menutext_s		removebots;
 	menutext_s		teamorders;
+	menutext_s		vote;
 	menutext_s		quit;
 	menutext_s		resume;
 } ingamemenu_t;
@@ -234,6 +236,9 @@ void InGame_Event( void *ptr, int notification ) {
 	case ID_TEAMORDERS:
 		UI_TeamOrdersMenu();
 		break;
+	case ID_VOTE:
+		UI_VoteMenu();
+		break;
 
 	case ID_RESUME:
 		UI_PopMenu();
@@ -354,6 +359,20 @@ void InGame_MenuInit( void ) {
 	s_ingame.server.style				= UI_CENTER|UI_SMALLFONT;
 
 	y += INGAME_MENU_VERTICAL_SPACING;
+	s_ingame.vote.generic.type			= MTYPE_PTEXT;
+	s_ingame.vote.generic.flags			= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_ingame.vote.generic.x				= 320;
+	s_ingame.vote.generic.y				= y;
+	s_ingame.vote.generic.id			= ID_VOTE;
+	s_ingame.vote.generic.callback		= InGame_Event;
+	s_ingame.vote.string				= "VOTE";
+	s_ingame.vote.color					= color_red;
+	s_ingame.vote.style					= UI_CENTER|UI_SMALLFONT;
+	if ( !UI_VoteAvailable() ) {
+		s_ingame.vote.generic.flags |= QMF_GRAYED;
+	}
+
+	y += INGAME_MENU_VERTICAL_SPACING;
 	s_ingame.restart.generic.type		= MTYPE_PTEXT;
 	s_ingame.restart.generic.flags		= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
 	s_ingame.restart.generic.x			= 320;
@@ -407,10 +426,11 @@ void InGame_MenuInit( void ) {
 	InGame_LayoutAction( &s_ingame.teamorders, 3 );
 	InGame_LayoutAction( &s_ingame.setup, 4 );
 	InGame_LayoutAction( &s_ingame.server, 5 );
-	InGame_LayoutAction( &s_ingame.restart, 6 );
-	InGame_LayoutAction( &s_ingame.resume, 7 );
-	InGame_LayoutAction( &s_ingame.leave, 8 );
-	InGame_LayoutAction( &s_ingame.quit, 9 );
+	InGame_LayoutAction( &s_ingame.vote, 6 );
+	InGame_LayoutAction( &s_ingame.restart, 7 );
+	InGame_LayoutAction( &s_ingame.resume, 8 );
+	InGame_LayoutAction( &s_ingame.leave, 9 );
+	InGame_LayoutAction( &s_ingame.quit, 10 );
 
 	Menu_AddItem( &s_ingame.menu, &s_ingame.frame );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.team );
@@ -419,6 +439,7 @@ void InGame_MenuInit( void ) {
 	Menu_AddItem( &s_ingame.menu, &s_ingame.teamorders );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.setup );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.server );
+	Menu_AddItem( &s_ingame.menu, &s_ingame.vote );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.restart );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.resume );
 	Menu_AddItem( &s_ingame.menu, &s_ingame.leave );
@@ -457,3 +478,5 @@ void UI_InGameMenu( void ) {
 	InGame_MenuInit();
 	UI_PushMenu( &s_ingame.menu );
 }
+
+menuframework_s *UI_WebPauseMenu( void ) { return uis.activemenu == &s_ingame.menu ? &s_ingame.menu : NULL; }

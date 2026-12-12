@@ -32,4 +32,4 @@ its chase position. These details apply only to the legacy format above;
 current builds derive the camera from the active BPD.
 Packaged route heights were lowered by 24 units from the source Ghost route.
 
-No A-to-B route variants are included for the v0.8 release yet.
+No A-to-B route variants are included for the v0.9 release yet.

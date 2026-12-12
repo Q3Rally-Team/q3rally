@@ -50,12 +50,12 @@ static int CG_DerbyHitSegmentForDamage( int zone, int yawByte, int pitchByte ) {
 	float frontDot, rightDot;
 
 	switch ( zone ) {
-	/* Screen layout is rotated 90 degrees from vehicle space:
-	 * top=right, left=front, right=rear, bottom=left. */
-	case CAR_HIT_ZONE_FRONT: return 1;
-	case CAR_HIT_ZONE_LEFT: return 3;
-	case CAR_HIT_ZONE_RIGHT: return 0;
-	case CAR_HIT_ZONE_REAR: return 2;
+	/* The side of the car, as the HUD draws it from above with the front
+	 * up: 0 front, 1 left, 2 right, 3 rear (DERBY_HIT_SEG_*). */
+	case CAR_HIT_ZONE_FRONT: return DERBY_HIT_SEG_FRONT;
+	case CAR_HIT_ZONE_LEFT: return DERBY_HIT_SEG_LEFT;
+	case CAR_HIT_ZONE_RIGHT: return DERBY_HIT_SEG_RIGHT;
+	case CAR_HIT_ZONE_REAR: return DERBY_HIT_SEG_REAR;
 	case CAR_HIT_ZONE_ROOF:
 	case CAR_HIT_ZONE_UNDERBODY: return -2;
 	}
@@ -76,9 +76,9 @@ static int CG_DerbyHitSegmentForDamage( int zone, int yawByte, int pitchByte ) {
 	rightDot = DotProduct( sourceDir, vehicleRight );
 
 	if ( fabs( frontDot ) >= fabs( rightDot ) ) {
-		return frontDot >= 0.0f ? 1 : 2; /* front / rear */
+		return frontDot >= 0.0f ? DERBY_HIT_SEG_FRONT : DERBY_HIT_SEG_REAR;
 	}
-	return rightDot >= 0.0f ? 0 : 3; /* right / left */
+	return rightDot >= 0.0f ? DERBY_HIT_SEG_RIGHT : DERBY_HIT_SEG_LEFT;
 }
 
 static void CG_ApplyDerbyHitImpact( int damage, int zone, int yawByte, int pitchByte ) {
@@ -150,6 +150,11 @@ void CG_CheckAmmo( void ) {
 	// see about how many seconds of ammo we have remaining
 	weapons = cg.snap->ps.stats[ STAT_WEAPONS ];
 	total = 0;
+	/* the tutorial: no gun yet is not out of ammo (fire also goes on from a station's card) */
+	if ( cgs.tutorial && !( weapons & ~( ( 1u << WP_MACHINEGUN ) - 1u ) ) ) {
+		cg.lowAmmoWarning = 0;
+		return;
+	}
 	for ( i = WP_MACHINEGUN ; i < WP_NUM_WEAPONS ; i++ ) {
 		if ( ! ( weapons & ( 1u << i ) ) ) {
 			continue;
@@ -578,23 +583,16 @@ void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 		}
 	}
 
-	// lead changes
-	if (!reward) {
-		//
-		if ( !cg.warmup ) {
-			// never play lead changes during warmup
-			if ( ps->persistant[PERS_RANK] != ops->persistant[PERS_RANK] ) {
-				if ( cgs.gametype < GT_TEAM) {
-					if (  ps->persistant[PERS_RANK] == 0 ) {
-						CG_AddBufferedSound(cgs.media.takenLeadSound);
-					} else if ( ps->persistant[PERS_RANK] == RANK_TIED_FLAG ) {
-						CG_AddBufferedSound(cgs.media.tiedLeadSound);
-					} else if ( ( ops->persistant[PERS_RANK] & ~RANK_TIED_FLAG ) == 0 ) {
-						CG_AddBufferedSound(cgs.media.lostLeadSound);
-					}
-				}
-			}
+	// lead changes: noted here, called by CG_LeadCalls once the order holds
+	if ( !cg.warmup && cgs.gametype < GT_TEAM && ps->persistant[PERS_RANK] != ops->persistant[PERS_RANK] ) {
+		if ( ps->persistant[PERS_RANK] == 0 ) {
+			cg.leadPending = LEADCALL_TAKEN;
+		} else if ( ps->persistant[PERS_RANK] == RANK_TIED_FLAG ) {
+			cg.leadPending = LEADCALL_TIED;
+		} else {
+			cg.leadPending = LEADCALL_LOST;
 		}
+		cg.leadPendingTime = cg.time + LEADCALL_HOLD;
 	}
 
 	// timelimit warnings
@@ -698,4 +696,36 @@ void CG_TransitionPlayerState( playerState_t *ps, playerState_t *ops ) {
 		cg.duckChange = ps->viewheight - ops->viewheight;
 		cg.duckTime = cg.time;
 	}
+}
+
+/*
+==================
+CG_LeadCalls
+
+Q3Rally: "You have taken the lead", "You are tied for the lead", "You have
+lost the lead". Side by side two cars swap places many times a second, and
+every swap used to queue a call: they ran over each other for a while. A
+call now waits until the order has held for LEADCALL_HOLD, is left out if
+it says what was called last, comes at most every LEADCALL_GAP, and "lost"
+only follows a lead that was called. Called every frame.
+==================
+*/
+void CG_LeadCalls( void ) {
+	int pending = cg.leadPending;
+
+	if ( !pending || cg.time < cg.leadPendingTime || cg.time < cg.leadNextTime ) {
+		return;
+	}
+	cg.leadPending = 0;
+	if ( pending == cg.leadCalled ) {
+		return;
+	}
+	if ( pending == LEADCALL_LOST && cg.leadCalled != LEADCALL_TAKEN && cg.leadCalled != LEADCALL_TIED ) {
+		cg.leadCalled = pending;	/* never had it: nothing to say */
+		return;
+	}
+	cg.leadCalled = pending;
+	cg.leadNextTime = cg.time + LEADCALL_GAP;
+	CG_AddBufferedSound( pending == LEADCALL_TAKEN ? cgs.media.takenLeadSound
+		: pending == LEADCALL_TIED ? cgs.media.tiedLeadSound : cgs.media.lostLeadSound );
 }

@@ -149,6 +149,7 @@ CG_LoadingString
 */
 void CG_LoadingString( const char *s ) {
 	Q_strncpyz( cg.infoScreenText, s, sizeof( cg.infoScreenText ) );
+    trap_Cvar_Set( "cl_mapLoadingDetail", s );
 
 	trap_UpdateScreen();
 	CG_LoadingScreenDebugPause();
@@ -384,6 +385,9 @@ void CG_DrawInformation( void ) {
                 break;
         case GT_GHOST:
                 s = "Ghost Race";
+                break;
+        case GT_DRAG:
+                s = "Drag Race";
                 break;
         case GT_DERBY:
                 s = "Demolition Derby";

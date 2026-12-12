@@ -313,3 +313,22 @@ void R_LoadTGA ( const char *name, byte **pic, int *width, int *height)
 
   ri.FS_FreeFile (buffer.v);
 }
+
+/* The stock atlases share normalized model UVs even when their dimensions differ. */
+qboolean R_ReadPaintshopTexture( const char *path, int size, byte *rgba ) {
+	byte *source;
+	int width, height, x, y;
+
+	if ( COM_CompareExtension( path, ".png" ) ) R_LoadPNG( path, &source, &width, &height );
+	else R_LoadTGA( path, &source, &width, &height );
+	if ( !source ) return qfalse;
+	for ( y = 0; y < size; y++ ) {
+		int sy = ( 2 * y + 1 ) * height / ( 2 * size );
+		for ( x = 0; x < size; x++ ) {
+			int sx = ( 2 * x + 1 ) * width / ( 2 * size );
+			Com_Memcpy( rgba + ( y * size + x ) * 4, source + ( sy * width + sx ) * 4, 4 );
+		}
+	}
+	ri.Free( source );
+	return qtrue;
+}

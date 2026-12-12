@@ -690,7 +690,8 @@ static void CG_Auxent( centity_t *cent ) {
 		return;
 
 	cg_entities[s1->otherEntityNum].wheelSpeeds[s1->otherEntityNum2] = s1->apos.trDelta[0];
-	cg_entities[s1->otherEntityNum].wheelSkidding[s1->otherEntityNum2] = s1->frame;
+	cg_entities[s1->otherEntityNum].wheelSkidding[s1->otherEntityNum2] =
+		s1->generic1 == WHEEL_SKID_LEGACY ? s1->frame : s1->generic1 == WHEEL_SKID_ACTIVE;
 	cg_entities[s1->otherEntityNum].steeringAngle = s1->apos.trDelta[1];
 
 	if (s1->otherEntityNum == cg.snap->ps.clientNum){

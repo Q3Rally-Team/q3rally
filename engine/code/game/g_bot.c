@@ -207,6 +207,26 @@ const char *G_GetArenaInfoByMap( const char *map ) {
 }
 
 
+/* every arena the server knows, loading them when the bots did not */
+int G_NumArenas( void ) {
+	if ( !g_numArenas ) G_LoadArenas();
+	return g_numArenas;
+}
+
+const char *G_GetArenaInfoByNumber( int num ) {
+	if ( num < 0 || num >= G_NumArenas() ) {
+		return NULL;
+	}
+	return g_arenaInfos[num];
+}
+
+/* the arena of the map on the server, loading the arenas when the bots did not */
+const char *G_GetArenaInfoForMap( const char *map ) {
+	if ( !g_numArenas ) G_LoadArenas();
+	return G_GetArenaInfoByMap( map );
+}
+
+
 /*
 =================
 PlayerIntroSound
@@ -263,6 +283,59 @@ int G_CountBotPlayersByName( const char *name, int team ) {
 		num++;
 	}
 	return num;
+}
+
+/*
+===============
+G_DragTourneyBotName
+
+Drag tournament field: bot names from a random starting point onwards.
+===============
+*/
+const char *G_DragTourneyBotName( int index ) {
+	static int offset;
+	char *value;
+
+	if ( g_numBots <= 0 || index < 0 || index >= g_numBots ) {
+		return NULL;
+	}
+	if ( !index ) {
+		offset = rand() % g_numBots;
+	}
+	value = Info_ValueForKey( g_botInfos[( offset + index ) % g_numBots], "name" );
+	return value[0] ? value : NULL;
+}
+
+/*
+===============
+G_DragNextRivalName
+
+Drag Race: a bot for the next match, not in the game and not the previous one.
+===============
+*/
+const char *G_DragNextRivalName( const char *previous ) {
+	int		selection[MAX_BOTS];
+	int		n, num = 0;
+	char	*value;
+	char	clean[MAX_NETNAME];
+
+	Q_strncpyz( clean, previous ? previous : "", sizeof( clean ) );
+	Q_CleanStr( clean );
+	for ( n = 0; n < g_numBots && num < MAX_BOTS; n++ ) {
+		value = Info_ValueForKey( g_botInfos[n], "funname" );
+		if ( !value[0] ) {
+			value = Info_ValueForKey( g_botInfos[n], "name" );
+		}
+		if ( !Q_stricmp( value, clean ) || G_CountBotPlayersByName( value, -1 ) > 0 ) {
+			continue;
+		}
+		selection[num++] = n;
+	}
+	if ( !num ) {
+		return NULL;
+	}
+	value = Info_ValueForKey( g_botInfos[selection[rand() % num]], "name" );
+	return value[0] ? va( "%s", value ) : NULL;
 }
 
 /*

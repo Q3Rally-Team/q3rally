@@ -84,6 +84,13 @@ typedef struct profile_stats_s {
     int    sprintCompleted;
     int    sprintBestMs;
 
+    /* GT_DRAG: completed counts valid finishes, including solo practice. */
+    int    dragWins;
+    int    dragCompleted;
+    int    dragBestMs;
+    int    dragBestReactionMs;
+    int    dragBestElapsedMs;
+
     /* ── GT_ELIMINATION ──────────────────────────────────────────────────── */
     int    eliminationWins;
     int    eliminationCompleted;
@@ -143,6 +150,11 @@ typedef struct profile_stats_s {
     int    autoballWins;
     int    autoballCompleted;
     int    autoballGoals;
+
+    /* ── v0.9 achievements ───────────────────────────────────────────────── */
+    int    nosUsedMs;         /* NOS burned, all modes */
+    int    schoolGoldMask;    /* the driving school: bit n-1 = gold in lesson n */
+    int    ghostBeaten;       /* Ghost Races finished faster than the ghost */
 } profile_stats_t;
 
 typedef struct profile_favorite_car_s {
@@ -150,6 +162,7 @@ typedef struct profile_favorite_car_s {
     char skin[PROFILE_MAX_FAVORITE_FIELD];
     char rim[PROFILE_MAX_FAVORITE_FIELD];
     char head[PROFILE_MAX_FAVORITE_FIELD];
+    char plate[PROFILE_MAX_FAVORITE_FIELD];
 } profile_favorite_car_t;
 
 typedef struct profile_info_s {

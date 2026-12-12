@@ -1,46 +1,13 @@
 {
-//MAP FILE NAME
-map "q3r_babel"
-
-//IN-GAME MAP NAME
-longname "Babel's Military Base"
-
-//AUTHOR OF THE MAP
-author "Marc Fontaine (insellium remix)"
-
-//GAME TYPE SUPPORTS
-type "q3r_dom"
-
-//CUSTOM BOTS
-bots "Dean Minori Vlad Emma Tobias Alexandra Sam"
-
-//PLAYER STARTS
-starts "16"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots "1"
-
-//WEAPONS
-weapons "SG,PG,RL,BFG"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Bad"
-
-//TEAMS
-teams "2-4"
+	map "q3r_babel"
+	longname "Babel's Military Base"
+	author "Marc Fontaine (insellium remix)"
+	type "q3r_dom"
+	bots "Kuro Emma Carla Tanya Jennifer Carter Chloe Samuel Alexandra Zack Bobby"
+	starts "16"
+	observerspots "1"
+	weapons "SG,PG,RL,BFG"
+	powerups "None"
+	botsupport "Bad"
+	teams "2-4"
 }

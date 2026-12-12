@@ -247,25 +247,6 @@ models/powerups/quad/quadpurple
 	}
 }
 
-models/powerups/quad/mega2
-{	
-	
-	{
-		map textures/effects/envmapblue.tga
-                tcGen environment
-		blendfunc GL_ONE GL_ZERO
-		
-	}
-        {
-		map textures/sfx/kenelectric.tga
-                tcmod scale 2 2
-                tcmod rotate 333
-                tcmod scroll 9 9
-		blendfunc GL_ONE GL_ONE
-		
-	}
-}
-
 powerups/quad
 {
 	deformVertexes wave 100 sin 3 0 0 0
@@ -295,68 +276,6 @@ powerups/quadWeapon
 // ------------------------------------------------------------
 // 8.turbo
 // ------------------------------------------------------------
-
-icons/turbo
-{
-       nopicmip
-       {
-              map icons/turbo.tga
-              blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-       }
-}
-
-models/barrels/turbo
-{	
-	
-	{
-		map textures/effects/envmapgold.tga
-                tcGen environment
-		blendfunc GL_ONE GL_ZERO
-		
-	}
-        {
-		map textures/sfx/kenelectric.tga
-                tcmod scale 2 2
-                tcmod rotate 333
-                tcmod scroll 9 9
-		blendfunc GL_ONE GL_ONE
-		
-	}
-}
-
-models/powerups/turbo/booster
-{
-
-	{
-//		map models/barrels/chrometest2.jpg
-//		map textures/effects/tinfx2c.tga
-               map textures/sfx/specular.tga
-
-		tcGen environment
-	}
-	{
-		map models/powerups/turbo/booster.tga
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-	}
-}
-
-models/powerups/turbo/thrust
-{
-	{
-		map models/powerups/turbo/thrust.tga 
-		blendFunc	GL_SRC_ALPHA GL_ONE
-	}
-	{
-		map models/powerups/turbo/burn.tga
-		tcMod scroll 0 -3
-		blendFunc	GL_DST_COLOR GL_ONE
-	}
-	{
-		map models/powerups/turbo/burn.tga
-		tcMod scroll 0 -1
-		blendFunc	GL_DST_COLOR GL_ONE
-	}
-}
 
 // ------------------------------------------------------------
 // 8b.nos (NOS bottle pickup, replaces the turbo booster)
@@ -450,21 +369,6 @@ models/powerups/armor/energy_grn1
 // ------------------------------------------------------------
 // 16.armor_shard2
 // ------------------------------------------------------------
-
-models/powerups/armor/shard2
-{
-        {
-                map textures/effects/tinfx2c.tga
-                tcGen environment
-                rgbGen identity
-        }
-        {
-                map models/powerups/armor/shard2.tga
-                blendFunc blend
-		    blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-                rgbGen lightingdiffuse
-        }
-}
 
 models/powerups/armor/greenshard
 {
@@ -645,36 +549,6 @@ models/powerups/health/mega
 	}
 }
 
-models/powerups/health/mega1
-{
-	{
-		map textures/effects/envmapblue2.tga
-                tcGen environment
-                tcmod rotate 33
-                tcmod scroll 1 1
-		blendfunc GL_ONE GL_ONE
-	}
-}
-
-models/powerups/health/mega2
-{	
-	
-	{
-		map textures/effects/envmapblue.tga
-                tcGen environment
-		blendfunc GL_ONE GL_ZERO
-		
-	}
-        {
-		map textures/sfx/kenelectric.tga
-                tcmod scale 2 2
-                tcmod rotate 333
-                tcmod scroll 9 9
-		blendfunc GL_ONE GL_ONE
-		
-	}
-}
-
 models/powerups/health/yellow
 {
 	{
@@ -762,21 +636,6 @@ mediumCross
 	}
 	{
 		map textures/effects/envmapyel.tga
-		blendfunc add
-		tcMod rotate 54
-		tcGen environment 
-	}
-}
-
-megaCross
-{
-	{
-		map textures/effects/envmapblue2.tga
-		tcMod rotate -76
-		tcGen environment 
-	}
-	{
-		map textures/effects/megahelth.tga
 		blendfunc add
 		tcMod rotate 54
 		tcGen environment 
@@ -1121,17 +980,6 @@ powerups/blueflag
 	}
 }
 
-powerups/redflag
-{
-	deformVertexes wave 100 sin 3 0 0 0
-	{
-		map textures/effects/redflagmap.tga
-		blendfunc GL_ONE GL_ONE
-		tcGen environment
-		tcMod turb 0 0.2 0 1
-	}
-}
-
 icons/medkit
 {
 	nopicmip
@@ -1146,6 +994,15 @@ icons/teleporter
 	nopicmip
 	{
 		map icons/teleporter.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+	}
+}
+
+icons/fuelcan2
+{
+	nopicmip
+	{
+		map icons/fuelcan2.tga
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 	}
 }
@@ -1394,4 +1251,4 @@ icons/iconf_yell3
 		map icons/iconf_yell3.tga
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 	}
-}
+}

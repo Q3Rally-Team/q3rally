@@ -125,6 +125,13 @@ void G_RallyIntroRoute_Init( void ) {
 		G_Printf( "Info: race intro disabled by g_rallyIntroEnabled.\n" );
 		return;
 	}
+	/* the tutorial and the driving school start from their own briefing: a lesson with a route
+	   (the race, for its bots) would otherwise wait in the intro's camera and show nothing */
+	if ( level.tutorial ) {
+		level.raceIntroFallback = qtrue;
+		G_Printf( "Info: no race intro in the tutorial or the driving school.\n" );
+		return;
+	}
 
 	if ( !G_RallyIntroRoute_Find() ) {
 		level.raceIntroFallback = qtrue;

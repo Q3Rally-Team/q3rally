@@ -15,8 +15,7 @@ from tools.release_assets import audit, inventory
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def bsp(material="textures/demo/material"):
-    entities = b'{ "classname" "worldspawn" }\0'
+def bsp(material="textures/demo/material", entities=b'{ "classname" "worldspawn" }\0'):
     texture = material.encode().ljust(64, b"\0") + struct.pack("<ii", 0, 0)
     surface = struct.pack("<i", 0) + bytes(100)
     lumps, payload = [], bytearray()
@@ -58,7 +57,7 @@ class ReleaseTests(unittest.TestCase):
         path = self.base / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
         return path
 
-    def build(self, target, version="0.8"):
+    def build(self, target, version="0.9"):
         path = self.root / target; path.mkdir()
         platform, arch = target.split("-", 1)
         if platform == "macos":
@@ -82,7 +81,7 @@ class ReleaseTests(unittest.TestCase):
         for out in outputs:
             self.assertEqual(release.main(args + ["--output", str(out)]), 0)
         for target in targets:
-            name = f"Q3Rally-v0.8-{target}.zip"
+            name = f"Q3Rally-v0.9-{target}.zip"
             self.assertEqual(release.sha256(outputs[0] / name), release.sha256(outputs[1] / name))
             with zipfile.ZipFile(outputs[0] / name) as archive:
                 manifest_name = next(name for name in archive.namelist() if name.endswith("release-manifest.json"))
@@ -122,9 +121,9 @@ class ReleaseTests(unittest.TestCase):
         client = build / "q3rally.x86_64.exe"
         client.write_bytes(client.read_bytes() + b"cl_cURLLib\0libcurl-4.dll\0")
         with self.assertRaisesRegex(ValueError, "libcurl"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         (build / "libcurl-4.dll").write_bytes(b"curl")
-        files, _ = release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+        files, _ = release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         self.assertIn("libcurl-4.dll", [file.name for file in files])
 
     def test_missing_asset_blocks_publication(self):
@@ -136,10 +135,10 @@ class ReleaseTests(unittest.TestCase):
     def test_version_and_required_binaries(self):
         build = self.build("windows-x86_64", "0.7d")
         with self.assertRaisesRegex(ValueError, "version"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         (build / "SDL2.dll").unlink()
         with self.assertRaisesRegex(ValueError, "SDL2"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
 
     def test_pk3_layering_and_traversal(self):
         with zipfile.ZipFile(self.base / "pak0.pk3", "w") as z:
@@ -162,6 +161,30 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue(any(item["source"] == "models/bad.md3" and item["kind"] == "format" for item in report["errors"]))
         self.assertTrue(any(item["source"] == "maps/bad.bsp" and item["kind"] == "format" for item in report["errors"]))
         self.assertFalse(any(item["source"] == "models/demo.skin" for item in report["errors"]))
+
+    def test_opengl2_materials_and_mode_configs_are_shipped(self):
+        names = ("scripts/demo.mtr", "q3r_drag.cfg", "q3r_koth.cfg", "q3r_sprint.cfg")
+        self.put(names[0], b"textures/demo/material\n{\n {\n map textures/demo/absent.tga\n }\n}\n")
+        for name in names[1:]:
+            self.put(name, b"")
+        files, _ = inventory(self.base, self.policy)
+        self.assertTrue(set(names) <= files.keys())
+        self.assertIn({"source": "scripts/demo.mtr", "kind": "image",
+                       "reference": "textures/demo/absent.tga"}, audit(files)["errors"])
+
+    def test_ferris_wheel_checks_every_gondola_model(self):
+        entities = (b'{ "classname" "misc_ferris_wheel" "variants" "2" '
+                    b'"model2" "models/gondola_*.md3" }\0')
+        self.put("maps/demo.bsp", bsp(entities=entities))
+        model = (self.base / "models/object.md3").read_bytes()
+        self.put("models/gondola_1.md3", model)
+        files, _ = inventory(self.base, self.policy)
+        self.assertEqual(audit(files)["errors"], [{
+            "source": "maps/demo.bsp", "kind": "file", "reference": "models/gondola_2.md3",
+        }])
+        self.put("models/gondola_2.md3", model)
+        files, _ = inventory(self.base, self.policy)
+        self.assertFalse(audit(files)["errors"])
 
     def test_publish_failure_rolls_back_artifacts(self):
         out = self.root / "output"

@@ -19,7 +19,7 @@ void SV_RallyPhysics_ResetBody( int entityNum, const vec3_t origin,
 qboolean SV_RallyPhysics_HasBody( int entityNum );
 qboolean SV_RallyPhysics_Trace( const vec3_t start, const vec3_t mins,
 	const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask,
-	trace_t *trace );
+	qboolean spherical, trace_t *trace );
 void SV_RallyPhysics_ApplyImpulse( int entityNum, const vec3_t point,
 	const vec3_t impulse );
 void SV_RallyPhysics_ApplyVehicleContact( int entityNum, const vec3_t point,

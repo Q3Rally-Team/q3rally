@@ -1,52 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_dirtyfun"
-
-//IN-GAME MAP NAME
-longname "Dirty Fun"
-
-//AUTHOR OF THE MAP
-author "Stecki & insellium"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_elimination"
-
-//ELIMINATION READY
-elimination "1"
-
-//CUSTOM BOTS
-bots "Zack Kuro Paul Minori Josh"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "11 & 13 & 31 sec"
-
-//CHECKPOINTS
-checkpoints "4 & 5 & 9"
-
-//OBSERVER SPOTS
-observerspots "6"
-
-//WEAPONS
-weapons "0"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable "1"
-
-//TRACK LENGTHS
-tracklengths "0 1 2"
-
-//BOT SUPPORTS
-botsupport "Bad"
-
-//TEAMS
-teams "All"
+	map "q3r_dirtyfun"
+	longname "Dirty Fun"
+	author "Stecki & insellium"
+	type "q3r_racing q3r_team_racing q3r_elimination"
+	bots "Bee Tanya Paul Josh Alexandra Samuel Chloe"
+	starts "8"
+	laptime "0:11 / 0:13 / 0:31"
+	checkpoints "4 / 5 / 9"
+	observerspots "6"
+	weapons "None"
+	powerups "None"
+	reversable "1"
+	tracklengths "0 1 2"
+	botsupport "Bad"
+	teams "2"
 }

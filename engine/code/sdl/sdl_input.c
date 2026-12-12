@@ -1353,7 +1353,9 @@ static void IN_ProcessEvents( void )
 				break;
 
 			case SDL_MOUSEMOTION:
-                if (clc.demoPlayer && (Key_GetCatcher() & KEYCATCH_UI)) {
+                /* the menus follow the pointer itself (as they did beside the
+                 * embedded browser) */
+                if ( Key_GetCatcher() & KEYCATCH_UI ) {
                     mouseLastX = e.motion.x;
                     mouseLastY = e.motion.y;
                     Com_QueueEvent(in_eventTime, SE_MOUSE_ABSOLUTE, e.motion.x, e.motion.y, 0, NULL);
@@ -1386,7 +1388,7 @@ static void IN_ProcessEvents( void )
 			case SDL_MOUSEBUTTONUP:
 				{
 					int b;
-                    if (clc.demoPlayer && (Key_GetCatcher() & KEYCATCH_UI))
+                    if ( Key_GetCatcher() & KEYCATCH_UI )
                         Com_QueueEvent(in_eventTime, SE_MOUSE_ABSOLUTE, e.button.x, e.button.y, 0, NULL);
 					switch( e.button.button )
 					{
@@ -1522,7 +1524,7 @@ void IN_Frame( void )
 	// update isFullscreen since it might of changed since the last vid_restart
 	cls.glconfig.isFullscreen = Cvar_VariableIntegerValue( "r_fullscreen" ) != 0;
 
-	if( !cls.glconfig.isFullscreen && ( Key_GetCatcher( ) & KEYCATCH_CONSOLE ) )
+	if ( !cls.glconfig.isFullscreen && ( Key_GetCatcher() & KEYCATCH_CONSOLE ) )
 	{
 		// Console is down in windowed mode
 		IN_DeactivateMouse( qtrue );

@@ -32,14 +32,15 @@ def test_new_profile_next_and_skip_reach_optional_offline_registration():
 #define PW_RESULT_OK 1
 #define PW_RESULT_ERROR 2
 typedef struct {int id;} menucommon_s;
-static struct {int page,ladderResult,offlineKeyResult;struct {int curvalue;} avatarSpin;} s_pw;
-static int committed,requests,popped;
+static struct {int page,ladderResult,offlineKeyResult;struct {int curvalue;} avatarSpin;char profileName[32];} s_pw;
+static int committed,requests,popped,offered;
 static void PW_LoadAvatarShader(int n) {(void)n;}
 static int PW_CommitName(void) {return 1;}
 static void PW_CommitDetails(void) {committed++;}
 static void PW_SetPage(int n) {s_pw.page=n;}
 static void PW_StartLadderRegister(void) {requests++;}
 static void UI_PopMenu(void) {popped++;}
+static void UI_SchoolOfferMenu(const char *driver) {(void)driver;assert(popped);offered++;}
 '''+function(source,'static void PW_MenuEvent(')+r'''
 int main(void) {
  menucommon_s next={ID_PW_NEXT},skip={ID_PW_SKIP},back={ID_PW_BACK};
@@ -51,7 +52,7 @@ int main(void) {
  assert(requests==2 && s_pw.offlineKeyResult==PW_RESULT_NONE);
  s_pw.ladderResult=s_pw.offlineKeyResult=PW_RESULT_OK;
  PW_MenuEvent(&next,QM_ACTIVATED); assert(s_pw.page==PW_PAGE_DONE && !popped);
- PW_MenuEvent(&next,QM_ACTIVATED); assert(popped==1);
+ PW_MenuEvent(&next,QM_ACTIVATED); assert(popped==1 && offered==1);
  s_pw.page=PW_PAGE_DETAILS; PW_MenuEvent(&skip,QM_ACTIVATED);
  assert(committed==2 && s_pw.page==PW_PAGE_LADDER);
  PW_MenuEvent(&back,QM_ACTIVATED); assert(s_pw.page==PW_PAGE_DETAILS);

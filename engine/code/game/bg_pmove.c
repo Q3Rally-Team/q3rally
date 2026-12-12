@@ -1682,7 +1682,8 @@ static void PM_Weapon( void ) {
 	}
 
 	// check for item using
-	if ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) {
+	if ( ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) &&
+	     !( pm->ps->stats[STAT_HOLDABLE_ITEM] & TRUNK_FLAG ) ) {
 		if ( ! ( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
 			if ( bg_itemlist[pm->ps->stats[STAT_HOLDABLE_ITEM]].giTag == HI_MEDKIT
 				&& pm->ps->stats[STAT_HEALTH] >= (pm->ps->stats[STAT_MAX_HEALTH] + 25) ) {
@@ -1915,7 +1916,8 @@ static void PM_Alt_Weapon( void ) {
 	}
 
 	// check for item using
-	if ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) {
+	if ( ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) &&
+	     !( pm->ps->stats[STAT_HOLDABLE_ITEM] & TRUNK_FLAG ) ) {
 		if ( ! ( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
 			if ( bg_itemlist[pm->ps->stats[STAT_HOLDABLE_ITEM]].giTag == HI_MEDKIT
 				&& pm->ps->stats[STAT_HEALTH] >= (pm->ps->stats[STAT_MAX_HEALTH] + 25) ) {
@@ -2636,6 +2638,8 @@ void PmoveSingle (pmove_t *pmove) {
 		if( VectorNAN( pm->car->sBody.L ) )
 			VectorClear( pm->car->sBody.L );
 
+		PM_DragEngineUpdate( pm->car, pml.msec );
+
 		// translate car values to player angles, etc
 		VectorCopy(pm->car->sBody.v, pm->ps->velocity);
 		VectorCopy(pm->car->sBody.r, pm->ps->origin);
@@ -2681,7 +2685,8 @@ void PmoveSingle (pmove_t *pmove) {
 			dot = 0;
 		pm->ps->torsoAnim = (int)(CP_SPRING_SCALE * dot);
 
-		pm->ps->stats[STAT_RPM] = pm->car->rpm;
+		/* A blown Drag engine stands still: the tachometer drops to zero. */
+		pm->ps->stats[STAT_RPM] = ( pm->dragRace && DRAG_EngineBlown( pm->ps ) ) ? 0 : pm->car->rpm;
 		pm->ps->stats[STAT_GEAR] = pm->car->gear;
 
 		// used to keep track of time since last onGround for resetCar
@@ -2701,7 +2706,7 @@ void PmoveSingle (pmove_t *pmove) {
 
 		for (i = 0; i < FL_FRAME; i++)
 		{
-			if( pm->car->sPoints[i].onGround && pm->car->sPoints[i].normals[0][2] > 0.3f )
+			if( pm->car->sPoints[i].onGround )
 			{
 				pm->car->wheelOnGroundTime = pm->cmd.serverTime;
 				break;

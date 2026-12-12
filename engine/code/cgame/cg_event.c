@@ -120,6 +120,19 @@ const char *CG_GetTeamNameWithColor(team_t team) {
 CG_Obituary
 =============
 */
+/* the v0.9 HUD shows a death in the kill feed or as a line under the card:
+ * then it goes into the console without the notify lines at the top left */
+static void QDECL CG_ObituaryPrint( const char *fmt, ... ) __attribute__ ((format (printf, 1, 2)));
+static void QDECL CG_ObituaryPrint( const char *fmt, ... ) {
+	va_list		argptr;
+	char		text[256];
+
+	va_start( argptr, fmt );
+	Q_vsnprintf( text, sizeof( text ), fmt, argptr );
+	va_end( argptr );
+	CG_Printf( CG_ModernHUD_Notice( text, qtrue ) ? "[skipnotify]%s" : "%s", text );
+}
+
 static void CG_Obituary( entityState_t *ent ) {
 	int			mod;
 	int			target, attacker;
@@ -153,6 +166,9 @@ static void CG_Obituary( entityState_t *ent ) {
 		attackerInfo = CG_ConfigString( CS_PLAYERS + attacker );
 		attackerCi = &cgs.clientinfo[attacker];
 	}
+
+	/* the v0.9 HUD's kill feed */
+	CG_ModernHUD_Obituary( target, attacker, mod );
 
 	targetInfo = CG_ConfigString( CS_PLAYERS + target );
 	if ( !targetInfo ) {
@@ -320,10 +336,10 @@ static void CG_Obituary( entityState_t *ent ) {
 	if (message) {
 // Q3Rally Code Start - take out the space
 		if (message[0] == '\'')
-			CG_Printf( "%s%s.\n", targetName, message);
+			CG_ObituaryPrint( "%s%s.\n", targetName, message);
 		else
 // Q3Rally Code END
-		CG_Printf( "%s %s.\n", targetName, message);
+		CG_ObituaryPrint( "%s %s.\n", targetName, message);
 		return;
 	}
 
@@ -401,11 +417,11 @@ static void CG_Obituary( entityState_t *ent ) {
 			break;
 		case MOD_PLASMA:
 			message = "was melted by";
-			message2 = "'s plasmagun";
+			message2 = "'s Plasma Cooler";
 			break;
 		case MOD_PLASMA_SPLASH:
 			message = "was melted by";
-			message2 = "'s plasmagun";
+			message2 = "'s Plasma Cooler";
 			break;
 		case MOD_RAILGUN:
 			message = "was railed by";
@@ -416,7 +432,7 @@ static void CG_Obituary( entityState_t *ent ) {
 		case MOD_BFG:
 		case MOD_BFG_SPLASH:
 			message = "was blasted by";
-			message2 = "'s BFG";
+			message2 = "'s BFG Blower";
 			break;
 #ifdef MISSIONPACK
 		case MOD_NAIL:
@@ -475,14 +491,14 @@ static void CG_Obituary( entityState_t *ent ) {
 		if (message) {
 			if (cgs.gametype >= GT_TEAM) {
 				if (attackerCi) {
-					CG_Printf( "%s from %s %s %s from %s%s\n",
+					CG_ObituaryPrint( "%s from %s %s %s from %s%s\n",
 						targetName, CG_GetTeamNameWithColor(ci->team), message, attackerName, CG_GetTeamNameWithColor(attackerCi->team), message2);
 				} else {
-					CG_Printf( "%s from %s %s %s%s\n",
+					CG_ObituaryPrint( "%s from %s %s %s%s\n",
 						targetName, CG_GetTeamNameWithColor(ci->team), message, attackerName, message2);
 				}
 			} else {
-				CG_Printf( "%s %s %s%s\n",
+				CG_ObituaryPrint( "%s %s %s%s\n",
 					targetName, message, attackerName, message2);
 			}
 			return;
@@ -490,7 +506,7 @@ static void CG_Obituary( entityState_t *ent ) {
 	}
 
 	// we don't know what it was
-	CG_Printf( "%s died.\n", targetName );
+	CG_ObituaryPrint( "%s died.\n", targetName );
 }
 
 //==========================================================================
@@ -1671,14 +1687,6 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		if ( es->eventParm & EXPLOSION_PARM_AUTOBALL_GOAL ) {
 			CG_Autoball_GoalExplosion( cent->lerpOrigin, es->eventParm & 0x0F );
 			break;
-		}
-		
-		// show plume (if enabled)
-		if ( cg_oldRocket.integer == 0 ) {
-			dir[0] = 0;
-			dir[1] = 0;
-			dir[2] = 25;
-			CG_ParticleExplosion( "explode1", cent->lerpOrigin, dir, 1400, 20, 30 );
 		}
 		
 		// show explosion

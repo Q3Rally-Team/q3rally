@@ -34,7 +34,7 @@ displayContextDef_t cgDC;
 
 int forceModelModificationCount = -1;
 
-void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum );
+void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum, qboolean demoPlayback );
 void CG_Shutdown( void );
 
 
@@ -53,7 +53,7 @@ Q_EXPORT intptr_t vmMain( int command, int arg0, int arg1, int arg2, int arg3, i
 // Q3Rally Code Start
 //		CG_DebugLogPrintf("INIT\n");
 // Q3Rally Code END
-		CG_Init( arg0, arg1, arg2 );
+		CG_Init( arg0, arg1, arg2, arg3 );
 		return 0;
 	case CG_SHUTDOWN:
 // Q3Rally Code Start
@@ -89,6 +89,9 @@ Q_EXPORT intptr_t vmMain( int command, int arg0, int arg1, int arg2, int arg3, i
 // Q3Rally Code END
 		return CG_LastAttacker();
 	case CG_KEY_EVENT:
+#ifndef MISSIONPACK
+		if ( arg2 ) return arg1 && CG_TrunkKeyEvent( arg0 );
+#endif
 // Q3Rally Code Start
 //		CG_DebugLogPrintf("KEY EVENT\n");
 // Q3Rally Code END
@@ -230,7 +233,6 @@ vmCvar_t	cg_noTaunt;
 #endif
 vmCvar_t	cg_noProjectileTrail;
 vmCvar_t	cg_oldRail;
-vmCvar_t	cg_oldRocket;
 vmCvar_t	cg_oldPlasma;
 vmCvar_t	cg_trueLightning;
 vmCvar_t    cg_sigilLocator;
@@ -271,20 +273,23 @@ vmCvar_t        cg_drawMMap;	//TBB - minimap cvar
 vmCvar_t	cg_mmap_fov;
 vmCvar_t	cg_mmap_size;
 vmCvar_t	cg_mmap_renderLevel;
+vmCvar_t	cg_mmap_rotate;
 
 vmCvar_t	cg_developer;
 
 // cutom variable used in modified atmospheric effects from q3f
 vmCvar_t	cg_atmosphericLevel;
+vmCvar_t	cg_lightning;
 vmCvar_t	cg_mapEffects;
 vmCvar_t	cg_tireSmoke;
 vmCvar_t	cg_weatherAudio;
 vmCvar_t	cg_weatherPreview;
+vmCvar_t	cg_carDirtDebug;
+vmCvar_t	cg_startLightPreview;
 
 vmCvar_t	cg_fpsLimit;
 vmCvar_t	cg_autodrop;
 vmCvar_t	cg_drawPositionSprites;
-vmCvar_t	cg_elimTimeline;
 vmCvar_t	cg_tightCamTracking;
 vmCvar_t	cg_rearViewRenderLevel;
 vmCvar_t	cg_mainViewRenderLevel;
@@ -336,6 +341,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_gibs, "cg_gibs", "1", CVAR_ARCHIVE  },
 	{ &cg_draw2D, "cg_draw2D", "1", CVAR_ARCHIVE  },
 	{ &cg_drawStatus, "cg_drawStatus", "1", CVAR_ARCHIVE  },
+	/* 1: the v0.9 HUD where a game mode has it (cg_hud_modern.c), 0: the old one */
 	{ &cg_drawTimer, "cg_drawTimer", "0", CVAR_ARCHIVE  },
 	{ &cg_drawFPS, "cg_drawFPS", "0", CVAR_ARCHIVE  },
     { &cg_sigilSwitch, "cg_sigilSwitch", "0", CVAR_ARCHIVE  },
@@ -403,9 +409,10 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_minSkidLength, "cg_minSkidLength", "20", CVAR_ARCHIVE },
 	{ &cg_drawRearView, "cg_drawRearView", "0", CVAR_ARCHIVE },
 	{ &cg_drawMMap, "cg_drawMMap", "1", CVAR_ARCHIVE }, //TBB minimap - default on
-	{ &cg_mmap_fov, "cg_mmap_fov", "70", CVAR_ARCHIVE },
+	{ &cg_mmap_fov, "cg_mmap_fov", "60", CVAR_ARCHIVE },
 	{ &cg_mmap_size, "cg_mmap_size", "0.7", CVAR_ARCHIVE },
 	{ &cg_mmap_renderLevel, "cg_mmap_renderLevel", "3", CVAR_ARCHIVE },
+	{ &cg_mmap_rotate, "cg_mmap_rotate", "0", CVAR_ARCHIVE },	/* 0: north up, 1: turns with the car */
 	{ &cg_controlMode, "cg_controlMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_manualShift, "cg_manualShift", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_transmissionMode, "cg_transmissionMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
@@ -428,7 +435,10 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_developer, "developer", "0", 0 },
 
 	{ &cg_atmosphericLevel, "cg_atmosphericLevel", "2", CVAR_ARCHIVE },
+	{ &cg_lightning, "cg_lightning", "1", CVAR_ARCHIVE },	/* thunderstorms: 0 leaves the flashes out */
 	{ &cg_weatherPreview, "cg_weatherPreview", "", CVAR_CHEAT },
+	{ &cg_carDirtDebug, "cg_carDirtDebug", "", CVAR_CHEAT },	// "dirt wet snow mud rubber" for every car, -1 = as it is
+	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
 	{ &cg_tireSmoke, "cg_tireSmoke", "1", CVAR_ARCHIVE },
 	{ &cg_weatherAudio, "cg_weatherAudio", "1", CVAR_ARCHIVE },
@@ -440,7 +450,6 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_fpsLimit, "cg_fpsLimit", "60", CVAR_ARCHIVE },
 	{ &cg_autodrop, "cg_autodrop", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_drawPositionSprites, "cg_drawPositionSprites", "1", CVAR_ARCHIVE },
-	{ &cg_elimTimeline, "cg_elimTimeline", "1", CVAR_ARCHIVE },
 
         { &cg_tightCamTracking, "cg_tightCamTracking", "0", CVAR_ARCHIVE },
 
@@ -518,7 +527,6 @@ static cvarTable_t cvarTable[] = {
 #endif
 	{ &cg_noProjectileTrail, "cg_noProjectileTrail", "0", CVAR_ARCHIVE},
 	{ &cg_oldRail, "cg_oldRail", "1", CVAR_ARCHIVE},
-	{ &cg_oldRocket, "cg_oldRocket", "1", CVAR_ARCHIVE},
 	{ &cg_oldPlasma, "cg_oldPlasma", "1", CVAR_ARCHIVE},
 	{ &cg_trueLightning, "cg_trueLightning", "0.0", CVAR_ARCHIVE},
     { &cg_sigilLocator, "cg_sigilLocator", "1", CVAR_ARCHIVE}
@@ -798,6 +806,10 @@ static void CG_RegisterSounds( void ) {
 	cgs.media.count1Sound = trap_S_RegisterSound( "sound/feedback/one.ogg", qtrue );
 	cgs.media.countFightSound = trap_S_RegisterSound( "sound/feedback/fight.ogg", qtrue );
 	cgs.media.countPrepareSound = trap_S_RegisterSound( "sound/feedback/prepare.ogg", qtrue );
+	if ( cgs.gametype == GT_DRAG || cg_buildScript.integer ) {
+		cgs.media.dragCountdownSound = trap_S_RegisterSound( "sound/feedback/drag_countdown.wav", qfalse );
+		cgs.media.dragGreenSound = trap_S_RegisterSound( "sound/feedback/drag_green.wav", qfalse );
+	}
 #ifdef MISSIONPACK
 	cgs.media.countPrepareTeamSound = trap_S_RegisterSound( "sound/feedback/prepare_team.wav", qtrue );
 #endif
@@ -870,6 +882,12 @@ static void CG_RegisterSounds( void ) {
 	trap_S_SetSfxGroup( cgs.media.weatherSnowLoopSound, SOUND_GROUP_WEATHER );
 	cgs.media.weatherWindLoopSound = trap_S_RegisterSound( "sound/world/wind1.wav", qfalse );
 	trap_S_SetSfxGroup( cgs.media.weatherWindLoopSound, SOUND_GROUP_WEATHER );
+	cgs.media.thunderNearSound = trap_S_RegisterSound( "sound/weather/thunder_near.ogg", qfalse );
+	cgs.media.thunderMidSound = trap_S_RegisterSound( "sound/weather/thunder_mid.ogg", qfalse );
+	cgs.media.thunderFarSound = trap_S_RegisterSound( "sound/weather/thunder_far.ogg", qfalse );
+	trap_S_SetSfxGroup( cgs.media.thunderNearSound, SOUND_GROUP_WEATHER );
+	trap_S_SetSfxGroup( cgs.media.thunderMidSound, SOUND_GROUP_WEATHER );
+	trap_S_SetSfxGroup( cgs.media.thunderFarSound, SOUND_GROUP_WEATHER );
 // Q3Rally Code END
 	cgs.media.wearOffSound = trap_S_RegisterSound( "sound/items/wearoff.ogg", qfalse );
 	cgs.media.useNothingSound = trap_S_RegisterSound( "sound/items/use_nothing.ogg", qfalse );
@@ -1172,7 +1190,7 @@ static void CG_RegisterGraphics( void ) {
 
 // Q3Rally Code Start
 	cgs.media.rearviewMirrorShader = trap_R_RegisterShaderNoMip("gfx/rearview/frame" );
-	cgs.media.MMapShader = trap_R_RegisterShaderNoMip("gfx/hud/minimap" ); //TBB mmap
+	cgs.media.MMapShader = trap_R_RegisterShader( "gfx/hud/minimap_marker" );	/* the minimap's arrow and dots */
 
 	// skid shaders
 	cgs.media.SMAsphaltShader = trap_R_RegisterShader("gfx/skidmarks/asphalt" );
@@ -1184,9 +1202,11 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.SMIceShader = trap_R_RegisterShader("gfx/skidmarks/ice" );
 
 	cgs.media.checkpointArrow = trap_R_RegisterModel("gfx/hud/arrow.md3");
-	cgs.media.derbyHudPanelShader = trap_R_RegisterShaderNoMip("gfx/hud/derby_panel");
-	cgs.media.derbyHudVehicleShader = trap_R_RegisterShaderNoMip("gfx/hud/derby_vehicle");
-	cgs.media.derbyHudWarningShader = trap_R_RegisterShaderNoMip("gfx/hud/derby_warning");
+	for ( i = 0; i < TRUNK_ITEM_COUNT; i++ ) {
+		cgs.media.trunkSectorShader[i] = trap_R_RegisterShaderNoMip( va( "gfx/hud/trunk_sector%d", i + 1 ) );
+		cgs.media.trunkEdgeShader[i] = trap_R_RegisterShaderNoMip( va( "gfx/hud/trunk_edge%d", i + 1 ) );
+	}
+	cgs.media.trunkOutlineShader = trap_R_RegisterShaderNoMip( "gfx/hud/trunk_outline" );
 // Q3Rally Code END
 
 	// powerup shaders
@@ -1228,25 +1248,6 @@ static void CG_RegisterGraphics( void ) {
 		cgs.media.greenSigilModel = trap_R_RegisterModel( "models/flags/g_sigil.md3" );
 		cgs.media.yellowSigilModel = trap_R_RegisterModel( "models/flags/y_sigil.md3" );
 		cgs.media.neutralSigilModel = trap_R_RegisterModel( "models/flags/n_sigil.md3" );
-		cgs.media.redFlagShader[0] = trap_R_RegisterShaderNoMip( "icons/iconf_red1" );
-		cgs.media.redFlagShader[1] = trap_R_RegisterShaderNoMip( "icons/iconf_red2" );
-		cgs.media.redFlagShader[2] = trap_R_RegisterShaderNoMip( "icons/iconf_red3" );
-		cgs.media.blueFlagShader[0] = trap_R_RegisterShaderNoMip( "icons/iconf_blu1" );
-		cgs.media.blueFlagShader[1] = trap_R_RegisterShaderNoMip( "icons/iconf_blu2" );
-		cgs.media.blueFlagShader[2] = trap_R_RegisterShaderNoMip( "icons/iconf_blu3" );
-		cgs.media.greenFlagShader[0] = trap_R_RegisterShaderNoMip( "icons/iconf_green1" );
-		cgs.media.greenFlagShader[1] = trap_R_RegisterShaderNoMip( "icons/iconf_green2" );
-		cgs.media.greenFlagShader[2] = trap_R_RegisterShaderNoMip( "icons/iconf_green3" );
-		cgs.media.yellowFlagShader[0] = trap_R_RegisterShaderNoMip( "icons/iconf_yell1" );
-		cgs.media.yellowFlagShader[1] = trap_R_RegisterShaderNoMip( "icons/iconf_yell2" );
-		cgs.media.yellowFlagShader[2] = trap_R_RegisterShaderNoMip( "icons/iconf_yell3" );
-// Q3Rally Code Start
-        cgs.media.sigilShader = trap_R_RegisterShaderNoMip( "icons/icons_neutral" );
-        cgs.media.redsigilShader = trap_R_RegisterShaderNoMip( "icons/icons_red" );
-        cgs.media.bluesigilShader = trap_R_RegisterShaderNoMip( "icons/icons_blu" );
-        cgs.media.greensigilShader = trap_R_RegisterShaderNoMip( "icons/icons_green" );
-        cgs.media.yellowsigilShader = trap_R_RegisterShaderNoMip( "icons/icons_yellow" );       
-// Q3Rally Code END
 
 #ifdef MISSIONPACK
 		cgs.media.flagPoleModel = trap_R_RegisterModel( "models/flag2/flagpole.md3" );
@@ -2312,7 +2313,7 @@ Called after every level change or subsystem restart
 Will perform callbacks to make the loading info screen update.
 =================
 */
-void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
+void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum, qboolean demoPlayback ) {
 	const char	*s;
 // Q3Rally Code Start
 	int		i, size;
@@ -2385,7 +2386,7 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 
 	// check version
 	s = CG_ConfigString( CS_GAME_VERSION );
-	if ( strcmp( s, GAME_VERSION ) ) {
+	if ( strcmp( s, GAME_VERSION ) && !( demoPlayback && !strcmp( s, GAME_VERSION_BEFORE_TRUNK ) ) ) {
 		CG_Error( "Client/Server game mismatch: %s/%s", GAME_VERSION, s );
 	}
 
@@ -2524,6 +2525,7 @@ Called before every level change or subsystem restart
 */
 void CG_Shutdown( void ) {
 	CG_Atmospheric_Shutdown();
+	CG_ModernHUD_ChatShutdown();	/* the engine draws the chat line again */
 
 	// some mods may need to do cleanup work here,
 	// like closing files or archiving session data
@@ -2544,6 +2546,12 @@ void CG_EventHandling(int type) {
 	/* ESC clears KEYCATCH_CGAME in the engine and reports CGAME_EVENT_NONE. */
 	if ( type == CGAME_EVENT_NONE ) {
 		CG_LadderGhost_CatcherCleared();
+		cg.trunkOpen = qfalse;
+		/* the HUD options close with it */
+		if ( CG_HUDOptionsIsOpen() ) {
+			trap_Cvar_Set( "cg_hudOptionsOpen", "0" );
+			CG_HUDPanel_Reset();
+		}
 	}
 }
 
@@ -2569,26 +2577,30 @@ void CG_KeyEvent(int key, qboolean down) {
 		return;
 	}
 
-	/* While menu is open: navigation and toggle */
+	/* While the menu is open the panel takes the keys; Escape with nothing
+	 * else open closes it */
 	if ( CG_HUDOptionsIsOpen() ) {
-		if ( key == K_ESCAPE ) {
+		if ( ( key == K_ESCAPE || key == K_PAD0_B ) && !CG_HUDPanel_Key( key ) ) {
 			trap_Cvar_Set( "cg_hudOptionsOpen", "0" );
 			trap_Key_SetCatcher( trap_Key_GetCatcher() & ~KEYCATCH_CGAME );
 		} else if ( key == K_MOUSE1 ) {
 			CG_HUDOptions_MouseEvent( cgs.cursorX, cgs.cursorY, qtrue );
-		} else {
+		} else if ( key != K_ESCAPE && key != K_PAD0_B ) {
 			CG_HUDOptions_KeyEvent( key );
 		}
 	}
 }
 
 void CG_MouseEvent(int x, int y) {
-	/* Keep a 640x480 UI cursor position for HUD menu hit-testing. */
+	/* Keep a 640x480 cursor like the UI's, reaching the sides of a wide
+	 * screen (-bias .. 640 + bias), for the HUD options panel. */
+	int bias = cgs.screenXScale > 0.0f ? (int)( cgs.screenXBias / cgs.screenXScale ) : 0;
+
 	cgs.cursorX += x;
-	if ( cgs.cursorX < 0 ) {
-		cgs.cursorX = 0;
-	} else if ( cgs.cursorX > 640 ) {
-		cgs.cursorX = 640;
+	if ( cgs.cursorX < -bias ) {
+		cgs.cursorX = -bias;
+	} else if ( cgs.cursorX > 640 + bias ) {
+		cgs.cursorX = 640 + bias;
 	}
 
 	cgs.cursorY += y;

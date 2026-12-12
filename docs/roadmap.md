@@ -1,6 +1,17 @@
 # Q3Rally roadmap
 
-Status: 2026-11-03, after the v0.8.1 release.
+Q3Rally v0.8.5 and Launcher v0.5.1 are the latest stable releases. The v0.9
+source is in release review. See the [v0.9 release checklist](releasing-v0.9.md)
+for the changes in the candidate and the remaining release validation.
+
+## Stable updates since v0.8.1
+
+- Game v0.8.2 to v0.8.4 improved track selection, bot driving lines and
+  vehicle customization. Launcher patches added verified incremental updates.
+- Game v0.8.5 added instant offline Ladder registration and fixed Windows
+  x86 dedicated server collision setup.
+- Launcher v0.5.1 added an integrated server browser, direct join, match
+  history and track records.
 
 ## Released: v0.8 and v0.8.1
 
@@ -27,7 +38,7 @@ Release evidence: [v0.8.1 CI](https://github.com/Q3Rally-Team/q3rally/actions/ru
 The earlier item numbers and development notes are preserved in
 [the archived v0.8 roadmap](history/v08-roadmap.md).
 
-## Next patches after v0.8.1
+## Ongoing maintenance
 
 - Start from the official released source and keep Tryout synchronized as an
   experimental repository; see [repository workflow](repository-workflow.md).
@@ -41,19 +52,17 @@ The earlier item numbers and development notes are preserved in
   performance comparisons when hardware is available. SMAA remains optional
   and uncommitted to a release.
 
-## v0.9: Responsive UI
+## v0.9 interface
 
-Replace fixed 4:3 layouts with shared rendering/mouse transforms, flexible widths,
-edge anchors, minimum spacing and configurable UI scale. Migrate the main menu
-and demo player first, then menus, dialogs, loading screens and HUD. Test 4:3,
-16:9, 16:10 and ultrawide, including high-resolution text and hit targets.
+The candidate includes the native redesign of menus, loading screens, HUD,
+scoreboards and results. The engine renders these screens on all platforms.
+Exercise 4:3, 16:9, 16:10 and ultrawide layouts before publication. See
+[native screens](native-webstyle.md) and [the v0.9 HUD](hud-v09.md).
 
-Initial estimate: 4–7 developer weeks for the complete migration; refine after
-the full screen inventory.
+## Central web profile design
 
-## v0.9: Central web profile
-
-The website becomes the profile authority. Add website registration/login,
+The [profile design](central-profile-model.md) proposes a website-managed identity.
+The complete rollout covers website registration/login,
 explicit game-profile linkage, authoritative retrieval, offline-progress sync
 after basic validation and device management. Offline play remains equal, with
 explicitly limited tamper protection. Preserve native career scoring; keep

@@ -1,0 +1,11 @@
+{
+	map "q3r_ctf_04"
+	longname "Trophy Square"
+	author "P3rlE"
+	type "q3r_ctf"
+	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
+	starts "10"
+	weapons "BFG,SG,GL,FT,RG"
+	botsupport "Good"
+	teams "2"
+}

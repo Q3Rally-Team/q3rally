@@ -3,6 +3,7 @@
 	longname "Quarry King"
 	author "Q3Rally Team"
 	type "q3r_koth"
+	bots "Bobby Sam Vlad Paul Dean Kuro Emma"
 	starts "8"
 	observerspots "0"
 	weapons "SG,RL"

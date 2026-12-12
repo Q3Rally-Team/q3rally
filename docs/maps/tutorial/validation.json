@@ -1,0 +1,14 @@
+{
+  "map": "q3r_tutorial",
+  "course_length": 45754,
+  "terrain_triangles": 18912,
+  "leaves": {
+    "128": 8896,
+    "256": 560
+  },
+  "brushes": 19147,
+  "triggers": 33,
+  "road_max_grade_deg": 0.0,
+  "tunnel_roof_min_z": 300,
+  "legs_too_close": 0
+}

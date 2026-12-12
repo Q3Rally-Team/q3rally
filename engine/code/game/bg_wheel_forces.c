@@ -36,6 +36,41 @@ static float CP_GEAR_RATIOS[] = {CP_GEAR1, CP_GEAR2, CP_GEAR3, CP_GEAR4, CP_GEAR
 #define CP_RPM_LIMITER_CUT		CP_RPM_MAX
 #define CP_RPM_LIMITER_RESUME	( CP_RPM_MAX - 320.0f )
 
+/* Characteristic slips at peak grip. The reference speeds keep the
+ * low-speed force gradients within the limits of the wheel integrator. */
+#define TIRE_PEAK_LONG_SLIP     0.22f
+#define TIRE_PEAK_SIDE_ANGLE    DEG2RAD( 14.0f )
+#define TIRE_MIN_LONG_SPEED     24.0f  /* m/s */
+#define TIRE_MIN_SIDE_SPEED     24.0f  /* m/s */
+#define TIRE_SLIDING_FALLOFF    0.25f
+#define TIRE_RALLY_GRIP_SCALE   0.95f
+#define TIRE_SKID_START_SLIP    2.0f
+#define TIRE_SKID_STOP_SLIP     1.5f
+#define TIRE_SKID_START_MSEC    60
+
+/* Drag Race launch. The launch RPM decides how cleanly the car gets away:
+ * too low and the loaded engine bogs and climbs out of the cellar slowly; too
+ * high and the clutch dump spins the rear tyres past their grip. Calibrated
+ * with tools/drag/launch_sweep.py; only active with pm->dragRace. */
+#ifndef DRAG_BOG_RPM
+#define DRAG_BOG_RPM			3600.0f	/* below this the loaded engine bogs */
+#endif
+#ifndef DRAG_BOG_MIN_TORQUE
+#define DRAG_BOG_MIN_TORQUE		0.30f	/* share of torque left at idle */
+#endif
+#ifndef DRAG_FLYWHEEL_INERTIA
+#define DRAG_FLYWHEEL_INERTIA	0.80f	/* kg m^2, engine/flywheel assembly */
+#endif
+#ifndef DRAG_SPIN_GRIP_START
+#define DRAG_SPIN_GRIP_START	245.0f	/* rear slip speed (qu/s) where drive starts to go up in smoke */
+#endif
+#ifndef DRAG_SPIN_GRIP_FULL
+#define DRAG_SPIN_GRIP_FULL		380.0f	/* slip speed with the full grip loss */
+#endif
+#ifndef DRAG_SPIN_GRIP_LOSS
+#define DRAG_SPIN_GRIP_LOSS		1.00f	/* share of the drive lost at full burnout */
+#endif
+
 
 #if 0
 /*
@@ -176,13 +211,42 @@ static void PM_UpdateFreeEngineRPM( car_t *car, float sec )
 	car->rpm = PM_ApplyRevLimiter( car, car->rpm, sec );
 }
 
-static void PM_UpdateRPM(car_t *car, carPoint_t *points, float sec){
+/* A small automatic clutch engagement for Drag's neutral-to-first launch.
+ * RPM is already replicated/predicted: no unsynchronised launch timer is
+ * needed. Approximate exponential matching keeps RPM decay consistent across
+ * physics steps. The extra shaft torque comes from the
+ * flywheel's lost angular momentum, rather than a launch-window bonus.
+ * Excess wheel RPM still drives the normal limiter and tyre-slip model. */
+static float PM_DragCoupleLaunchRPM( car_t *car, float wheelRpm, float sec ) {
+	const float flywheelInertia = DRAG_FLYWHEEL_INERTIA;
+	const float couplingSeconds = 0.22f;
+	float previousRpm, targetRpm, torqueNm, x, decay;
+
+	previousRpm = PM_ClampRPM( car->rpm );
+	targetRpm = PM_ClampRPM( wheelRpm );
+	if ( sec <= 0.0f ) {
+		return 0.0f;
+	}
+	if ( previousRpm <= targetRpm ) {
+		car->rpm = targetRpm;
+		return 0.0f;
+	}
+	/* bg_lib's QVM exp() clamps negative inputs to zero. Use the same bounded
+	 * fourth-order reciprocal polynomial in both native and QVM physics. */
+	x = sec / couplingSeconds;
+	decay = 1.0f / ( 1.0f + x * ( 1.0f + x * ( 0.5f + x * ( 1.0f / 6.0f + x / 24.0f ) ) ) );
+	car->rpm = targetRpm + ( previousRpm - targetRpm ) * decay;
+	torqueNm = flywheelInertia * ( previousRpm - car->rpm ) * ( M_PI / 30.0f ) / sec;
+	return torqueNm / 1.355818f; /* existing engine curve uses ft.lb */
+}
+
+static float PM_UpdateRPM(car_t *car, carPoint_t *points, float sec){
 	float	rpmTemp;
 	float	shiftDownRPM, shiftUpRPM;
 
 	if ( PM_ClutchOpen( car ) ) {
 		PM_UpdateFreeEngineRPM( car, sec );
-		return;
+		return 0.0f;
 	}
 
 	shiftDownRPM = CP_RPM_MIN + (CP_RPM_MAX - CP_RPM_MIN) * (0.4f + 0.2f * car->throttle);
@@ -247,12 +311,64 @@ static void PM_UpdateRPM(car_t *car, carPoint_t *points, float sec){
 			}
 		}
 
+		if ( pm->dragRace && car->gear == 1 && car->rpm > PM_ClampRPM( rpmTemp ) ) {
+			return PM_DragCoupleLaunchRPM( car, rpmTemp, sec );
+		}
 		car->rpm = PM_ApplyRevLimiter( car, rpmTemp, sec );
 	}
 	else {
 		rpmTemp = PM_WheelSpeedtoRPM(car, points);
 		car->rpm = PM_ApplyRevLimiter( car, rpmTemp, sec );
 	}
+	return 0.0f;
+}
+
+/*
+================================================================================
+PM_DragEngineUpdate
+
+Drag only, once per move with its whole msec so that prediction and server
+step through the same integers. Time in the red zone builds stress and time
+below it removes half as much; the engine blows at the limit. A gear in which
+the road speed would spin the engine past DRAG_ENGINE_OVERREV_RPM blows it at
+once: the rev limiter cannot protect an engine driven by the wheels.
+================================================================================
+*/
+void PM_DragEngineUpdate( car_t *car, int msec ) {
+	int state, stress;
+	float wheelRpm;
+
+	if ( !pm->dragRace || msec <= 0 ) {
+		return;
+	}
+	state = pm->ps->stats[STAT_DRAG_ENGINE];
+	if ( !( state & DRAG_ENGINE_ARMED ) || ( state & DRAG_ENGINE_BLOWN ) ) {
+		return;
+	}
+	stress = state & DRAG_ENGINE_STRESS_MASK;
+	if ( car->gear > 0 ) {
+		/* Road speed, not the fastest wheel: spinning tyres on the limiter
+		 * are not a wrong gear. */
+		wheelRpm = DotProduct( car->sBody.v, car->sBody.forward ) / WHEEL_RADIUS
+			* ( 30.0f / M_PI ) * CP_GEAR_RATIOS[car->gear - 1] * CP_AXLEGEAR;
+		if ( wheelRpm > DRAG_ENGINE_OVERREV_RPM ) {
+			pm->ps->stats[STAT_DRAG_ENGINE] = state | DRAG_ENGINE_BLOWN | DRAG_ENGINE_OVERREV;
+			return;
+		}
+	}
+	if ( car->rpm >= DRAG_ENGINE_REDLINE_RPM ) {
+		stress += msec;
+	} else {
+		stress -= msec / 2;
+	}
+	if ( stress < 0 ) {
+		stress = 0;
+	}
+	if ( stress >= DRAG_ENGINE_STRESS_LIMIT_MS ) {
+		stress = DRAG_ENGINE_STRESS_LIMIT_MS;
+		state |= DRAG_ENGINE_BLOWN;
+	}
+	pm->ps->stats[STAT_DRAG_ENGINE] = ( state & ~DRAG_ENGINE_STRESS_MASK ) | stress;
 }
 
 /*
@@ -308,128 +424,83 @@ static void PM_AirFrictionForces( car_t *car, carBody_t *body, carPoint_t *point
 
 /*
 ================================================================================
-PM_GroundFrictionForces
+Ground contact forces and effects
 ================================================================================
 */
-static void PM_GroundFrictionForces( car_t *car, carPoint_t *points, int i, vec3_t forward, vec3_t right, vec3_t up, float sec ){
-	//float	friction, dot;
-	float	normalForce, sideForce;
-	vec3_t	accel, targetV, force;
+static void PM_UpdateTireSkid( carPoint_t *wheel, float load, float demandSquared ) {
+	float threshold = wheel->skidding ? TIRE_SKID_STOP_SLIP : TIRE_SKID_START_SLIP;
 
-	float	skid, slipangle, forwardForce;
-	//float	v, angle, n2, v2;
+	/* Skid effects need sustained sliding on a loaded tyre. The clock
+	 * counts distinct movement times even when a collision splits a step. */
+	if ( load < wheel->mass * CP_CURRENT_GRAVITY ||
+		demandSquared < threshold * threshold ) {
+		wheel->skidStartTime = 0;
+		wheel->skidding = qfalse;
+	} else if ( !wheel->skidStartTime ) {
+		wheel->skidStartTime = pm->cmd.serverTime;
+	} else if ( pm->cmd.serverTime - wheel->skidStartTime >= TIRE_SKID_START_MSEC ) {
+		wheel->skidding = qtrue;
+	}
+}
 
-	normalForce = VectorLength(points[i].forces[NORMAL]);
+static void PM_GroundFrictionForces( const car_t *car, carPoint_t *points, int i, vec3_t forward,
+		vec3_t right, vec3_t up ) {
+	carPoint_t *wheel = &points[i];
+	const vec_t *velocity = points[i + FIRST_FRAME_POINT].v;
+	vec3_t force;
+	float load, forwardSpeed, rollingSpeed, speedRef, slipSpeed;
+	float longitudinal, lateral, demandSquared, demand, gain, excess, forwardForce;
 
-	if( normalForce < 0.01f )
+	wheel->slipping = qfalse;
+	load = DotProduct( wheel->forces[NORMAL], up );
+	if ( load < 0.01f || wheel->scof <= 0.0f ) {
+		PM_UpdateTireSkid( wheel, 0.0f, 0.0f );
 		return;
-
-	// we want the accel vector parallel to the ground
-	VectorScale(forward, points[i].w * WHEEL_RADIUS, targetV);
-	VectorAdd(targetV, points[i+4].v, accel);
-	VectorInverse(accel);
-	VectorMA(accel, -DotProduct(accel, up), up, accel);
-
-//	Com_Printf("Accel: %f\n", DotProduct(accel, forward));
-
-	// FIXME: check if this equation is right
-//	noSlipForce = ((2.0 / 3.0) * points[i].mass * DotProduct(accel, forward) / sec) - (points[i].netMoment / (3.0 * WHEEL_RADIUS));
-//	noSlipForce = (((1.0 / 3.0) * (points[i].mass) * DotProduct(accel, forward) / sec) - ((2.0 / 3.0) * points[i].netMoment / WHEEL_RADIUS));
-
-	// forces required to keep up with the acceleration
-	forwardForce = (1.0f / 10.0f) * points[i].mass * DotProduct(accel, forward) / sec;
-	sideForce = (1.0f / 10.0f) * points[i].mass * DotProduct(accel, right) / sec;
-
-/*
-	friction = normalForce * (!points[i].slipping ? points[i].scof : points[i].kcof);
-
-	if (pm->ps->powerups[PW_TURBO] > 0)
-		friction *= 2.0f;
-
-	sideForce = (points[i].mass + points[i+4].mass) * DotProduct(accel, right) / (sec * 4);
-
-	VectorNormalize2(accel, force);
-	VectorScale(force, friction, force);
-
-	dot = DotProduct(force, forward);
-	if ((dot < 0 && noSlipForce >= dot) || (dot > 0 && noSlipForce <= dot)){
-//		Com_Printf("static friction, noSlipForce %f\n", noSlipForce);
-//		Com_Printf("netForce forward %f\n", DotProduct(points[i].netForce, forward));
-//		Com_Printf("accel forward %f\n", DotProduct(accel, forward));
-		VectorMA(force, noSlipForce - dot, forward, force);
-//		Com_Printf("force forward %f\n", DotProduct(force, forward));
-		points[i].slipping = qfalse;
-	}
-	else if ((dot < 0 && noSlipForce < dot * 10.0f) || (dot > 0 && noSlipForce > dot * 10.0f)){
-		points[i].slipping = 2;
-	}
-	else{
-		points[i].slipping = qtrue;
 	}
 
-	// add extra side friction because the car slips too much
-	if (sideForce > normalForce * points[i].scof)
-		sideForce = normalForce * points[i].scof; // * 0.9f
-	if (sideForce < -normalForce * points[i].scof)
-		sideForce = -normalForce * points[i].scof; // * 0.9f
-	dot = DotProduct(force, right);
-	VectorMA(force, sideForce - dot, right, force);
-*/
+	forwardSpeed = DotProduct( velocity, forward );
+	rollingSpeed = -wheel->w * WHEEL_RADIUS;
+	slipSpeed = rollingSpeed - forwardSpeed;
+	speedRef = MAX( fabs( rollingSpeed ), fabs( forwardSpeed ) );
+	speedRef = MAX( speedRef, TIRE_MIN_LONG_SPEED * CP_M_2_QU );
+	longitudinal = slipSpeed / ( speedRef * TIRE_PEAK_LONG_SLIP );
+	lateral = -atan2( DotProduct( velocity, right ),
+		MAX( fabs( forwardSpeed ), TIRE_MIN_SIDE_SPEED * CP_M_2_QU ) ) /
+		TIRE_PEAK_SIDE_ANGLE;
 
-// test my new physics book
-	points[i].slipping = qfalse;
-	VectorClear(force);
-
-	// cornering forces
-	slipangle = 100 * sideForce / (8.0f * normalForce * points[i].scof); // tire slip at about 20% skid
-	if (fabs(slipangle) >= 30.0f)
-		points[i].slipping = qtrue;
-	else
-		sideForce = 1.3f * points[i].scof * 0.97f * normalForce * sin(1.50*atan2(.276208*slipangle-.132*atan2(.244*slipangle, 1), 1));
-
-	// accel forces
-	skid = 100 * forwardForce / (5.0f * normalForce * points[i].scof); // tire slip at about 20% skid
-	if (fabs(skid) >= 30.0f || points[i].slipping)
-		points[i].slipping = qtrue;
-	else
-		forwardForce = points[i].scof * 1.1f * normalForce * sin(1.55*atan2(.101104*skid+.432*atan2(.178*skid, 1), 1));
-
-	if (points[i].slipping)
-	{
-		VectorNormalize(accel);
-		VectorMA(force, points[i].kcof * normalForce, accel, force);
+	/* Combined demand uses one grip budget. The force peaks with zero
+	 * slope, then eases down to sliding friction. The gain decreases as
+	 * either slip increases, so braking always consumes side grip. */
+	demandSquared = longitudinal * longitudinal + lateral * lateral;
+	if ( demandSquared <= 1.0f ) {
+		gain = wheel->scof * ( 1.0f + 0.25f * ( 1.0f - demandSquared * demandSquared ) );
+	} else {
+		demand = sqrt( demandSquared );
+		excess = demand - 1.0f;
+		gain = ( wheel->kcof + ( wheel->scof - wheel->kcof ) /
+			( 1.0f + TIRE_SLIDING_FALLOFF * excess * excess ) ) / demand;
+		wheel->slipping = qtrue;
 	}
-	else
-	{
-		// accel force
-		VectorMA(force, forwardForce, forward, force);
+	PM_UpdateTireSkid( wheel, load, demandSquared );
 
-		// cornering force
-//		dot = DotProduct(force, right);
-		VectorMA(force, sideForce, right, force);
+	if ( !pm->dragRace )
+		gain *= TIRE_RALLY_GRIP_SCALE;
+
+	forwardForce = load * gain * longitudinal;
+	wheel->netMoment += forwardForce * WHEEL_RADIUS;
+
+	/* In Drag, rear wheelspin beyond the launch window reduces useful
+	 * drive. Keep the road reaction on the wheel through the burnout. */
+	if ( pm->dragRace && i >= FIRST_RW_POINT && car->throttle > 0.0f &&
+		slipSpeed > DRAG_SPIN_GRIP_START ) {
+		excess = ( slipSpeed - DRAG_SPIN_GRIP_START ) /
+			( DRAG_SPIN_GRIP_FULL - DRAG_SPIN_GRIP_START );
+		forwardForce *= 1.0f - DRAG_SPIN_GRIP_LOSS * MIN( excess, 1.0f );
 	}
 
-	points[i].netMoment += (DotProduct(force, forward) * WHEEL_RADIUS);
-
-	VectorAdd(points[i].forces[ROAD], force, points[i].forces[ROAD]);
-
-	// static friction
-/*
-	if (!points[i].slipping){
-		vec3_t	down = {0, 0, -1};
-		vec3_t	normal;
-
-		dot = DotProduct(points[i].normals[0], down);
-		if (dot != -1){
-			Com_Printf("Applying static friction\n");
-
-			VectorMA(points[i].normals[0], -dot, down, normal);
-			VectorNormalize(normal); // gives vector in the direction of sliding
-
-			dot = DotProduct(normal, accel);
-		}
-	}
-*/
+	VectorScale( forward, forwardForce, force );
+	VectorMA( force, load * gain * lateral, right, force );
+	VectorAdd( wheel->forces[ROAD], force, wheel->forces[ROAD] );
 }
 
 
@@ -485,7 +556,19 @@ static void PM_TireFrictionForces( car_t *car, carPoint_t *points, int i, vec3_t
 PM_TireEngineForces
 ================================================================================
 */
-static void PM_TireEngineForces( car_t *car, carPoint_t *points, int i, vec3_t forward ){
+/* Drag only: a loaded engine below DRAG_BOG_RPM bogs. Its torque falls off
+ * towards idle, so a launch from too low revs climbs out slowly. */
+static float PM_DragBogFactor( const car_t *car ) {
+	float x;
+	if ( !pm->dragRace || car->gear <= 0 || car->rpm >= DRAG_BOG_RPM ) {
+		return 1.0f;
+	}
+	x = ( car->rpm - CP_RPM_MIN ) / ( DRAG_BOG_RPM - CP_RPM_MIN );
+	if ( x < 0.0f ) x = 0.0f;
+	return DRAG_BOG_MIN_TORQUE + ( 1.0f - DRAG_BOG_MIN_TORQUE ) * x * x;
+}
+
+static void PM_TireEngineForces( car_t *car, carPoint_t *points, int i, vec3_t forward, float couplingTorque ){
 	float	torque, ratio, relrpm, friction;
 //	float	power;
 //	float	normalForce;
@@ -513,6 +596,8 @@ static void PM_TireEngineForces( car_t *car, carPoint_t *points, int i, vec3_t f
 
 	relrpm = (car->rpm - CP_RPM_TORQUE_PEAK);
 	torque = car->throttle * ((-1.0f * CP_TORQUE_SLOPE * relrpm * relrpm) + CP_TORQUE_PEAK); // ft.lb
+	torque *= PM_DragBogFactor( car );
+	torque += couplingTorque;
 //	power = torque * car->rpm / (30 * 550 / M_PI); // hp
 
 	if (car->gear < 0)
@@ -569,7 +654,8 @@ static void PM_TireBrakingForces( car_t *car, carPoint_t *points, int i, vec3_t 
 		return;
 	}
 
-	normalForce = VectorLength(points[i].forces[NORMAL]);
+	normalForce = points[i].onGround ?
+		DotProduct( points[i].forces[NORMAL], points[i].normals[0] ) : 0.0f;
 
 	if (normalForce < 0.01f) {
 		normalForce = CP_CURRENT_GRAVITY * CP_WHEEL_MASS * 0.1f;
@@ -594,7 +680,7 @@ PM_AddRoadForces
 void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec){
 	vec3_t		temp;
 	vec3_t		forward, right, up;
-	float		v, targetAngle;
+	float		v, targetAngle, couplingTorque;
 	int			i;
 
 	v = DotProduct(body->v, body->forward);
@@ -685,7 +771,12 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 	else
 		pm->ps->extra_eFlags &= ~CF_BRAKE;
 
-	PM_UpdateRPM(car, points, sec);
+	/* A blown Drag engine makes no power; the brakes still work. */
+	if ( pm->dragRace && DRAG_EngineBlown( pm->ps ) && car->throttle > 0.0f ) {
+		car->throttle = 0.0f;
+	}
+
+	couplingTorque = PM_UpdateRPM(car, points, sec);
 
 	PM_AirFrictionForces(car, body, points, sec);
 
@@ -713,7 +804,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 		VectorNormalize(right);
 		CrossProduct(up, right, forward);
 
-		PM_TireEngineForces(car, points, i, forward);
+		PM_TireEngineForces(car, points, i, forward, couplingTorque);
 
 		PM_TireBrakingForces(car, points, i, forward, car->throttle);
 
@@ -721,7 +812,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 
 		if (!points[i].onGround) continue;
 
-		PM_GroundFrictionForces(car, points, i, forward, right, up, sec);
+		PM_GroundFrictionForces( car, points, i, forward, right, up );
 	}
 
 	for (i = FIRST_RW_POINT; i < LAST_RW_POINT; i++)
@@ -732,6 +823,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 		if (points[i].onGround){
 			VectorCopy(points[i].normals[0], up);
 			CrossProduct(body->forward, up, right);
+			VectorNormalize(right);
 			CrossProduct(up, right, forward);
 		}
 		else {
@@ -740,7 +832,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 			VectorCopy(body->up, up);
 		}
 
-		PM_TireEngineForces(car, points, i, forward);
+		PM_TireEngineForces(car, points, i, forward, couplingTorque);
 
 		PM_TireBrakingForces(car, points, i, forward, car->throttle);
 
@@ -753,14 +845,11 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 			points[i].netMoment = 0;
 		}
 
-		PM_GroundFrictionForces(car, points, i, forward, right, up, sec);
+		PM_GroundFrictionForces( car, points, i, forward, right, up );
 	}
 
-	// Open differential: if either rear wheel slips, both slip.
-	// Without a locking/limited-slip diff, one rear wheel losing traction
-	// while the other grips is physically correct but looks wrong visually
-	// (skid marks only on one side). Equalising the slip flag gives the
-	// expected twin-track skid-mark behaviour at no physics cost.
+	/* Keep the rear axle's slip indicator for automatic shifting. The
+	 * independently evaluated skid effects stay with the sliding wheel. */
 	if (points[RL_WHEEL].slipping || points[RR_WHEEL].slipping) {
 		points[RL_WHEEL].slipping = qtrue;
 		points[RR_WHEEL].slipping = qtrue;

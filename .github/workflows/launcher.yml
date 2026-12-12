@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
+    # merge commits of pull requests were built on the pull request (see build.yml)
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +65,7 @@ jobs:
             output/launcher-package-check/gui.log
             output/launcher-package-check/**/logs/*.log
   linux-x86:
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -95,6 +98,7 @@ jobs:
             output/launcher-package-check-linux-x86/result.json
             output/launcher-package-check-linux-x86/**/logs/*.log
   publishing:
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7

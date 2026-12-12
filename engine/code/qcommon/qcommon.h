@@ -1111,6 +1111,8 @@ void	Sys_Print( const char *msg );
 // Sys_Milliseconds should only be used for profiling purposes,
 // any game related timing information should come from event timestamps
 int		Sys_Milliseconds (void);
+// Q3Rally: a monotonic clock in microseconds (benchmark frame times)
+long long	Sys_Microseconds (void);
 
 qboolean Sys_RandomBytes( byte *string, int len );
 
