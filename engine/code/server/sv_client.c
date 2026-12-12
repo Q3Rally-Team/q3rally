@@ -1593,6 +1593,32 @@ void SV_ExecuteClientCommand( client_t *cl, const char *s, qboolean clientOK ) {
 		Com_DPrintf( "client text ignored for %s: %s\n", cl->name, Cmd_Argv(0) );
 }
 
+static qboolean SV_AllowClientGameCommand( client_t *cl, const char *command ) {
+	qboolean floodProtected;
+	qboolean allowed;
+
+	floodProtected = !com_cl_running->integer && cl->state >= CS_ACTIVE && sv_floodProtect->integer;
+	if ( floodProtected && sv_gametype->integer == GT_DRAG ) {
+		const char *name;
+
+		Cmd_TokenizeString( command );
+		name = Cmd_Argv( 0 );
+		/* Drag shifts are frame-sensitive controls. Limit them independently
+		 * of chat and other client commands, at up to one shift per 50 ms. */
+		if ( !Q_stricmp( name, "gearUp" ) || !Q_stricmp( name, "gearDown" ) ) {
+			if ( svs.time < cl->nextDragGearTime ) {
+				return qfalse;
+			}
+			cl->nextDragGearTime = svs.time + 50;
+			return qtrue;
+		}
+	}
+
+	allowed = !floodProtected || svs.time >= cl->nextReliableTime;
+	cl->nextReliableTime = svs.time + 1000;
+	return allowed;
+}
+
 /*
 ===============
 SV_ClientCommand
@@ -1601,7 +1627,6 @@ SV_ClientCommand
 static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 	int		seq;
 	const char	*s;
-	qboolean clientOk = qtrue;
 
 	seq = MSG_ReadLong( msg );
 	s = MSG_ReadString( msg );
@@ -1621,26 +1646,7 @@ static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 		return qfalse;
 	}
 
-	// malicious users may try using too many string commands
-	// to lag other players.  If we decide that we want to stall
-	// the command, we will stop processing the rest of the packet,
-	// including the usercmd.  This causes flooders to lag themselves
-	// but not other people
-	// We don't do this when the client hasn't been active yet since it's
-	// normal to spam a lot of commands when downloading
-	if ( !com_cl_running->integer && 
-		cl->state >= CS_ACTIVE &&
-		sv_floodProtect->integer && 
-		svs.time < cl->nextReliableTime ) {
-		// ignore any other text messages from this client but let them keep playing
-		// TTimo - moved the ignored verbose to the actual processing in SV_ExecuteClientCommand, only printing if the core doesn't intercept
-		clientOk = qfalse;
-	} 
-
-	// don't allow another command for one second
-	cl->nextReliableTime = svs.time + 1000;
-
-	SV_ExecuteClientCommand( cl, s, clientOk );
+	SV_ExecuteClientCommand( cl, s, SV_AllowClientGameCommand( cl, s ) );
 
 	cl->lastClientCommand = seq;
 	Com_sprintf(cl->lastClientCommandString, sizeof(cl->lastClientCommandString), "%s", s);
