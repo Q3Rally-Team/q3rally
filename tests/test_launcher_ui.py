@@ -8,11 +8,39 @@ import unittest
 from unittest.mock import patch
 
 from launcher import __version__
-from launcher.app import Window
+from launcher.app import Window, release_note_parts
 from launcher.core import Manager
 from launcher.core import native_targets, version_key
 from launcher.server_browser import ServerBrowser, load_favorites
 from launcher.servers import Server
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    def test_release_notes_render_markdown_and_plain_https_links(self):
+        parts = list(release_note_parts(
+            "## Q3Rally v0.9\n- **Driving School**\n"
+            "[Official downloads](https://www.q3rally.com/downloads/) · "
+            "[Wiki](https://example.com/Guide_(game)#controls)\n"
+            "More at https://www.q3rally.com/.\n"
+        ))
+        self.assertEqual("".join(content for content, _, _ in parts),
+                         "Q3Rally v0.9\n- Driving School\nOfficial downloads · Wiki\n"
+                         "More at https://www.q3rally.com/.\n")
+        self.assertIn(("Q3Rally v0.9", "heading", None), parts)
+        self.assertIn(("Driving School", "bold", None), parts)
+        self.assertEqual([url for _, _, url in parts if url], [
+            "https://www.q3rally.com/downloads/",
+            "https://example.com/Guide_(game)#controls",
+            "https://www.q3rally.com/",
+        ])
+
+    def test_unusable_or_non_https_destinations_stay_plain(self):
+        for text in ("[Local](file:///tmp/file)", "[Script](javascript:alert(1))",
+                     "[Insecure](http://example.com)", "[Credentials](https://user@host.example/)",
+                     "[Missing host](https:///path)", "[Invalid port](https://example.com:nope/)",
+                     "[Backslash](https://example.com\\name)", "[Control](https://example.com/\x00)"):
+            with self.subTest(text=text):
+                self.assertEqual(list(release_note_parts(text)), [(text, None, None)])
 
 
 @unittest.skipUnless(os.environ.get("Q3RALLY_TEST_GUI") == "1", "native desktop check")
@@ -121,6 +149,33 @@ with tempfile.TemporaryDirectory() as temporary:
                         self.assertEqual(window.install_directory.get(), str(manager.versions))
                 finally:
                     window.root.destroy()
+
+    def test_clicking_a_release_note_opens_the_selected_catalog_url(self):
+        with (tempfile.TemporaryDirectory() as temporary, patch.object(Window, "refresh"),
+              patch("launcher.app.maximize_window"), patch("launcher.app.webbrowser.open") as open_browser):
+            manager = Manager(Path(temporary), {}, targets=["windows-x86_64"])
+            window = Window(manager, {"catalog_url": "https://example.invalid/catalog.json"})
+            try:
+                window.catalog = {"releases": [
+                    {"version": "0.9", "notes": "[Downloads](https://www.q3rally.com/downloads/)",
+                     "packages": {"windows-x86_64": {}}},
+                    {"version": "0.8.5", "notes": "https://www.q3rally.com/ladder/",
+                     "packages": {"windows-x86_64": {}}},
+                ]}
+                window.fill()
+                for version, url in (("0.9", "https://www.q3rally.com/downloads/"),
+                                     ("0.8.5", "https://www.q3rally.com/ladder/")):
+                    window.list.selection_set(f"{version}|windows-x86_64")
+                    window.root.update()
+                    self.assertEqual(list(window.note_links.values()), [url])
+                    self.assertEqual(window.notes.cget("state"), "disabled")
+                    x, y, width, height = window.notes.bbox("note-link-0.first")
+                    window.notes.event_generate("<Motion>", x=x + width // 2, y=y + height // 2)
+                    window.notes.event_generate("<Button-1>", x=x + width // 2, y=y + height // 2)
+                    open_browser.assert_called_with(url)
+                self.assertEqual(open_browser.call_count, 2)
+            finally:
+                window.root.destroy()
 
     def test_servers_tab_filters_retains_state_and_joins_matching_release(self):
         with tempfile.TemporaryDirectory() as temporary, patch.object(Window, "refresh"), \

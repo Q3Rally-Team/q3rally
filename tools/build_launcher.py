@@ -41,8 +41,11 @@ def main(argv=None):
         "--add-data", str(ROOT / "launcher/assets") + os.pathsep + "launcher/assets",
         "--add-data", str(ROOT / "baseq3r/scripts/*.arena") + os.pathsep + "launcher/assets/arenas",
         "--add-data", str(args.config.resolve()) + os.pathsep + "launcher", str(ROOT / "run_launcher.py")]
-    if sys.platform == "darwin":
-        command += ["--osx-bundle-identifier", "com.q3rally.launcher"]
+    if sys.platform == "win32":
+        command += ["--icon", str(ROOT / "launcher/assets/q3rally.ico")]
+    elif sys.platform == "darwin":
+        command += ["--osx-bundle-identifier", "com.q3rally.launcher",
+                    "--icon", str(ROOT / "engine/misc/quake3.icns")]
     subprocess.run(command, cwd=ROOT, check=True)
     if sys.platform == "darwin":
         bundle = output / "dist/Q3RallyLauncher.app"

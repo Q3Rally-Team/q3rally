@@ -5,14 +5,56 @@ import logging
 import os
 from pathlib import Path
 import queue
+import re
 import subprocess
 import sys
 import threading
+from urllib.parse import urlsplit
+import webbrowser
 
 from . import __version__
 from .core import Manager, LauncherError, atomic_json, default_root, version_key
 from .server_browser import ServerBrowser
 from . import theme
+
+
+NOTE_MARKUP = re.compile(
+    r"^#{1,6}[ \t]+(?P<heading>[^\r\n]+)"
+    r"|\[(?P<label>[^\[\]\r\n]+)\]\((?P<target>(?:[^\s()]|\([^\s()]*\))+)\)"
+    r"|\*\*(?P<bold>[^*\r\n]+)\*\*"
+    r"|(?<![\w/@])(?P<bare>https://[^\s<>\[\]\"()]+)",
+    re.MULTILINE,
+)
+
+
+def release_note_parts(text):
+    """Split catalog notes into plain text, basic Markdown styling and web links."""
+    start = 0
+    for match in NOTE_MARKUP.finditer(text):
+        if start < match.start():
+            yield text[start:match.start()], None, None
+        start = match.end()
+        if match["heading"] is not None:
+            yield match["heading"], "heading", None
+        elif match["bold"] is not None:
+            yield match["bold"], "bold", None
+        else:
+            url = match["target"] or match["bare"].rstrip(".,;:!?")
+            try:
+                parsed = urlsplit(url)
+                valid = (parsed.scheme == "https" and parsed.hostname
+                         and parsed.username is None and parsed.password is None and "\\" not in url
+                         and (parsed.port is None or parsed.port > 0) and url.isprintable())
+            except ValueError:
+                valid = False
+            if valid:
+                yield match["label"] or url, "link", url
+                if match["bare"] and len(url) < len(match["bare"]):
+                    yield match["bare"][len(url):], None, None
+            else:
+                yield match[0], None, None
+    if start < len(text):
+        yield text[start:], None, None
 
 
 class MenuAction:
@@ -73,6 +115,15 @@ class Window:
         theme.load_fonts()
         self.root = tk.Tk()
         self.root.title(f"Q3Rally Launcher {__version__}")
+        assets = Path(__file__).with_name("assets")
+        try:
+            if sys.platform == "win32":
+                self.root.iconbitmap(default=str(assets / "q3rally.ico"))
+            else:
+                self.window_icon = tk.PhotoImage(master=self.root, file=str(assets / "q3rally.png"))
+                self.root.iconphoto(True, self.window_icon)
+        except tk.TclError:
+            logging.warning("The Q3Rally window icon could not be loaded", exc_info=True)
         width = min(1180, max(1000, self.root.winfo_screenwidth() - 80))
         height = min(800, max(700, self.root.winfo_screenheight() - 100))
         self.root.geometry(f"{width}x{height}"); self.root.minsize(1000, 700)
@@ -157,6 +208,13 @@ class Window:
         self.notes.grid(row=3, column=0, sticky="nsew")
         scroll = ttk.Scrollbar(notes_frame, command=self.notes.yview); scroll.grid(row=3, column=1, sticky="ns")
         self.notes.configure(yscrollcommand=scroll.set)
+        self.note_links = {}
+        self.notes.tag_configure("heading", foreground=theme.TEXT, font=(heading, 15, "bold"))
+        self.notes.tag_configure("bold", font=(body, 12, "bold"))
+        self.notes.tag_configure("link", foreground=theme.ACCENT, underline=True)
+        self.notes.tag_bind("link", "<Enter>", lambda event: self.notes.configure(cursor="hand2"))
+        self.notes.tag_bind("link", "<Leave>", lambda event: self.notes.configure(cursor="xterm"))
+        self.notes.tag_bind("link", "<Button-1>", self.open_note_link)
         actions = ttk.Frame(self.play_tab, style="Card.TFrame", padding=(20, 14))
         actions.grid(row=2, column=0, sticky="ew", padx=32, pady=(16, 0))
         actions.columnconfigure(0, weight=1)
@@ -254,11 +312,32 @@ class Window:
         if self.items:
             key = wanted if wanted in self.items else next(iter(self.list.get_children()))
             self.list.selection_set(key)
-        else:
-            self.notes.configure(state="normal"); self.notes.delete("1.0", "end")
-            self.notes.insert("1.0", "No compatible version is available yet. Installed versions can also be played offline.")
-            self.notes.configure(state="disabled")
         self.selected()
+
+    def show_notes(self, text):
+        self.notes.configure(state="normal", cursor="xterm")
+        self.notes.delete("1.0", "end")
+        for tag in self.note_links:
+            self.notes.tag_delete(tag)
+        self.note_links.clear()
+
+        for content, style, url in release_note_parts(text):
+            tags = (style,) if style else ()
+            if url:
+                tag = f"note-link-{len(self.note_links)}"
+                self.note_links[tag] = url
+                tags += (tag,)
+            self.notes.insert("end", content, tags)
+
+        self.notes.configure(state="disabled")
+        self.notes.yview_moveto(0)
+
+    def open_note_link(self, event):
+        for tag in self.notes.tag_names(f"@{event.x},{event.y}"):
+            if tag in self.note_links:
+                webbrowser.open(self.note_links[tag])
+                return "break"
+        return None
 
     def selected(self, event=None):
         selected = self.list.selection()
@@ -277,9 +356,7 @@ class Window:
             self.selection_meta.set(("Installed · Ready to play" if local else "Available to install") +
                                     download)
             self.action_title.set(f"Q3Rally v{item[0]['version']}")
-            self.notes.configure(state="normal"); self.notes.delete("1.0", "end")
-            self.notes.insert("1.0", item[0].get("notes", "No release notes available."))
-            self.notes.configure(state="disabled")
+            self.show_notes(item[0].get("notes") or "No release notes available.")
             self.play.configure(text="PLAY  →" if local else "INSTALL & PLAY  →")
             self.install.configure(label="Reinstall" if local else "Install only")
             self.preferred = key
@@ -294,6 +371,8 @@ class Window:
             self.selection_title.set("Ready for the next round?")
             self.selection_meta.set("Select a game version on the left.")
             self.action_title.set("Choose your game version")
+            self.show_notes("Select a game version on the left." if self.items else
+                            "No compatible version is available yet. Installed versions can also be played offline.")
         self.manage_button.configure(state="normal" if valid and not self.busy else "disabled")
         self.refresh_button.configure(state="disabled" if self.busy else "normal")
         self.folder_button.configure(state="disabled" if self.busy else "normal")
