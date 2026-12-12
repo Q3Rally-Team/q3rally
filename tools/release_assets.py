@@ -105,7 +105,7 @@ def audit(assets: dict[str, Asset]) -> dict:
     errors, warnings, shaders = [], [], set()
     shader_texts = {}
     for key, asset in assets.items():
-        if key.endswith(".shader"):
+        if key.endswith((".shader", ".mtr")):
             text = strip_comments(asset.read().decode("utf-8", "replace"))
             shader_texts[key] = text
             tokens = re.findall(r'"[^"\n]*"|[^\s{}]+|[{}]', text)
@@ -144,7 +144,7 @@ def audit(assets: dict[str, Asset]) -> dict:
 
     for key, asset in sorted(assets.items()):
         try:
-            if key.endswith(".shader"):
+            if key in shader_texts:
                 for line in shader_texts[key].splitlines():
                     tokens = re.findall(r'"[^"\n]*"|[^\s{}]+', line)
                     if not tokens:
@@ -194,10 +194,19 @@ def audit(assets: dict[str, Asset]) -> dict:
                 offset, length = lumps[0]
                 entities = data[offset:offset + length].decode("utf-8", "replace")
                 for entity in re.findall(r"\{([^{}]*)\}", entities):
-                    values = dict(re.findall(r'"([^"\n]+)"\s*"([^"\n]*)"', entity))
+                    values = {name.lower(): value for name, value in re.findall(
+                        r'"([^"\n]+)"\s*"([^"\n]*)"', entity)}
+                    classname = values.get("classname", "").lower()
                     for name, value in values.items():
-                        if name.lower() in ("model", "model2"):
-                            check(asset.name, value, optional=values.get("classname") == "misc_model")
+                        if name == "model2" and classname == "misc_ferris_wheel" and "*" in value:
+                            try:
+                                variants = max(1, min(8, int(float(values.get("variants", "1")))))
+                            except (ValueError, OverflowError) as error:
+                                raise ValueError("invalid ferris wheel variant count") from error
+                            for variant in range(1, variants + 1):
+                                check(asset.name, value.replace("*", str(variant), 1))
+                        elif name in ("model", "model2"):
+                            check(asset.name, value, optional=classname == "misc_model")
                         elif name.lower() in ("music", "scoreboardmusic", "noise", "sound"):
                             for sound in value.split():
                                 check(asset.name, sound, "sound")

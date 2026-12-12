@@ -151,27 +151,6 @@ textures/q3r_liquids/q3r_lavahell
 	
 }
 
-textures/liquids/flatripplewater_1500
-{
-	qer_editorimage textures/liquids/pool2.tga
-	q3map_globaltexture
-	q3map_lightsubdivide 32
-	//surfaceparm trans
-	//surfaceparm nonsolid
-	surfaceparm noimpact
-	surfaceparm lava
-	surfaceparm nolightmap
-	q3map_surfacelight 500
-	cull disable
-	
-	deformVertexes wave 100 sin 3 2 .1 0.1
-	
-	{
-		map textures/liquids/pool2.tga
-		tcMod turb 0 .2 0 .1
-	}
-}
-
 textures/liquids/clear_ripple2
 
 //	*********************************************************
@@ -276,38 +255,6 @@ textures/liquids/calm_poollight
 			blendfunc add
 			tcmod scale .125 .125	
 			rgbgen identity
-		}
-
-		//	END
-	}
-
-textures/liquids/calm_pool_bgtess
-	{
-		//	*************************************************
-		//	* CALM GREEN WATER POOL Feb 19, 1998		*
-		//	* IF YOU CHANGE THIS PLEASE COMMENT THE CHANGE	*
-		//      * Large tesselations added on May 26, '99
-		//	*************************************************
-
-		// Added to g3map_global texture on May 11, 1999
-		qer_editorimage textures/liquids/pool2.tga
-		qer_trans .5
-		q3map_globaltexture
-
-		surfaceparm trans
-		surfaceparm nonsolid
-		surfaceparm SURF_WET
-		surfaceparm nolightmap
-
-		cull disable
-		tesssize 256
-		deformVertexes wave 256 sin 1 1 1 .1
-
-		{
-			map textures/liquids/pool2.tga
-			blendfunc GL_ONE GL_SRC_COLOR	
-			tcMod scale .03 .03
-			tcMod scroll .001 .001
 		}
 
 		//	END

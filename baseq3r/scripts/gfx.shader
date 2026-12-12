@@ -427,27 +427,6 @@ railCore
 	}
 }
 
-lightningBolt
-{
-	cull none
-	{
-		map gfx/misc/lightning3.tga
-		blendFunc GL_ONE GL_ONE
-//                rgbgen wave sin 1 5.1 0 7.1
-                rgbgen wave sin 1 0.5 0 7.1
-                 tcmod scale  2 1
-		tcMod scroll -5 0
-	}
-    {
-		map gfx/misc/lightning3.tga
-		blendFunc GL_ONE GL_ONE
-//                rgbgen wave sin 1 8.3 0 8.1
-                rgbgen wave sin 1 0.8 0 8.1
-                tcmod scale  -1.3 -1
-		tcMod scroll -7.2 0
-	}
-}
-
 // shader used on the occasional machinegun bullet tracers
 // gfx/misc/tracer defined in sprites.shader
 
@@ -544,65 +523,12 @@ gfx/damage/oil_mark
         }
 }
 
-oldbulletExplosion
-{
-	cull disable
-	{
-		map models/weaphits/bulletscroll.tga
-		blendfunc add
-		tcMod scroll -1.4 0
-	}
-}
-
-bitoutofdatebulletExplosion
-{
-	cull disable
-	{
-		map models/weaphits/bulletscroll2.tga
-		blendfunc gl_one gl_src_alpha
-		rgbGen wave inversesawtooth 0 1 0 2.8 
-		tcMod scroll -1.5 0
-	}
-	{
-		map models/weaphits/bulletscroll2.tga
-		blendfunc gl_one gl_src_alpha
-		rgbGen wave inversesawtooth 0 1 0 2.8 
-		tcMod scroll -1.5 0
-	}
-}
-
 bulletExplosion
 {
 	cull disable
 	{
 		animmap 12 models/weaphits/bullet_0000.tga models/weaphits/bullet_0001.tga models/weaphits/bullet_0002.tga models/weaphits/bullet_0003.tga models/weaphits/bullet_0004.tga models/weaphits/bullet_0005.tga models/weaphits/bullet_0006.tga models/weaphits/bullet_0007.tga 
 		blendfunc add
-	}
-}
-
-lightningExplosion
-{
-	cull disable
-	deformVertexes wave 9 sin 0 1 0 9 
-	{
-		map models/weaphits/elecscroll.tga
-		blendfunc add
-		tcMod scroll -8 0
-	}
-}
-
-bfgExplocsion
-{
-	cull disable
-	{
-		map models/weaphits/bfgscroll.tga
-		blendfunc add
-		tcMod scroll -1.4 0
-	}
-	{
-		map models/weaphits/bfgscroll.tga
-		blendfunc add
-		tcMod scroll -0.6 0
 	}
 }
 
@@ -677,33 +603,6 @@ railExplosion
 		tcMod stretch sawtooth 1.5 -3.5 0 1.1 
 		tcMod rotate -80
 		alphaGen wave inversesawtooth 0 1 0 1.65 
-	}
-}
-
-OLDplasmaExplosion
-{
-	cull disable
-	{
-		map models/weaphits/plasscroll2.tga
-		blendfunc add
-		tcMod scroll -1.2 7
-	}
-}
-
-OLDrailExplosion
-{
-	cull disable
-	{
-		map models/weaphits/railscroll.tga
-		blendfunc blend
-		rgbGen lightingDiffuse
-		tcMod scroll -1 -0.06
-	}
-	{
-		map models/weaphits/plasscroll2.tga
-		blendfunc add
-		rgbGen wave inversesawtooth 0 1 0 0.6 
-		tcMod scroll 0 1
 	}
 }
 
@@ -1136,63 +1035,6 @@ gfx/2d/numbers/minus_32b
 // 14.explosions
 // ------------------------------------------------------------
 
-plasmaExplosion
-{
-	cull disable
-	{
-		clampmap models/weaphits/plasmaboom.tga
-		blendfunc add
-                tcMod stretch triangle .6 0.1 0 8
-                tcmod rotate 999
-                rgbGen wave inversesawtooth 0 1 0 1.5
-	}
-}
-
-railExplosion
-{
-	cull disable
-        {
-		animmap 5 models/weaphits/ring02_1.tga  models/weaphits/ring02_2.tga  models/weaphits/ring02_3.tga models/weaphits/ring02_4.tga gfx/colors/black.tga
-		alphaGen wave inversesawtooth 0 1 0 5
-		blendfunc blend
-	}
-	{
-		animmap 5 models/weaphits/ring02_2.tga  models/weaphits/ring02_3.tga models/weaphits/ring02_4.tga gfx/colors/black.tga gfx/colors/black.tga
-		alphaGen wave sawtooth 0 1 0 5
-		blendfunc blend
-	}
-}
-
-lightningExplosion
-{
-	cull disable
-	{
-		animmap 5 models/weaphits/ring02_1.tga  models/weaphits/ring02_3.tga  models/weaphits/ring02_3.tga gfx/colors/black.tga
-		rgbGen wave inversesawtooth 0 1 0 5
-		blendfunc add
-	}
-	{
-		animmap 5 models/weaphits/ring02_2.tga  models/weaphits/ring02_3.tga  gfx/colors/black.tga gfx/colors/black.tga
-		rgbGen wave sawtooth 0 1 0 5
-		blendfunc add
-	}
-}
-
-bulletExplosion
-{
-	cull disable
-	{
-		animmap 5 models/weaphits/bullet1.tga  models/weaphits/bullet2.tga  models/weaphits/bullet3.tga gfx/colors/black.tga
-		rgbGen wave inversesawtooth 0 1 0 5
-		blendfunc add
-	}
-	{
-		animmap 5 models/weaphits/bullet2.tga  models/weaphits/bullet3.tga  gfx/colors/black.tga gfx/colors/black.tga
-		rgbGen wave sawtooth 0 1 0 5
-		blendfunc add
-	}
-}
-
 rocketExplosion
 {
 	cull disable
@@ -1205,45 +1047,6 @@ rocketExplosion
 		animmap 8 models/weaphits/rlboom/rlboom_2.tga models/weaphits/rlboom/rlboom_3.tga models/weaphits/rlboom/rlboom_4.tga models/weaphits/rlboom/rlboom_5.tga models/weaphits/rlboom/rlboom_6.tga models/weaphits/rlboom/rlboom_7.tga models/weaphits/rlboom/rlboom_8.tga gfx/colors/black.tga
 		rgbGen wave sawtooth 0 1 0 8
 		blendfunc add
-	}
-}
-
-grenadeExplosion
-{
-	cull disable
-	{
-		animmap 5 models/weaphits/glboom/glboom_1.tga  models/weaphits/glboom/glboom_2.tga models/weaphits/glboom/glboom_3.tga
-		rgbGen wave inversesawtooth 0 1 0 5
-		blendfunc add
-	}
-	{
-		animmap 5 models/weaphits/glboom/glboom_2.tga  models/weaphits/glboom/glboom_3.tga gfx/colors/black.tga
-		rgbGen wave sawtooth 0 1 0 5
-		blendfunc add
-	}
-}
-
-bfgExplosion
-{
-	cull disable
-	{
-		animmap 5 models/weaphits/bfgboom/bfgboom_1.tga  models/weaphits/bfgboom/bfgboom_2.tga models/weaphits/bfgboom/bfgboom_3.tga
-		rgbGen wave inversesawtooth 0 1 0 5
-		blendfunc add
-	}
-	{
-		animmap 5 models/weaphits/bfgboom/bfgboom_2.tga models/weaphits/bfgboom/bfgboom_3.tga gfx/colors/black.tga
-		rgbGen wave sawtooth 0 1 0 5
-		blendfunc add
-	}
-}
-
-bloodExplosion		// spurt of blood at point of impact
-{
-	cull disable
-	{
-		animmap 5 models/weaphits/blood201.tga models/weaphits/blood202.tga models/weaphits/blood203.tga models/weaphits/blood204.tga models/weaphits/blood205.tga
-		blendfunc blend
 	}
 }
 
@@ -1548,41 +1351,6 @@ textures/stecki/decal01
 // ------------------------------------------------------------
 // 18.teleporter
 // ------------------------------------------------------------
-
-teleptThis
-{
-	surfaceparm nolightmap
-	cull disable
-	deformVertexes autosprite
-	{
-		clampmap textures/flares/newflare.tga
-		blendfunc add
-		rgbGen wave sawtooth 0 1 0 2 
-		tcMod stretch inversesawtooth 0 1 0 2 
-		tcMod rotate 333
-	}
-	{
-		clampmap textures/flares/lava.tga
-		blendfunc add
-		rgbGen wave sawtooth 0 1 0 0.5 
-		tcMod stretch inversesawtooth 0 1 0 0.5 
-		tcMod rotate -333
-	}
-	{
-		clampmap textures/flares/newflare.tga
-		blendfunc add
-		rgbGen wave sawtooth 0 1 0 1.25 
-		tcMod stretch inversesawtooth 0 1 0 1.25 
-		tcMod rotate 500
-	}
-	{
-		clampmap textures/flares/portalflare.tga
-		blendfunc add
-		rgbGen wave inversesawtooth 0 1 0 4 
-		tcMod stretch sawtooth 0 1 0 4 
-		tcMod rotate 1323
-	}
-}
 
 // ------------------------------------------------------------
 // 19.car gfx

@@ -7,57 +7,13 @@
 // 1.mirror
 // ------------------------------------------------------------
 
-textures/common/mirrortut
-{
-	qer_editorimage textures/common/mirrortut.tga
-	surfaceparm nolightmap
-	portal
-  
-	{
-		map textures/common/mirrortut.tga
-		blendfunc GL_ONE GL_ONE_MINUS_SRC_ALPHA
-		depthWrite
-	}
-       
-        
-
-}
-
 // ------------------------------------------------------------
 // 1b.mirror1
 // ------------------------------------------------------------
 
-textures/common/mirror1
-{
-	qer_editorimage textures/common/mirror1.tga
-	surfaceparm nolightmap
-	portal
-	{
-		map textures/common/mirror1.tga
-		blendfunc GL_ONE GL_ONE_MINUS_SRC_ALPHA
-		depthWrite
-	}
-}
-
 // ------------------------------------------------------------
 // 1c.mirror2
 // ------------------------------------------------------------
-
-textures/common/mirror2
-{
-	qer_editorimage textures/common/qer_mirror.tga
-	surfaceparm nolightmap
-	portal
-	{
-		map textures/common/mirror1.tga
-		blendfunc GL_ONE GL_ONE_MINUS_SRC_ALPHA
-		depthWrite
-	}
-	{
-		map textures/sfx/mirror.tga
-		blendFunc GL_ZERO GL_ONE_MINUS_SRC_COLOR
-	}
-}
 
 // ------------------------------------------------------------
 // 2.rain
@@ -245,17 +201,6 @@ textures/common/hintlocal
 // 14.invisible (solid, transparent polygons, casts shadows)
 // ------------------------------------------------------------
 
-textures/common/invisible 
-{
-	surfaceparm nolightmap			
-        {
-                map textures/common/invisible.tga
-                alphaFunc GE128
-		depthWrite
-		rgbGen vertex
-        }
-}
-
 // ------------------------------------------------------------
 // 15.missileclip
 // ------------------------------------------------------------
@@ -348,20 +293,6 @@ textures/common/origin
 // 22.portal
 // ------------------------------------------------------------
 
-textures/common/portal
-{
-	qer_editorimage textures/common/qer_portal.tga
-	surfaceparm nolightmap
-	portal
-	{
-		map textures/common/mirror1.tga
-		tcMod turb 0 0.25 0 0.05
-		blendfunc GL_ONE GL_ONE_MINUS_SRC_ALPHA
-		depthWrite
-
-	}
-}
-
 // ------------------------------------------------------------
 // 23.slick
 // ------------------------------------------------------------
@@ -405,19 +336,6 @@ textures/common/terrain2
 // ------------------------------------------------------------
 // 26.timportal
 // ------------------------------------------------------------
-
-textures/common/timportal
-{
-	qer_editorimage textures/common/qer_portal.tga
-	portal
-	surfaceparm nolightmap
-	{
-		map textures/common/portal.tga
-		tcMod turb 0 0.25 0 0.05
-		blendFunc GL_ONE GL_SRC_ALPHA
-		depthWrite
-	}
-}
 
 // ------------------------------------------------------------
 // 27.trigger
@@ -503,15 +421,6 @@ textures/common/lightgrid
 // ------------------------------------------------------------
 // 32.q3r_checkpoint_a
 // ------------------------------------------------------------
-
-textures/common/q3r_checkpoint_a
-{
-	qer_editorimage textures/common/q3r_checkpoint_a.tga
-	cull disable
-	{
-		AnimMap 2 textures/common/q3r_checkpoint_a.tga textures/common/q3r_checkpoint_ainv.tga
-	}
-}
 
 // ------------------------------------------------------------
 // 33.energypad
