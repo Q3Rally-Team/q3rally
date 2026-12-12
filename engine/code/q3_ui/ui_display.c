@@ -50,6 +50,7 @@ DISPLAY OPTIONS MENU
 #define ID_BRIGHTNESS		14
 #define ID_SCREENSIZE		15
 #define ID_BACK				16
+#define ID_FOV				18
 
 #define DISPLAY_FRAME_X             24
 #define DISPLAY_FRAME_Y             20
@@ -99,6 +100,7 @@ typedef struct {
 
 	menuslider_s	brightness;
 	menuslider_s	screensize;
+	menulist_s		fov;
 
 // STONELANCE
 //	menubitmap_s	back;
@@ -109,6 +111,77 @@ typedef struct {
 static displayOptionsInfo_t	displayOptionsInfo;
 
 static void UI_DisplayOptionsMenu_Event( void *ptr, int event );
+
+/*
+Field of view (cg_fov, horizontal degrees; cgame clamps to 1..160). The
+list holds the usual steps around the default 106; a value set in the
+console that is not one of them gets its own entry, so the menu shows it
+and changes it only when the player picks another.
+*/
+#define DISPLAY_FOV_DEFAULT	106
+#define DISPLAY_FOV_MAX		16
+
+static const int displayFovSteps[] = { 75, 80, 85, 90, 95, 100, DISPLAY_FOV_DEFAULT, 110, 115, 120, 125, 130 };
+static char displayFovText[DISPLAY_FOV_MAX][24];
+static const char *displayFovNames[DISPLAY_FOV_MAX + 1];
+static int displayFovValues[DISPLAY_FOV_MAX];
+static int displayFovCount;
+
+static void Display_AddFov( int value, qboolean custom ) {
+	if ( displayFovCount >= DISPLAY_FOV_MAX ) {
+		return;
+	}
+	if ( custom ) {
+		Com_sprintf( displayFovText[displayFovCount], sizeof( displayFovText[0] ), "%i (custom)", value );
+	} else if ( value == DISPLAY_FOV_DEFAULT ) {
+		Com_sprintf( displayFovText[displayFovCount], sizeof( displayFovText[0] ), "%i (default)", value );
+	} else {
+		Com_sprintf( displayFovText[displayFovCount], sizeof( displayFovText[0] ), "%i", value );
+	}
+	displayFovNames[displayFovCount] = displayFovText[displayFovCount];
+	displayFovValues[displayFovCount] = value;
+	displayFovCount++;
+	displayFovNames[displayFovCount] = NULL;
+}
+
+/* fills the list and returns the entry for the current cg_fov */
+static int Display_BuildFov( void ) {
+	int current, i;
+	qboolean listed;
+
+	/* cgame registers cg_fov only in a race: archive it from here too, so a
+	 * value picked before the first race is saved */
+	trap_Cvar_Register( NULL, "cg_fov", "106", CVAR_ARCHIVE );
+	current = (int)( trap_Cvar_VariableValue( "cg_fov" ) + 0.5f );
+	listed = ( current < 1 || current > 160 ) ? qtrue : qfalse;
+
+	displayFovCount = 0;
+	displayFovNames[0] = NULL;
+	for ( i = 0; i < ARRAY_LEN( displayFovSteps ); i++ ) {
+		if ( !listed && current < displayFovSteps[i] ) {
+			Display_AddFov( current, qtrue );
+			listed = qtrue;
+		}
+		if ( current == displayFovSteps[i] ) {
+			listed = qtrue;
+		}
+		Display_AddFov( displayFovSteps[i], qfalse );
+	}
+	if ( !listed ) {
+		Display_AddFov( current, qtrue );
+	}
+	for ( i = 0; i < displayFovCount; i++ ) {
+		if ( displayFovValues[i] == current ) {
+			return i;
+		}
+	}
+	for ( i = 0; i < displayFovCount; i++ ) {
+		if ( displayFovValues[i] == DISPLAY_FOV_DEFAULT ) {
+			return i;
+		}
+	}
+	return 0;
+}
 
 static void Display_DrawNavItem( void *self ) {
 	menutext_s *text;
@@ -294,9 +367,15 @@ static void UI_DisplayOptionsMenu_Event( void* ptr, int event ) {
 	case ID_BRIGHTNESS:
 		trap_Cvar_SetValue( "r_gamma", displayOptionsInfo.brightness.curvalue / 10.0f );
 		break;
-	
+
 	case ID_SCREENSIZE:
 		trap_Cvar_SetValue( "cg_viewsize", displayOptionsInfo.screensize.curvalue * 10 );
+		break;
+
+	case ID_FOV:
+		if ( displayOptionsInfo.fov.curvalue >= 0 && displayOptionsInfo.fov.curvalue < displayFovCount ) {
+			trap_Cvar_SetValue( "cg_fov", displayFovValues[displayOptionsInfo.fov.curvalue] );
+		}
 		break;
 
 	case ID_BACK:
@@ -334,7 +413,7 @@ static void UI_DisplayOptionsMenu_Init( void ) {
 	displayOptionsInfo.framel.generic.type		= MTYPE_BITMAP;
 	displayOptionsInfo.framel.generic.name		= ART_FRAMEL;
 	displayOptionsInfo.framel.generic.flags		= QMF_INACTIVE;
-	displayOptionsInfo.framel.generic.x			= 0;  
+	displayOptionsInfo.framel.generic.x			= 0;
 	displayOptionsInfo.framel.generic.y			= 78;
 	displayOptionsInfo.framel.width				= 256;
 	displayOptionsInfo.framel.height			= 329;
@@ -457,7 +536,7 @@ static void UI_DisplayOptionsMenu_Init( void ) {
 	displayOptionsInfo.back.generic.x				= 20;
 	displayOptionsInfo.back.generic.y				= 480 - 50;
 	displayOptionsInfo.back.generic.id				= ID_BACK;
-	displayOptionsInfo.back.generic.callback		= UI_DisplayOptionsMenu_Event; 
+	displayOptionsInfo.back.generic.callback		= UI_DisplayOptionsMenu_Event;
 	displayOptionsInfo.back.string					= "Back";
 	displayOptionsInfo.back.color					= text_color_normal;
 	displayOptionsInfo.back.style					= UI_LEFT | UI_SMALLFONT;
@@ -471,10 +550,22 @@ static void UI_DisplayOptionsMenu_Init( void ) {
 // END
 	Menu_AddItem( &displayOptionsInfo.menu, ( void * ) &displayOptionsInfo.brightness );
 	Menu_AddItem( &displayOptionsInfo.menu, ( void * ) &displayOptionsInfo.screensize );
+
+	displayOptionsInfo.fov.generic.type			= MTYPE_SPINCONTROL;
+	displayOptionsInfo.fov.generic.name			= "Field of view";
+	displayOptionsInfo.fov.generic.flags		= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	displayOptionsInfo.fov.generic.callback		= UI_DisplayOptionsMenu_Event;
+	displayOptionsInfo.fov.generic.id			= ID_FOV;
+	displayOptionsInfo.fov.generic.x			= 400;
+	displayOptionsInfo.fov.generic.y			= y + BIGCHAR_HEIGHT + 2;
+	displayOptionsInfo.fov.itemnames			= displayFovNames;
+	Display_BuildFov();
+	Menu_AddItem( &displayOptionsInfo.menu, ( void * ) &displayOptionsInfo.fov );
 	Menu_AddItem( &displayOptionsInfo.menu, ( void * ) &displayOptionsInfo.back );
 
 	displayOptionsInfo.brightness.curvalue  = trap_Cvar_VariableValue("r_gamma") * 10;
 	displayOptionsInfo.screensize.curvalue  = trap_Cvar_VariableValue( "cg_viewsize")/10;
+	displayOptionsInfo.fov.curvalue = Display_BuildFov();
 
 	/* Menu_AddItem initializes the legacy widgets and overwrites their
 	 * default bounds. Apply the frontend layout after that initialization. */
@@ -483,6 +574,9 @@ static void UI_DisplayOptionsMenu_Init( void ) {
 	Display_SetSliderBounds( &displayOptionsInfo.screensize,
 		ID_SCREENSIZE, "Screen size",
 		DISPLAY_ROW_START_Y + DISPLAY_ROW_HEIGHT + DISPLAY_ROW_GAP );
+	Display_SetBounds( &displayOptionsInfo.fov.generic, ID_FOV,
+		DISPLAY_COLUMN_X, DISPLAY_ROW_START_Y + 2 * ( DISPLAY_ROW_HEIGHT + DISPLAY_ROW_GAP ),
+		DISPLAY_COLUMN_WIDTH, DISPLAY_ROW_HEIGHT, NULL );
 
 	Display_SetBounds( &displayOptionsInfo.back.generic, ID_BACK,
 		DISPLAY_NAV_X, DISPLAY_ACTION_Y, DISPLAY_ACTION_WIDTH,
@@ -522,4 +616,10 @@ void UI_DisplayOptionsMenu( void ) {
 	Frontend_SetBackButton( &displayOptionsInfo.back.generic );
     UI_PushMenu( &displayOptionsInfo.menu );
 	Menu_SetCursorToItem( &displayOptionsInfo.menu, &displayOptionsInfo.brightness );
+}
+
+menuframework_s *UI_WebDisplayMenu( void ) {
+    if ( uis.activemenu != &displayOptionsInfo.menu ) return NULL;
+
+    return &displayOptionsInfo.menu;
 }

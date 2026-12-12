@@ -56,6 +56,10 @@ extern const char *fallbackShader_spotlight_vp;
 extern const char *fallbackShader_spotlight_fp;
 extern const char *fallbackShader_carreflect_vp;
 extern const char *fallbackShader_carreflect_fp;
+extern const char *fallbackShader_cardirt_vp;
+extern const char *fallbackShader_cardirt_fp;
+extern const char *fallbackShader_carflakes_vp;
+extern const char *fallbackShader_carflakes_fp;
 extern const char *fallbackShader_motionblur_vp;
 extern const char *fallbackShader_motionblur_fp;
 extern const char *fallbackShader_wetground_vp;
@@ -122,6 +126,11 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_HazeSun", GLSL_VEC4 },
 	{ "u_HazeWeather", GLSL_VEC4 },
 	{ "u_Overcast", GLSL_FLOAT },
+	{ "u_CarDirt", GLSL_VEC4 },
+	{ "u_CarDirtColor", GLSL_VEC4 },
+	{ "u_CarBoundsMin", GLSL_VEC4 },
+	{ "u_CarBoundsMax", GLSL_VEC4 },
+	{ "u_CarDirtPart", GLSL_FLOAT },
 
 	{ "u_EnableTextures", GLSL_VEC4 },
 
@@ -1630,6 +1639,44 @@ void GLSL_InitGPUShaders(void)
 		numEtcShaders++;
 	}
 
+	// Q3Rally: dirt, wet paint and snow on the cars
+	{
+		attribs = ATTR_POSITION | ATTR_NORMAL | ATTR_POSITION2 | ATTR_NORMAL2;
+		extradefines[0] = '\0';
+
+		if (!GLSL_InitGPUShader(&tr.carDirtShader, "cardirt", attribs, qtrue, extradefines, qtrue, fallbackShader_cardirt_vp, fallbackShader_cardirt_fp))
+		{
+			ri.Error(ERR_FATAL, "Could not load cardirt shader!");
+		}
+
+		GLSL_InitUniforms(&tr.carDirtShader);
+		GLSL_SetUniformInt(&tr.carDirtShader, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
+		GLSL_SetUniformInt(&tr.carDirtShader, UNIFORM_CUBEMAP, TB_CUBEMAP);
+		GLSL_FinishGPUShader(&tr.carDirtShader);
+
+		numEtcShaders++;
+	}
+
+	// Q3Rally Paintshop: metallic and pearl flakes in the car paint
+	{
+		attribs = ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD | ATTR_POSITION2 | ATTR_NORMAL2;
+		extradefines[0] = '\0';
+
+		if (!GLSL_InitGPUShader(&tr.carFlakesShader, "carflakes", attribs, qtrue, extradefines, qtrue, fallbackShader_carflakes_vp, fallbackShader_carflakes_fp))
+		{
+			ri.Error(ERR_FATAL, "Could not load carflakes shader!");
+		}
+
+		GLSL_InitUniforms(&tr.carFlakesShader);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_LIGHTMAP, TB_LIGHTMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_CUBEMAP, TB_CUBEMAP);
+		GLSL_FinishGPUShader(&tr.carFlakesShader);
+
+		numEtcShaders++;
+	}
+
 	// Q3Rally: camera motion blur
 	if (glRefConfig.framebufferObject)
 	{
@@ -1821,6 +1868,8 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.fxaaShader);
 	GLSL_DeleteGPUShader(&tr.spotlightShader);
 	GLSL_DeleteGPUShader(&tr.carReflectShader);
+	GLSL_DeleteGPUShader(&tr.carDirtShader);
+	GLSL_DeleteGPUShader(&tr.carFlakesShader);
 	GLSL_DeleteGPUShader(&tr.motionBlurShader);
 	GLSL_DeleteGPUShader(&tr.wetGroundShader);
 	GLSL_DeleteGPUShader(&tr.hazeShader);

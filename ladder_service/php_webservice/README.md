@@ -11,7 +11,9 @@ Die aktuelle Contract-Version ist **v1.0.8** (Release-Datum **2026-04-13**).
 
 ## Deployment
 
-1. Den gesamten Inhalt dieses Ordners auf den gewünschten Webspace hochladen.
+1. Bei der Erstinstallation den gesamten Inhalt dieses Ordners bereitstellen.
+   Bei einem Update die PHP-Dateien gemeinsam aktualisieren und den bestehenden
+   Datenordner beibehalten.
 2. Sicherstellen, dass PHP 8.0 oder neuer aktiviert ist.
 3. Dem Webserver Schreibrechte für `data/` geben.
 4. Optional `register.php` und `admin.php` für Server-Key-Registrierung und Administration konfigurieren.
@@ -64,6 +66,18 @@ Offline-Key-Bindung und das Profil auf die neue ID umgestellt und Profil und
 Index neu aufgebaut. Vorher wird alles Geänderte nach `data/private/merge-<Zeit>/`
 kopiert. Kommandozeilen-Tools als Webserver-User starten
 (`sudo -u www-data php …`), sonst gehören neu geschriebene Dateien root.
+
+### Achievements
+
+`GET /players/{id}` liefert in `achievementTiers` bis zu 22 Werte in der
+Reihenfolge des Spiels. `0` steht für eine gesperrte Kategorie, `1`–`8`
+für die erreichte Stufe. Fehlende Werte und `null` bedeuten, dass der
+Fortschritt für diese Kategorie noch nicht erfasst wurde.
+
+Uploads älterer Clients mit elf Werten behalten die übrigen Stufen bei.
+Der Dienst leitet Stufen aus den vorhandenen Karrierezählern ab und ergänzt
+lokal erspielte Stufen aus Profil-Snapshots. Bestehende Profile brauchen
+dafür keine Migration.
 
 ### Schreibzugriffe und Limits
 

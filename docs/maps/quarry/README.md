@@ -14,6 +14,14 @@ wer angreift, kommt über die Kante. Herunter geht es überall (man fällt eine 
 tiefer), hinauf nur über die Fahrwege. Wer in die Grube fällt, muss sich den Weg
 wieder hinausfahren.
 
+## Wetter
+
+Regen, 30 % der Zeit (`weather rain`, `weatherChance 30`, Schauer 120 bis 240 s, Stärke
+0,3 bis 0,8, Wind 20 bis 120 u/s). Die Erdwege der Stufen werden dabei matschig und
+glatter (Nässe kostet Grip, im HUD angezeigt). Bei starkem Regen kommen Gewitter.
+Nachgetragen ohne Neukompilieren: der Worldspawn im Entity-Lump der BSP, die `.aas`
+mit `make_aas_proxy.py --checksum` neu gestempelt.
+
 ## Aufbau
 
 - **Sohle:** abgerundetes Rechteck 2200 × 2000 Units auf Höhe −480. In der Mitte die

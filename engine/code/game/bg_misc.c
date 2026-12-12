@@ -248,7 +248,7 @@ Refills vehicle fuel.
                 "item_fuelcan",
                 "sound/items/n_health.ogg",
         { "models/items/fuelcan.md3", NULL, NULL, NULL },
-/* icon */              "icons/fuelcan",
+/* icon */              "icons/fuelcan2",
 /* pickup */    "Fuel Can",
                25,
                IT_HOLDABLE,
@@ -270,7 +270,7 @@ Refills vehicle fuel.
         { "models/weapons2/gauntlet/gauntlet.md3",
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_gauntlet",
-/* pickup */	"Chainsaw",
+/* pickup */	"Harvester Saw",
 		0,
 		IT_WEAPON,
 		WP_GAUNTLET,
@@ -286,7 +286,7 @@ Refills vehicle fuel.
         { "models/weapons2/shotgun/shotgun.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_shotgun",
-/* pickup */	"Shotgun",
+/* pickup */	"Twin Shotgun",
 		10,
 		IT_WEAPON,
 		WP_SHOTGUN,
@@ -302,7 +302,7 @@ Refills vehicle fuel.
         { "models/weapons2/machinegun/machinegun.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_machinegun",
-/* pickup */	"Machinegun",
+/* pickup */	"Spotlight MG",
 		40,
 		IT_WEAPON,
 		WP_MACHINEGUN,
@@ -318,7 +318,7 @@ Refills vehicle fuel.
         { "models/weapons2/grenadel/grenadel.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_grenade",
-/* pickup */	"Grenade Launcher",
+/* pickup */	"Drum Launcher",
 		10,
 		IT_WEAPON,
 		WP_GRENADE_LAUNCHER,
@@ -334,7 +334,7 @@ Refills vehicle fuel.
         { "models/weapons2/rocketl/rocketl.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_rocket",
-/* pickup */	"Rocket Launcher",
+/* pickup */	"Quad Launcher",
 		10,
 		IT_WEAPON,
 		WP_ROCKET_LAUNCHER,
@@ -350,7 +350,7 @@ Refills vehicle fuel.
         { "models/weapons2/lightning/lightning.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_lightning",
-/* pickup */	"Lightning Gun",
+/* pickup */	"Spark Gun",
 		100,
 		IT_WEAPON,
 		WP_LIGHTNING,
@@ -366,7 +366,7 @@ Refills vehicle fuel.
         { "models/weapons2/railgun/railgun.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_railgun",
-/* pickup */	"Railgun",
+/* pickup */	"Turbo Railgun",
 		10,
 		IT_WEAPON,
 		WP_RAILGUN,
@@ -382,7 +382,7 @@ Refills vehicle fuel.
         { "models/weapons2/plasma/plasma.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_plasma",
-/* pickup */	"Plasma Gun",
+/* pickup */	"Plasma Cooler",
 		50,
 		IT_WEAPON,
 		WP_PLASMAGUN,
@@ -398,7 +398,7 @@ Refills vehicle fuel.
         { "models/weapons2/bfg/bfg.md3", 
 		NULL, NULL, NULL},
 /* icon */		"icons/iconw_bfg",
-/* pickup */	"BFG10K",
+/* pickup */	"BFG Blower",
 		20,
 		IT_WEAPON,
 		WP_BFG,
@@ -436,7 +436,7 @@ Refills vehicle fuel.
 	{ "models/weapons2/flamethrower/flamethrower.md3",
 	NULL, NULL, NULL},
 /* icon */	"icons/iconw_flame",
-/* pickup */	"Flame Thrower",
+/* pickup */	"Nitro Flamer",
 	20,
 	IT_WEAPON,
 	WP_FLAME_THROWER,
@@ -703,7 +703,7 @@ Refills vehicle fuel.
 		"models/powerups/holdable/medkit_sphere.md3",
 		NULL, NULL},
 /* icon */		"icons/medkit",
-/* pickup */	"Medkit",
+/* pickup */	"Repair Kit",
 		60,
 		IT_HOLDABLE,
 		HI_MEDKIT,
@@ -1347,6 +1347,42 @@ gitem_t	*BG_FindItemForHoldable( holdable_t pw ) {
 }
 
 
+const holdable_t bg_trunkItems[TRUNK_ITEM_COUNT] = { HI_FUELCAN, HI_TELEPORTER, HI_MEDKIT };
+
+int BG_TrunkBit( holdable_t tag ) {
+#ifndef MISSIONPACK
+	int slot;
+	for ( slot = 0; slot < TRUNK_ITEM_COUNT; slot++ ) {
+		if ( bg_trunkItems[slot] == tag ) {
+			return 1 << slot;
+		}
+	}
+#endif
+	return 0;
+}
+
+int BG_TrunkMask( int value ) {
+	return ( value & TRUNK_FLAG ) ? ( value & TRUNK_MASK ) : 0;
+}
+
+qboolean BG_CanAddHoldable( int value, holdable_t tag ) {
+	int bit = BG_TrunkBit( tag );
+	return !value || ( bit && ( value & TRUNK_FLAG ) && !( BG_TrunkMask( value ) & bit ) );
+}
+
+int BG_HoldableItemIndex( int value ) {
+	int slot;
+	if ( value & TRUNK_FLAG ) {
+		for ( slot = 0; slot < TRUNK_ITEM_COUNT; slot++ ) {
+			if ( BG_TrunkMask( value ) & ( 1 << slot ) ) {
+				return BG_FindItemForHoldable( bg_trunkItems[slot] ) - bg_itemlist;
+			}
+		}
+		return 0;
+	}
+	return value > 0 && value < bg_numItems && bg_itemlist[value].giType == IT_HOLDABLE ? value : 0;
+}
+
 /*
 ===============
 BG_FindItemForWeapon
@@ -1377,10 +1413,37 @@ BG_FindItem
 */
 gitem_t	*BG_FindItem( const char *pickupName ) {
 	gitem_t	*it;
+	int		i;
+	// Q3Rally: the weapons got new display names; the old ones still work
+	// (give, configs, scripts)
+	static const char *oldNames[][2] = {
+		{ "Chainsaw",			"weapon_gauntlet" },
+		{ "Gauntlet",			"weapon_gauntlet" },
+		{ "Machinegun",			"weapon_machinegun" },
+		{ "Shotgun",			"weapon_shotgun" },
+		{ "Grenade Launcher",	"weapon_grenadelauncher" },
+		{ "Rocket Launcher",	"weapon_rocketlauncher" },
+		{ "Lightning Gun",		"weapon_lightning" },
+		{ "Railgun",			"weapon_railgun" },
+		{ "Plasma Gun",			"weapon_plasmagun" },
+		{ "BFG10K",				"weapon_bfg" },
+		{ "Flame Thrower",		"weapon_flamethrower" },
+		{ "Flamethrower",		"weapon_flamethrower" }
+	};
 	
 	for ( it = bg_itemlist + 1 ; it->classname ; it++ ) {
 		if ( !Q_stricmp( it->pickup_name, pickupName ) )
 			return it;
+	}
+
+	for ( i = 0 ; i < ARRAY_LEN( oldNames ) ; i++ ) {
+		if ( Q_stricmp( oldNames[i][0], pickupName ) ) {
+			continue;
+		}
+		for ( it = bg_itemlist + 1 ; it->classname ; it++ ) {
+			if ( !Q_stricmp( it->classname, oldNames[i][1] ) )
+				return it;
+		}
 	}
 
 	return NULL;
@@ -1661,17 +1724,7 @@ return qfalse;
 // Q3Rally Code END
 
        case IT_HOLDABLE:
-               if ( item->giTag == HI_FUELCAN ) {
-                       if ( ps->stats[STAT_HOLDABLE_ITEM] ) {
-                               return qfalse;
-                       }
-                       return qtrue;
-               }
-               // can only hold one item at a time
-               if ( ps->stats[STAT_HOLDABLE_ITEM] ) {
-                       return qfalse;
-               }
-               return qtrue;
+               return BG_CanAddHoldable( ps->stats[STAT_HOLDABLE_ITEM], item->giTag );
 
         case IT_BAD:
             Com_Error( ERR_DROP, "BG_CanItemBeGrabbed: IT_BAD" );
@@ -2305,21 +2358,21 @@ qboolean BG_UnpackEngineState( int packed, float *rpm, float *throttle, int *gea
 
 Q3Rally gametype classification
 
-All "which gametypes are races" decisions live here so a new gametype only
-has to be registered once. GT_GHOST is a normal race in every respect (laps,
-checkpoints, ghost recording/playback, bot route source); it only differs in
-that bots are not allowed.
+Shared race classification lives here. GT_GHOST shares normal racing rules
+without bots. GT_DRAG shares race presentation and weapon restrictions, with
+its own start/timing controller and no bots.
 
 ===============================================================================
 */
 
-/* Every gametype that runs the rally race state machine (start, checkpoints,
-   laps, finish) and therefore records and plays back ghosts. */
+/* Gametypes with race framing (start, progress and finish). Drag has a separate
+   controller; its classification does not opt it into ghost persistence. */
 qboolean BG_GametypeIsRace( int gametype ) {
 	switch ( gametype ) {
 	case GT_RACING:
 	case GT_RACING_DM:
 	case GT_SPRINT:
+	case GT_DRAG:
 	case GT_TEAM_RACING:
 	case GT_TEAM_RACING_DM:
 	case GT_ELIMINATION:
@@ -2336,6 +2389,7 @@ qboolean BG_GametypeIsTimedRace( int gametype ) {
 	switch ( gametype ) {
 	case GT_RACING:
 	case GT_SPRINT:
+	case GT_DRAG:
 	case GT_TEAM_RACING:
 	case GT_SINGLE_PLAYER:
 	case GT_GHOST:
@@ -2359,7 +2413,7 @@ qboolean BG_GametypeHasRaceFinish( int gametype ) {
 }
 
 qboolean BG_GametypeAllowsBots( int gametype ) {
-	return ( gametype != GT_GHOST ) ? qtrue : qfalse;
+	return gametype != GT_GHOST ? qtrue : qfalse;
 }
 
 /* Name matched against the "gametype" key of map entities. GT_GHOST uses the
@@ -2369,6 +2423,7 @@ const char *BG_GametypeEntityName( int gametype ) {
 	case GT_RACING:         return "racing";
 	case GT_RACING_DM:      return "racing_dm";
 	case GT_SPRINT:         return "sprint";
+	case GT_DRAG:           return "drag";
 	case GT_SINGLE_PLAYER:  return "single";
 	case GT_DERBY:          return "derby";
 	case GT_LCS:            return "lcs";
@@ -2392,6 +2447,7 @@ const char *BG_GametypeDisplayName( int gametype ) {
 	case GT_RACING:         return "Racing";
 	case GT_RACING_DM:      return "Racing Deathmatch";
 	case GT_SPRINT:         return "Sprint";
+	case GT_DRAG:           return "Drag Race";
 	case GT_SINGLE_PLAYER:  return "Single Player";
 	case GT_DERBY:          return "Demolition Derby";
 	case GT_LCS:            return "Last Car Standing";

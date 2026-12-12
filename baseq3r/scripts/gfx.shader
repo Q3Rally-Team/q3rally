@@ -1804,6 +1804,21 @@ gfx/ghost/vehicle
 	}
 }
 
+// The minimap's arrow and dots (cg_hud_modern.c MM_AddMarkers): flat
+// polygons just under its camera, colour from the vertices, over the world
+gfx/hud/minimap_marker
+{
+	nopicmip
+	cull none
+	sort nearest
+	{
+		map $whiteimage
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
 // Racing line on the road (cg_racingLine, cg_rally_racingline.c):
 // colour and fade come from the vertices
 gfx/misc/racingline

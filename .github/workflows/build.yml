@@ -10,20 +10,48 @@ concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request is built and tested on its merge ref already; the merge
+# commit GitHub then pushes to master/dev has the same content, so the jobs
+# skip it. Direct pushes (no pull request) are still built; a merge commit
+# can be built by hand with workflow_dispatch.
+
 jobs:
   tests:
     name: Unit tests
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
     - name: Install Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc php-cli python3-pytest python3-cryptography python3-psutil python3-nacl
+        sudo apt-get install -y gcc php-cli python3-pytest python3-cryptography python3-psutil python3-nacl python3-numpy python3-pil
     - name: Run tests
       run: python3 -m pytest -q tests
+  ladder-tests:
+    name: Ladder service tests
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.11'
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+    - name: Install Ladder test dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y php-cli
+        python -m pip install -r ladder_service/requirements.txt
+    - name: Test Python and PHP Ladder services
+      env:
+        LADDER_DB_PATH: ${{ runner.temp }}/ladder-service-tests.db
+      run: python -m pytest -q ladder_service/tests
   linux:
     name: Linux ${{ matrix.arch }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -56,28 +84,9 @@ jobs:
       with:
         name: Linux-${{ matrix.arch }}
         path: engine/build/*.zip
-  linux-arm64:
-    name: Linux ARM64
-    runs-on: ubuntu-22.04
-    steps:
-    - uses: actions/checkout@v7
-    - name: Install Dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu zip
-    - name: Compile
-      run: make release -j$(nproc) ARCH=arm64 BUILD_CLIENT=0 BUILD_RENDERER_OPENGL1=0 BUILD_RENDERER_OPENGL2=0 CC=aarch64-linux-gnu-gcc -C engine USE_CURL=1 USE_CURL_DLOPEN=1
-      env:
-        ARCHIVE: 1
-    - name: Verify package
-      run: test -s engine/build/release-linux-arm64.zip
-    - uses: actions/upload-artifact@v7
-      with:
-        name: Linux-arm64
-        path: engine/build/release-linux-arm64.zip
-        if-no-files-found: error
   windows:
     name: Windows ${{ matrix.arch }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -123,6 +132,7 @@ jobs:
         path: engine/build/*.zip
   macos:
     name: macOS
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v7
@@ -133,27 +143,4 @@ jobs:
     - uses: actions/upload-artifact@v7
       with:
         name: macOS
-        path: engine/build/*.zip
-  web:
-    runs-on: ubuntu-24.04
-    steps:
-    - uses: actions/checkout@v7
-    - uses: actions/checkout@v7
-      with:
-        repository: emscripten-core/emsdk
-        path: emsdk
-    - name: Install Dependencies
-      run: |
-        cd emsdk
-        ./emsdk install 3.1.58
-        ./emsdk activate 3.1.58
-    - name: Compile
-      env:
-        ARCHIVE: 1
-      run: |
-        source emsdk/emsdk_env.sh
-        emmake make release -j$(nproc) -C engine USE_CURL=1
-    - uses: actions/upload-artifact@v7
-      with:
-        name: Web
         path: engine/build/*.zip

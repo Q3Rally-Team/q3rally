@@ -2,10 +2,11 @@
 	map "q3r_crossroads"
 	longname "Crossroads V0.2"
 	type "q3r_ctf4"
+	bots "Kuro Emma Carla Tanya Jennifer Carter Chloe"
 	starts "8"
 	weapons "SG,RL"
 	powerups "4"
+	botsupport "Ok"
 	teams "4"
-	bots "Chloe Jim Zack Paul Tobias Josh Tony"
-	botsupport "yes"
+	testmap "1"
 }

@@ -65,6 +65,7 @@ typedef struct {
 	weatherPhase_t phase;
 	int			nextChange;
 	int			type;			// precipitation of the current or last shower
+	int			nextType;		// of the next shower, picked when the dry spell starts
 
 	// for the match report: how long the ground out in the weather was
 	// wet or snowed in while the match ran (ms)
@@ -300,11 +301,31 @@ static int G_WeatherPickType( void ) {
 	return gw.snow ? WEATHER_SNOW : WEATHER_RAIN;
 }
 
+/*
+=================
+G_WeatherForecast
+
+The next shower for the HUD (CS_WEATHERNEXT): its kind is picked when the
+dry spell starts, so the forecast says what comes. None while it rains or
+snows, with no shower to come, or for a fixed g_weather.
+=================
+*/
+static void G_WeatherForecast( qboolean dry ) {
+	if ( dry && gw.mode == 1 && gw.nextChange != 0x7fffffff ) {
+		gw.nextType = G_WeatherPickType();
+		trap_SetConfigstring( CS_WEATHERNEXT, va( "%i %i", gw.nextType, gw.nextChange ) );
+	} else {
+		gw.nextType = WEATHER_NONE;
+		trap_SetConfigstring( CS_WEATHERNEXT, "" );
+	}
+}
+
 static void G_WeatherStartShower( qboolean instant ) {
 	int ramp = instant ? 0 : G_WeatherRandomTime( WEATHER_RAMP_MIN, WEATHER_RAMP_MAX );
 	float strength = gw.strengthMin + random() * ( gw.strengthMax - gw.strengthMin );
 
-	gw.type = G_WeatherPickType();
+	gw.type = gw.nextType != WEATHER_NONE ? gw.nextType : G_WeatherPickType();
+	G_WeatherForecast( qfalse );
 	G_WeatherPublish( gw.type, ramp, strength, instant );
 	gw.phase = WPHASE_SHOWER;
 	gw.nextChange = level.time + ( ramp + G_WeatherRandomTime( gw.cycleMin, gw.cycleMax ) ) * 1000;
@@ -325,6 +346,9 @@ static void G_WeatherStart( qboolean instant ) {
 	if ( g_gametype.integer == GT_GHOST ) {
 		gw.mode = 0;			// Ghost Race laps must be comparable
 	}
+
+	gw.nextType = WEATHER_NONE;
+	G_WeatherForecast( qfalse );
 
 	switch ( gw.mode ) {
 	case 2:
@@ -358,6 +382,7 @@ static void G_WeatherStart( qboolean instant ) {
 		// the first dry spell is cut short at random, so maps do not all
 		// stay dry for the same time after loading
 		gw.nextChange = G_WeatherDrySpellEnd( random() );
+		G_WeatherForecast( qtrue );
 	}
 }
 
@@ -403,6 +428,7 @@ void G_RunWeather( void ) {
 		case WPHASE_PASSING:
 			gw.phase = WPHASE_DRY;
 			gw.nextChange = G_WeatherDrySpellEnd( 1.0f );
+			G_WeatherForecast( qtrue );
 			break;
 		}
 	}

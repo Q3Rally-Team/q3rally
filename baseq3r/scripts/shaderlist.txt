@@ -22,6 +22,7 @@ heads
 q3map2_q3r_nightcity
 autoball
 q3r_ctf_04
+q3r_trophy
 q3r_fx
 ame_desert
 arctic
@@ -39,5 +40,14 @@ q3r_david4
 q3r_lanterns
 q3r_rail
 q3r_rooftop
+q3r_coolingtower
 q3r_riviera
+q3r_timberrun
 q3r_quarry
+startlight
+q3r_weapons
+q3r_drag
+q3r_figure8
+q3r_tutorial
+q3r_school
+q3r_funland

@@ -31,6 +31,7 @@ START SERVER MENU *****
 
 
 #include "ui_local.h"
+#include "ui_rally_offline.h"
 #include "ui_rally_frontend.h"
 
 #define GAMESERVER_SELECT		"menu/art/maps_select"
@@ -85,7 +86,7 @@ START SERVER MENU *****
 
 static vec4_t startServerTextColor = UI_FRONTEND_COLOR_TEXT;
 static vec4_t startServerMutedColor = UI_FRONTEND_COLOR_MUTED;
-static vec4_t startServerAccentColor = UI_FRONTEND_COLOR_ACCENT;
+static vec4_t startServerAccentColor = UI_SHOWCASE_ACCENT;
 
 
 typedef struct {
@@ -119,7 +120,7 @@ static startserver_t s_startserver;
 
 static void StartServer_MenuEvent( void *ptr, int event );
 static void StartServer_Update( void );
-static const char *gametype_items[17];
+static const char *gametype_items[18];
 
 static int StartServer_CvarIntOrDefault( const char *name, int defaultValue ) {
 	char value[32];
@@ -168,10 +169,11 @@ static void StartServer_DrawAction( void *self ) {
                 return;
         }
 
-        Frontend_DrawButton( button->generic.left, button->generic.top,
-                button->generic.right - button->generic.left,
-                button->generic.bottom - button->generic.top,
-                button->string, 1.0f, focus, UI_FRONTEND_TEXT_CENTER );
+        if ( button == &s_startserver.next ) {
+                Frontend_DrawShowcaseAction( &button->generic, "RACE SETUP", 1.0f );
+                return;
+        }
+        Frontend_DrawShowcaseSecondary( &button->generic, button->string, 1.0f, focus );
 }
 
 static void StartServer_DrawGametype( void *self ) {
@@ -192,6 +194,14 @@ static void StartServer_DrawGametype( void *self ) {
                 label, 1.0f, focus, UI_FRONTEND_TEXT_LEFT );
 }
 
+static qhandle_t StartServer_MapShot( const char *map ) {
+        char path[MAX_QPATH];
+        qhandle_t shader;
+        Com_sprintf( path, sizeof( path ), "levelshots/%s", map );
+        shader = trap_R_RegisterShaderNoMip( path );
+        return shader ? shader : trap_R_RegisterShaderNoMip( GAMESERVER_MISSING_MAP_SHOT );
+}
+
 static void StartServer_DrawMapList( void *self ) {
         menulist_s *list;
         int i;
@@ -210,6 +220,9 @@ static void StartServer_DrawMapList( void *self ) {
                 int index;
                 int y;
                 char name[64];
+                qhandle_t thumbnail;
+                qboolean selected;
+                vec4_t card = UI_SHOWCASE_SURFACE;
 
                 index = list->top + i;
                 if ( index < 0 || index >= s_startserver.nummaps ) {
@@ -217,12 +230,20 @@ static void StartServer_DrawMapList( void *self ) {
                 }
                 y = STARTSERVER_LIST_Y + i *
                         ( STARTSERVER_ROW_HEIGHT + STARTSERVER_ROW_GAP );
-                StartServer_FitText( name, sizeof( name ),
-                        s_startserver.maplistname[index], 220 );
-                Frontend_DrawNavButton( STARTSERVER_ROW_X, y,
-                        STARTSERVER_BUTTON_WIDTH, STARTSERVER_ROW_HEIGHT,
-                        name, 1.0f, index == list->curvalue,
-                        UI_FRONTEND_TEXT_LEFT );
+                selected = index == list->curvalue;
+                if ( selected ) {
+                        card[0] = 0.22f;
+                        card[1] = 0.11f;
+                }
+                UI_FillRect( STARTSERVER_ROW_X, y, STARTSERVER_BUTTON_WIDTH, STARTSERVER_ROW_HEIGHT, card );
+                if ( selected ) {
+                        UI_FillRect( STARTSERVER_ROW_X, y, 2, STARTSERVER_ROW_HEIGHT, startServerAccentColor );
+                }
+                thumbnail = StartServer_MapShot( s_startserver.maplist[index] );
+                if ( thumbnail ) UI_DrawHandlePic( STARTSERVER_ROW_X + 5, y + 2, 36, 20, thumbnail );
+                StartServer_FitText( name, sizeof( name ), s_startserver.maplistname[index], STARTSERVER_BUTTON_WIDTH - 54 );
+                Frontend_DrawText( STARTSERVER_ROW_X + 49, y + 8, name, UI_LEFT | UI_SMALLFONT,
+                                   selected ? startServerTextColor : startServerMutedColor );
         }
 
         /* More tracks than rows: show a scrollbar and a "first-last / total"
@@ -341,20 +362,18 @@ static void StartServer_Draw( void ) {
         Frontend_DrawPanel( STARTSERVER_FRAME_X, STARTSERVER_FRAME_Y,
                 STARTSERVER_FRAME_WIDTH, STARTSERVER_FRAME_HEIGHT, 1.0f,
                 UI_FRONTEND_STYLE_FRAME );
-        Frontend_DrawText( STARTSERVER_FRAME_X + 24, STARTSERVER_FRAME_Y + 24,
-                "Create server", UI_LEFT | UI_BIGFONT, startServerTextColor );
-        Frontend_DrawText( STARTSERVER_FRAME_X + 24, STARTSERVER_FRAME_Y + 48,
-                "Choose a game type and track", UI_LEFT | UI_SMALLFONT,
-                startServerMutedColor );
+        Frontend_DrawShowcaseTitle( STARTSERVER_FRAME_X + 24, STARTSERVER_FRAME_Y + 14,
+                s_startserver.multiplayer ? "03 / HOST ONLINE" : "03 / OFFLINE",
+                "CHOOSE A TRACK", 1.0f );
         Frontend_DrawStatusChip( STARTSERVER_FRAME_X + STARTSERVER_FRAME_WIDTH - 96,
-                STARTSERVER_FRAME_Y + 26, "Host", startServerAccentColor, 1.0f );
+                STARTSERVER_FRAME_Y + 26, s_startserver.multiplayer ? "Host" : "Local",
+                startServerAccentColor, 1.0f );
 
         Frontend_DrawCard( STARTSERVER_LIST_X, STARTSERVER_LIST_Y - 22,
                 STARTSERVER_LIST_WIDTH, STARTSERVER_LIST_HEIGHT + 22,
                 1.0f, qfalse );
-        Frontend_DrawCard( STARTSERVER_DETAIL_X, STARTSERVER_DETAIL_Y,
-                STARTSERVER_DETAIL_WIDTH, STARTSERVER_DETAIL_HEIGHT,
-                1.0f, qfalse );
+        Frontend_DrawShowcasePanel( STARTSERVER_DETAIL_X, STARTSERVER_DETAIL_Y,
+                STARTSERVER_DETAIL_WIDTH, STARTSERVER_DETAIL_HEIGHT, 1.0f );
         Frontend_DrawText( STARTSERVER_LIST_X + 16, STARTSERVER_LIST_Y - 20,
                 "Available tracks", UI_LEFT | UI_SMALLFONT,
                 startServerMutedColor );
@@ -366,13 +385,7 @@ static void StartServer_Draw( void ) {
 
         if ( s_startserver.nummaps > 0 && s_startserver.currentmap >= 0 &&
              s_startserver.currentmap < s_startserver.nummaps ) {
-                Com_sprintf( imageName, sizeof( imageName ), "levelshots/%s",
-                        s_startserver.maplist[s_startserver.currentmap] );
-                mapShader = trap_R_RegisterShaderNoMip( imageName );
-                if ( !mapShader ) {
-                        mapShader = trap_R_RegisterShaderNoMip(
-                                GAMESERVER_MISSING_MAP_SHOT );
-                }
+                mapShader = StartServer_MapShot( s_startserver.maplist[s_startserver.currentmap] );
                 if ( mapShader ) {
                         UI_DrawHandlePic( STARTSERVER_DETAIL_X + 16,
                                 STARTSERVER_DETAIL_Y + 42, 224, 126,
@@ -383,7 +396,7 @@ static void StartServer_Draw( void ) {
                         STARTSERVER_DETAIL_WIDTH - 32 );
                 Frontend_DrawText( STARTSERVER_DETAIL_X + 16,
                         STARTSERVER_DETAIL_Y + 188, imageName,
-                        UI_LEFT | UI_BIGFONT, startServerTextColor );
+                        UI_LEFT | UI_SMALLFONT, startServerTextColor );
                 for ( i = 0; i < s_startserver.numstats && i < 5; i++ ) {
                 Frontend_DrawText( STARTSERVER_DETAIL_X + 16,
                                 STARTSERVER_DETAIL_Y + 216 + i * 18,
@@ -423,14 +436,15 @@ static const char *gametype_items[] = {
 	"Domination",
     "King of the Hill",
     "Autoball",
+    "Drag Race",
 	0
 };
 
 // gametype_items[gametype_remap2[s_serveroptions.gametype]]
 // gametype_remap maps display-list index -> raw GT_ value (used when starting server)
 // gametype_remap2 maps raw GT_ value -> gametype_items display index
-// Team gametypes start at GT_TEAM=16; indices 9-15 are unused gaps filled with 0.
-static int gametype_remap[] = {GT_RACING, GT_RACING_DM, GT_SPRINT, GT_GHOST, GT_DERBY, GT_LCS, GT_ELIMINATION, GT_DEATHMATCH, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM, GT_CTF, GT_CTF4, GT_DOMINATION, GT_KOTH, GT_AUTOBALL};
+// Team gametypes start at GT_TEAM=16; indices 10-15 are unused gaps filled with 0.
+static int gametype_remap[] = {GT_RACING, GT_RACING_DM, GT_SPRINT, GT_GHOST, GT_DERBY, GT_LCS, GT_ELIMINATION, GT_DEATHMATCH, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM, GT_CTF, GT_CTF4, GT_DOMINATION, GT_KOTH, GT_AUTOBALL, GT_DRAG};
 static int gametype_remap2[] = {
 	0,  // GT_RACING          = 0
 	1,  // GT_RACING_DM       = 1
@@ -441,7 +455,7 @@ static int gametype_remap2[] = {
 	7,  // GT_DEATHMATCH      = 6
 	2,  // GT_SPRINT          = 7
 	3,  // GT_GHOST           = 8
-	0,  // 9  (unused)
+	16, // GT_DRAG            = 9
 	0,  // 10 (unused)
 	0,  // 11 (unused)
 	0,  // 12 (unused)
@@ -656,9 +670,11 @@ static void UI_SetupMapStatsForArena( int arena ){
 
 	s_startserver.numstats = 0;
 	for (i = 0; i < MAX_MAPSTATS; i++){
+		/* still evaluated for a missing key: it sets the track length and
+		   reverse defaults the racing options use */
 		s = UI_GetStatValue(info, i);
 
-		if (!s || !strcmp(s, ""))
+		if (!s || !strcmp(s, "") || !Info_ValueForKey( info, UI_GetStatKey( i ) )[0])
 			continue;
 
 		Com_sprintf(s_startserver.mapstats[s_startserver.numstats], 128, "%30s %s", UI_GetStatName(i), s);
@@ -684,6 +700,8 @@ static const struct {
         { "q3r_racing_dm", GT_RACING_DM },
         { "q3r_sprint", GT_SPRINT },
         { "q3r_ghost", GT_GHOST },
+        { "q3r_drag", GT_DRAG },
+        { "drag", GT_DRAG },
         { "q3r_derby", GT_DERBY },
         { "q3r_lcs", GT_LCS },
         { "q3r_elimination", GT_ELIMINATION },
@@ -1238,6 +1256,9 @@ void UI_StartServerMenu( qboolean multiplayer ) {
 	s_startserver.multiplayer = multiplayer;
 	Frontend_SetBackButton( &s_startserver.back.generic );
     UI_PushMenu( &s_startserver.menu );
+	/* drawn like the WebUI's offline step 1 (ui_rally_offline.c) */
+	Offline_InstallTrack( &s_startserver.menu );
+	if ( trap_Cvar_VariableValue( "ui_offlineDump" ) ) Offline_Dump();
 }
 
 
@@ -1293,7 +1314,7 @@ SERVER OPTIONS MENU *****
 
 static vec4_t serverOptionsTextColor = UI_FRONTEND_COLOR_TEXT;
 static vec4_t serverOptionsMutedColor = UI_FRONTEND_COLOR_MUTED;
-static vec4_t serverOptionsAccentColor = UI_FRONTEND_COLOR_ACCENT;
+static vec4_t serverOptionsAccentColor = UI_SHOWCASE_ACCENT;
 
 
 typedef struct {
@@ -1311,6 +1332,8 @@ typedef struct {
 	menuradiobutton_s	kothOvertime;
 	menufield_s			kothOvertimeHold;
 	menulist_s			autoballBalls;
+	menulist_s			dragBestOf;
+	menulist_s			dragTourney;
 	menulist_s			autoballBallSize;
 	menulist_s			autoballBallGravity;
 	menuradiobutton_s	friendlyfire;
@@ -1321,6 +1344,7 @@ typedef struct {
 	menufield_s			dominationCaptureDelay;
 	menulist_s			trackLength;
 	menulist_s                      reversed;
+	menulist_s			weather;		/* g_weather */
         menuradiobutton_s       pure;
 	menuradiobutton_s       eliminationWeapons;
 	menufield_s				minPlayers;
@@ -1336,6 +1360,7 @@ typedef struct {
 	int					gametype;
 	char				mapnamebuffer[32];
 	char				playerNameBuffers[PLAYER_SLOTS][16];
+	qhandle_t humanAvatar;
 
 
 	qboolean			newBot;
@@ -1363,6 +1388,15 @@ static char *track_length_list[] = {
 static const char *reversed_list[] = {
 	"No",
 	"Yes",
+	0
+};
+
+/* g_weather 0..3 */
+static const char *weather_list[] = {
+	"Dry",
+	"As the map",
+	"Rain",
+	"Snow",
 	0
 };
 
@@ -1404,6 +1438,8 @@ static const char *botSkill_list[] = {
 
 // Autoball mutators: menu entries and the cvar values behind them
 static const char *autoball_balls_list[] = { "1", "2", "3", 0 };
+static const char *drag_best_of_list[] = { "1", "3", "5", "7", 0 };	/* heats per match */
+static const char *drag_tourney_list[] = { "Off", "4 drivers", "8 drivers", "16 drivers", 0 };
 static const char *autoball_size_list[] = { "Normal", "Small", "Big", "Giant", 0 };
 static const float autoball_size_values[] = { 1.0f, 0.7f, 1.4f, 2.0f };
 static const char *autoball_gravity_list[] = { "Normal", "Light", "Moon", "Heavy", 0 };
@@ -1541,7 +1577,7 @@ static void ServerOptions_Start( void ) {
 	char	buf[64];
 
 	timelimit	 = atoi( s_serveroptions.timelimit.field.buffer );
-	fraglimit	 = ( s_serveroptions.gametype == GT_SPRINT ) ? 1 : atoi( s_serveroptions.fraglimit.field.buffer );
+	fraglimit	 = ( s_serveroptions.gametype == GT_SPRINT || s_serveroptions.gametype == GT_DRAG ) ? 1 : atoi( s_serveroptions.fraglimit.field.buffer );
 	flaglimit	 = atoi( s_serveroptions.flaglimit.field.buffer );
 	kothPtsTick	 = atoi( s_serveroptions.kothPtsTick.field.buffer );
 	kothPtsCapture = atoi( s_serveroptions.kothPtsCapture.field.buffer );
@@ -1560,6 +1596,9 @@ static void ServerOptions_Start( void ) {
 	trackLengthValue = ServerOptions_TrackLengthValueFromIndex( trackLength );
 	reversed     = s_serveroptions.reversed.curvalue;
 	eliminationWeapons = s_serveroptions.eliminationWeapons.curvalue;
+	if ( s_serveroptions.gametype != GT_GHOST ) {		/* Ghost Race is always dry */
+		trap_Cvar_SetValue( "g_weather", s_serveroptions.weather.curvalue );
+	}
 
 	//set maxclients
 	for( n = 0, maxclients = 0; n < PLAYER_SLOTS; n++ ) {
@@ -1570,6 +1609,23 @@ static void ServerOptions_Start( void ) {
 			continue;
 		}
 		maxclients++;
+	}
+	if ( s_serveroptions.gametype == GT_DRAG ) {
+		int bestOf = (int)Com_Clamp( 0, 3, s_serveroptions.dragBestOf.curvalue );
+		int tourney = (int)Com_Clamp( 0, 3, s_serveroptions.dragTourney.curvalue );
+		trap_Cvar_SetValue( "ui_drag_bestof", bestOf );
+		trap_Cvar_SetValue( "g_dragBestOf", 1 + 2 * bestOf );
+		trap_Cvar_SetValue( "ui_drag_tourney", tourney );
+		trap_Cvar_SetValue( "g_dragTournament", tourney ? 1 : 0 );
+		if ( tourney ) {
+			trap_Cvar_SetValue( "g_dragTournamentSize", 4 << ( tourney - 1 ) );
+		}
+		/* a tournament swaps the two bots on the strip between matches */
+		maxclients = tourney ? 4 : 2;
+		trackLengthValue = 0;
+		reversed = 0;
+		timelimit = 0;
+		flaglimit = 0;
 	}
 
 	switch( s_serveroptions.gametype ) {
@@ -1811,6 +1867,16 @@ static void ServerOptions_InitPlayerItems( void ) {
                         Q_strncpyz( s_serveroptions.playerNameBuffers[n], "----", sizeof( s_serveroptions.playerNameBuffers[n] ) );
                 }
         }
+	if ( s_serveroptions.gametype == GT_DRAG ) {
+		/* Two lanes: the second slot takes a human, a bot or nobody. */
+		for ( n = 0; n < PLAYER_SLOTS; n++ ) {
+			if ( n >= 2 ) {
+				s_serveroptions.playerType[n].curvalue = 2;
+				s_serveroptions.playerType[n].generic.flags |= QMF_HIDDEN | QMF_INACTIVE;
+				s_serveroptions.playerName[n].generic.flags |= QMF_HIDDEN | QMF_INACTIVE;
+			}
+		}
+	}
 }
 
 
@@ -2028,32 +2094,14 @@ static void ServerOptions_InitBotNames( void ) {
                 return;
         }
 
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[1], "Bobby", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[2], "Carla", 16 );
-
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[3], "Paul", 16 );
-		}    
-		else {
-			s_serveroptions.playerType[3].curvalue = 2;
+	if ( s_serveroptions.gametype == GT_DRAG ) {
+		/* One rival in the second lane; Carla "launches hard". */
+		for ( n = startIndex; n < PLAYER_SLOTS; n++ ) {
+			s_serveroptions.playerType[n].curvalue = 2;
+			Q_strncpyz( s_serveroptions.playerNameBuffers[n], "----", sizeof( s_serveroptions.playerNameBuffers[n] ) );
 		}
-		s_serveroptions.playerType[4].curvalue = 2;
-		s_serveroptions.playerType[5].curvalue = 2;
-
-		Q_strncpyz( s_serveroptions.playerNameBuffers[6], "Alexandra", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[7], "Sam", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[8], "Dean", 16 );
-
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[9], "Janine", 16 );
-		}
-		else {
-			s_serveroptions.playerType[9].curvalue = 2;
-		}
-		s_serveroptions.playerType[10].curvalue = 2;
-		s_serveroptions.playerType[11].curvalue = 2;
-
+		s_serveroptions.playerType[1].curvalue = 1;
+		Q_strncpyz( s_serveroptions.playerNameBuffers[1], "Carla", sizeof( s_serveroptions.playerNameBuffers[1] ) );
 		return;
 	}
 
@@ -2102,6 +2150,21 @@ static void ServerOptions_InitBotNames( void ) {
 		s_serveroptions.playerType[count].curvalue = 0;
 	}
 
+	// split the seeded field evenly: the arena's "teams" says whether the
+	// map has four bases
+	if ( s_serveroptions.gametype >= GT_TEAM ) {
+		int field = count;
+		int teams = ( ServerOptions_AllowsFourTeams() &&
+			strchr( Info_ValueForKey( arenaInfo, "teams" ), '4' ) ) ? 4 : 2;
+
+		for ( n = 0; n < field; n++ ) {
+			s_serveroptions.playerTeam[n].curvalue = n * teams / field;
+		}
+		for ( ; n < PLAYER_SLOTS; n++ ) {
+			s_serveroptions.playerTeam[n].curvalue = n & 1;
+		}
+	}
+
 	// close off the rest by default
 	for( ;count < PLAYER_SLOTS; count++ ) {
 		if( s_serveroptions.playerType[count].curvalue == 1 ) {
@@ -2123,6 +2186,10 @@ static void ServerOptions_SetMenuItems( void ) {
 	switch( s_serveroptions.gametype ) {
 
 	case GT_SPRINT:
+	case GT_DRAG:
+		/* best of 3 until the player picks something else */
+		s_serveroptions.dragBestOf.curvalue = (int)Com_Clamp( 0, 3, StartServer_CvarIntOrDefault( "ui_drag_bestof", 1 ) );
+		s_serveroptions.dragTourney.curvalue = (int)Com_Clamp( 0, 3, StartServer_CvarIntOrDefault( "ui_drag_tourney", 0 ) );
 		Q_strncpyz( s_serveroptions.fraglimit.field.buffer, "1", sizeof( s_serveroptions.fraglimit.field.buffer ) );
 		Com_sprintf( s_serveroptions.timelimit.field.buffer, 4, "%i", (int)Com_Clamp( 0, 999, trap_Cvar_VariableValue( "ui_racing_timelimit" ) ) );
 		break;
@@ -2267,6 +2334,7 @@ static void ServerOptions_SetMenuItems( void ) {
 	s_serveroptions.pure.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "sv_pure" ) );
 	s_serveroptions.trackLength.curvalue = ServerOptions_TrackLengthIndexFromValue( (int)trap_Cvar_VariableValue( "ui_racing_tracklength" ) );
 	s_serveroptions.reversed.curvalue = (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "ui_racing_trackreversed" ) );
+	s_serveroptions.weather.curvalue = (int)Com_Clamp( 0, 3, trap_Cvar_VariableValue( "g_weather" ) );
 
 	// set the map pic
 	Com_sprintf( picname, 64, "levelshots/%s", s_startserver.maplist[s_startserver.currentmap] );
@@ -2419,6 +2487,8 @@ static void ServerOptions_DrawToggle( void *self ) {
                 toggle->curvalue ? "On" : "Off" );
 }
 
+static void ServerPlayerIcon( const char *modelAndSkin, char *iconName, int iconNameMaxSize );
+
 static void ServerOptions_DrawPlayerName( void *self ) {
         menutext_s *nameItem;
         int slot;
@@ -2426,6 +2496,7 @@ static void ServerOptions_DrawPlayerName( void *self ) {
         qboolean focus;
         char name[32];
         char type[16];
+        qhandle_t portrait = 0;
 
         nameItem = (menutext_s *)self;
         slot = nameItem->generic.id;
@@ -2454,16 +2525,28 @@ static void ServerOptions_DrawPlayerName( void *self ) {
                 Q_strncpyz( type, "Open", sizeof( type ) );
         }
 
-        Q_strncpyz( name, s_serveroptions.playerNameBuffers[slot], sizeof( name ) );
-        if ( !name[0] ) {
-                Q_strncpyz( name, "Open slot", sizeof( name ) );
+        StartServer_FitText( name, sizeof( name ),
+                s_serveroptions.playerNameBuffers[slot][0] ? s_serveroptions.playerNameBuffers[slot] : "Open slot", 108 );
+        if ( slot == 0 && !s_serveroptions.dedicated.curvalue ) {
+                portrait = s_serveroptions.humanAvatar;
+        } else if ( slot > 0 && s_serveroptions.playerType[slot].curvalue == 1 &&
+                    s_serveroptions.playerNameBuffers[slot][0] ) {
+                const char *info = UI_GetBotInfoByName( s_serveroptions.playerNameBuffers[slot] );
+                if ( info ) {
+                        char path[MAX_QPATH];
+                        ServerPlayerIcon( Info_ValueForKey( info, "model" ), path, sizeof( path ) );
+                        portrait = trap_R_RegisterShaderNoMip( path );
+                }
         }
-        StartServer_FitText( name, sizeof( name ), name, 128 );
+        if ( portrait ) {
+                trap_R_SetColor( NULL );
+                UI_DrawHandlePic( SERVEROPT_PLAYER_ROW_X + 3, y + 2, 16, 16, portrait );
+        }
 
-        Frontend_DrawText( SERVEROPT_PLAYER_ROW_X + 8, y + 3, type,
+        Frontend_DrawText( SERVEROPT_PLAYER_ROW_X + 26, y + 3, type,
                 UI_LEFT | UI_SMALLFONT,
                 focus ? serverOptionsAccentColor : serverOptionsMutedColor );
-        Frontend_DrawText( SERVEROPT_PLAYER_ROW_X + 58, y + 3, name,
+        Frontend_DrawText( SERVEROPT_PLAYER_ROW_X + 76, y + 3, name,
                 UI_LEFT | UI_SMALLFONT, serverOptionsTextColor );
 }
 
@@ -2514,10 +2597,11 @@ static void ServerOptions_DrawAction( void *self ) {
 
         button = (menutext_s *)self;
         focus = ( Menu_ItemAtCursor( button->generic.parent ) == button );
-        Frontend_DrawButton( button->generic.left, button->generic.top,
-                button->generic.right - button->generic.left,
-                button->generic.bottom - button->generic.top,
-                button->string, 1.0f, focus, UI_FRONTEND_TEXT_CENTER );
+        if ( button == &s_serveroptions.go ) {
+                Frontend_DrawShowcaseAction( &button->generic, "START RACE", 1.0f );
+                return;
+        }
+        Frontend_DrawShowcaseSecondary( &button->generic, button->string, 1.0f, focus );
 }
 
 static void ServerOptions_LayoutFrontend( void ) {
@@ -2546,7 +2630,7 @@ static void ServerOptions_LayoutFrontend( void ) {
                         ( SERVEROPT_PLAYER_ROW_HEIGHT + SERVEROPT_PLAYER_ROW_GAP );
 
                 s_serveroptions.playerName[slot].generic.left =
-                        SERVEROPT_PLAYER_ROW_X + 54;
+                        SERVEROPT_PLAYER_ROW_X + 72;
                 s_serveroptions.playerName[slot].generic.top = y;
                 s_serveroptions.playerName[slot].generic.right =
                         SERVEROPT_PLAYER_ROW_X + 190;
@@ -2559,10 +2643,10 @@ static void ServerOptions_LayoutFrontend( void ) {
                         ServerOptions_DrawPlayerName;
 
                 s_serveroptions.playerType[slot].generic.left =
-                        SERVEROPT_PLAYER_ROW_X + 4;
+                        SERVEROPT_PLAYER_ROW_X + 22;
                 s_serveroptions.playerType[slot].generic.top = y;
                 s_serveroptions.playerType[slot].generic.right =
-                        SERVEROPT_PLAYER_ROW_X + 52;
+                        SERVEROPT_PLAYER_ROW_X + 70;
                 s_serveroptions.playerType[slot].generic.bottom =
                         y + SERVEROPT_PLAYER_ROW_HEIGHT;
                 s_serveroptions.playerType[slot].generic.x =
@@ -2657,21 +2741,27 @@ static void ServerOptions_LayoutFrontend( void ) {
 static void ServerOptions_Draw( void ) {
         vec4_t scrimColor = UI_FRONTEND_COLOR_SCRIM;
         char subtitle[128];
+        char fittedSubtitle[128];
         qhandle_t mapShader;
+        const char *arena = UI_GetArenaInfoByMap( s_serveroptions.mapnamebuffer );
+        const char *track = arena ? Info_ValueForKey( arena, "longname" ) : "";
+        const char *optionsLabel = s_serveroptions.multiplayer ? "Server options" : "Race options";
 
         Frontend_DrawBackground( scrimColor );
         Frontend_DrawPanel( SERVEROPT_FRAME_X, SERVEROPT_FRAME_Y,
                 SERVEROPT_FRAME_WIDTH, SERVEROPT_FRAME_HEIGHT, 1.0f,
                 UI_FRONTEND_STYLE_FRAME );
-        Frontend_DrawText( SERVEROPT_FRAME_X + 24, SERVEROPT_FRAME_Y + 24,
-                "Host race", UI_LEFT | UI_BIGFONT, serverOptionsTextColor );
-        Com_sprintf( subtitle, sizeof( subtitle ), "%s  ·  %s",
-                s_serveroptions.mapnamebuffer,
+        Frontend_DrawShowcaseTitle( SERVEROPT_FRAME_X + 24, SERVEROPT_FRAME_Y + 9,
+                s_serveroptions.multiplayer ? "04 / HOST ONLINE" : "04 / OFFLINE",
+                "RACE SETUP", 1.0f );
+        Com_sprintf( subtitle, sizeof( subtitle ), "%s  /  %s",
+                track[0] ? track : s_serveroptions.mapnamebuffer,
                 gametype_items[gametype_remap2[s_serveroptions.gametype]] );
+        StartServer_FitText( fittedSubtitle, sizeof( fittedSubtitle ), subtitle, SERVEROPT_FRAME_WIDTH - 48 );
         Frontend_DrawText( SERVEROPT_FRAME_X + 24, SERVEROPT_FRAME_Y + 48,
-                subtitle, UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
+                fittedSubtitle, UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
         Frontend_DrawStatusChip( SERVEROPT_FRAME_X + 310,
-                SERVEROPT_FRAME_Y + 26, "Server options", serverOptionsAccentColor,
+                SERVEROPT_FRAME_Y + 26, optionsLabel, serverOptionsAccentColor,
                 1.0f );
 
         mapShader = 0;
@@ -2685,12 +2775,12 @@ static void ServerOptions_Draw( void ) {
         }
         Frontend_DrawCard( SERVEROPT_PLAYER_X, SERVEROPT_PLAYER_Y,
                 SERVEROPT_PLAYER_WIDTH, SERVEROPT_PLAYER_HEIGHT, 1.0f, qfalse );
-        Frontend_DrawCard( SERVEROPT_OPTION_X, SERVEROPT_OPTION_Y,
-                SERVEROPT_OPTION_WIDTH, SERVEROPT_OPTION_HEIGHT, 1.0f, qfalse );
+        Frontend_DrawShowcasePanel( SERVEROPT_OPTION_X, SERVEROPT_OPTION_Y,
+                SERVEROPT_OPTION_WIDTH, SERVEROPT_OPTION_HEIGHT, 1.0f );
         Frontend_DrawText( SERVEROPT_PLAYER_X + 16, SERVEROPT_PLAYER_Y + 16,
                 "Players", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
         Frontend_DrawText( SERVEROPT_OPTION_X + 16, SERVEROPT_OPTION_Y + 16,
-                "Server options", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
+                optionsLabel, UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
         Frontend_DrawText( SERVEROPT_OPTION_X + 16, SERVEROPT_OPTION_Y + 48,
                 "Track preview", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
         if ( mapShader ) {
@@ -2699,6 +2789,16 @@ static void ServerOptions_Draw( void ) {
         }
 
         Menu_Draw( &s_serveroptions.menu );
+	if ( s_serveroptions.gametype == GT_DRAG ) {
+		Frontend_DrawText( SERVEROPT_PLAYER_X + 16, SERVEROPT_PLAYER_Y + 108,
+			"Same specs. Manual shifting.", UI_LEFT | UI_SMALLFONT, serverOptionsTextColor );
+		Frontend_DrawText( SERVEROPT_PLAYER_X + 16, SERVEROPT_PLAYER_Y + 132,
+			"Hold 4000-5000 RPM in N.", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
+		Frontend_DrawText( SERVEROPT_PLAYER_X + 16, SERVEROPT_PLAYER_Y + 156,
+			"Select first on green.", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
+		Frontend_DrawText( SERVEROPT_PLAYER_X + 16, SERVEROPT_PLAYER_Y + 180,
+			"Shift up before the limiter.", UI_LEFT | UI_SMALLFONT, serverOptionsMutedColor );
+	}
 
         Frontend_DrawText( SERVEROPT_FRAME_X + 24, SERVEROPT_FRAME_Y + 384,
                 "Select a player or option", UI_LEFT | UI_SMALLFONT,
@@ -2724,6 +2824,12 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	
 
 	memset( &s_serveroptions, 0 ,sizeof(serveroptions_t) );
+	{
+		profile_info_t profile;
+		if ( UI_Profile_ReadData( UI_Profile_GetActiveName(), &profile, NULL ) && profile.avatar[0] ) {
+			s_serveroptions.humanAvatar = trap_R_RegisterShaderNoMip( profile.avatar );
+		}
+	}
 	s_serveroptions.multiplayer = multiplayer;
 	// Store the raw GT_ value so that comparisons like (gametype >= GT_TEAM)
 	// work correctly. gametype_remap2 now covers the full GT_ range 0..GT_KOTH.
@@ -2796,7 +2902,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 
 		limitFieldAdded = qtrue;
 	}
-	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT &&
+	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
 			s_serveroptions.gametype != GT_GHOST ) {
 
 		s_serveroptions.fraglimit.generic.type		= MTYPE_FIELD;
@@ -2861,6 +2967,24 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 		s_serveroptions.kothOvertimeHold.generic.statusbar  = ServerOptions_StatusBar;
 		s_serveroptions.kothOvertimeHold.field.widthInChars = 3;
 		s_serveroptions.kothOvertimeHold.field.maxchars     = 3;
+		y += BIGCHAR_HEIGHT+2;
+	}
+
+	if ( s_serveroptions.gametype == GT_DRAG ) {
+		s_serveroptions.dragBestOf.generic.type       = MTYPE_SPINCONTROL;
+		s_serveroptions.dragBestOf.generic.flags      = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		s_serveroptions.dragBestOf.generic.x          = OPTIONS_X;
+		s_serveroptions.dragBestOf.generic.y          = y;
+		s_serveroptions.dragBestOf.generic.name       = "Heats / match:";
+		s_serveroptions.dragBestOf.itemnames          = drag_best_of_list;
+		y += BIGCHAR_HEIGHT+2;
+
+		s_serveroptions.dragTourney.generic.type       = MTYPE_SPINCONTROL;
+		s_serveroptions.dragTourney.generic.flags      = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		s_serveroptions.dragTourney.generic.x          = OPTIONS_X;
+		s_serveroptions.dragTourney.generic.y          = y;
+		s_serveroptions.dragTourney.generic.name       = "Tournament:";
+		s_serveroptions.dragTourney.itemnames          = drag_tourney_list;
 		y += BIGCHAR_HEIGHT+2;
 	}
 
@@ -2987,6 +3111,14 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	s_serveroptions.reversed.generic.y				= y;
 	s_serveroptions.reversed.generic.name			= "Track Reversed:";
 	s_serveroptions.reversed.itemnames				= reversed_list;
+
+	y += BIGCHAR_HEIGHT+2;
+	s_serveroptions.weather.generic.type			= MTYPE_SPINCONTROL;
+	s_serveroptions.weather.generic.flags			= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	s_serveroptions.weather.generic.x				= OPTIONS_X;
+	s_serveroptions.weather.generic.y				= y;
+	s_serveroptions.weather.generic.name			= "Weather:";
+	s_serveroptions.weather.itemnames				= weather_list;
 
 	if( s_serveroptions.multiplayer ) {
 		y += BIGCHAR_HEIGHT+2;
@@ -3139,7 +3271,7 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 		s_serveroptions.gametype == GT_AUTOBALL ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.flaglimit );
 	}
-	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT &&
+	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
 			!ServerOptions_IsGhostSprintMap( s_serveroptions.gametype ) ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.fraglimit );
 	}
@@ -3152,13 +3284,20 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.kothOvertimeHold );
 	}
 
+	if( s_serveroptions.gametype == GT_DRAG ) {
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.dragBestOf );
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.dragTourney );
+	}
+
 	if( s_serveroptions.gametype == GT_AUTOBALL ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBalls );
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBallSize );
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBallGravity );
 	}
 
-	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.timelimit );
+	if ( s_serveroptions.gametype != GT_DRAG ) {
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.timelimit );
+	}
 
 	if( s_serveroptions.gametype >= GT_TEAM ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.friendlyfire );
@@ -3181,6 +3320,10 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 
 		if ( reversable )
 			Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.reversed );
+	}
+
+	if ( s_serveroptions.gametype != GT_GHOST ) {
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.weather );
 	}
 
 	if( s_serveroptions.multiplayer ) {
@@ -3226,6 +3369,8 @@ static void UI_ServerOptionsMenu( qboolean multiplayer ) {
 	ServerOptions_MenuInit( multiplayer );
 	Frontend_SetBackButton( &s_serveroptions.back.generic );
     UI_PushMenu( &s_serveroptions.menu );
+	/* drawn like the WebUI's offline step 2 (ui_rally_offlinerules.c) */
+	Offline_InstallRules( &s_serveroptions.menu );
 }
 
 
@@ -3899,4 +4044,151 @@ void UI_BotSelectMenu( char *bot ) {
 	UI_BotSelectMenu_Init( bot );
 	Frontend_SetBackButton( &botSelectInfo.back.generic );
     UI_PushMenu( &botSelectInfo.menu );
+}
+
+
+/* Expose native offline menu state. The web UI does not reproduce map filtering,
+ * track-length mapping, bot restrictions or server-start rules. */
+int UI_WebOfflineScreen( void ) {
+    if ( uis.activemenu == &s_startserver.menu ) return 9;
+    if ( uis.activemenu == &s_serveroptions.menu ) return 10;
+    return 0;
+}
+static menucommon_s *WebOffline_Control( int index ) {
+    menucommon_s *item;
+    if ( UI_WebOfflineScreen() != 10 || index < 0 || index >= s_serveroptions.menu.nitems ) return NULL;
+    item = s_serveroptions.menu.items[index];
+    if ( item->flags & QMF_HIDDEN ) return NULL;
+    if ( item->type != MTYPE_FIELD && item->type != MTYPE_SPINCONTROL && item->type != MTYPE_RADIOBUTTON ) return NULL;
+    return item;
+}
+static int WebOffline_Choices( menucommon_s *item ) {
+    int count = 0;
+    const char **names;
+    if ( !item ) return 0;
+    if ( item->type == MTYPE_RADIOBUTTON ) return 2;
+    if ( item->type != MTYPE_SPINCONTROL ) return 0;
+    names = ((menulist_s *)item)->itemnames;
+    if ( names ) while ( count < 128 && names[count] ) count++;
+    return count;
+}
+int UI_WebOfflineNumber( int field, int index ) {
+    menucommon_s *item = WebOffline_Control( index );
+    int slot;
+    if ( !UI_WebOfflineScreen() ) return 0;
+    switch ( field ) {
+    case 0: return s_startserver.nummaps;
+    case 1: return s_startserver.gametype.curvalue;
+    case 2: return s_startserver.currentmap;
+    case 3: return UI_WebOfflineScreen() == 10 ? s_serveroptions.menu.nitems : 0;
+    case 4: return !item ? 0 : item->type == MTYPE_FIELD ? ((item->flags & QMF_NUMBERSONLY) ? 1 : 4) : item->type == MTYPE_RADIOBUTTON ? 3 : 2;
+    case 5: return !item ? 0 : item->type == MTYPE_SPINCONTROL ? ((menulist_s *)item)->curvalue : item->type == MTYPE_RADIOBUTTON ? ((menuradiobutton_s *)item)->curvalue : 0;
+    case 6: return WebOffline_Choices( item );
+    case 7: return item && (item->flags & (QMF_GRAYED|QMF_INACTIVE)) ? 1 : 0;
+    case 8: return UI_GetNumBots();
+    case 9:
+        if ( !item ) return -1;
+        for ( slot = 0; slot < PLAYER_SLOTS; slot++ ) {
+            if ( item == &s_serveroptions.playerType[slot].generic || item == &s_serveroptions.playerTeam[slot].generic ) return slot;
+        }
+        return -1;
+    case 10: return item && ServerOptions_PlayerSlotForItem( item, 2 ) >= 0 ? 1 : 0;
+    case 11: return s_startserver.numstats;
+    case 12: return UI_WebOfflineScreen() == 10 && BG_GametypeAllowsBots( s_serveroptions.gametype );
+    case 13: return item && item->type == MTYPE_FIELD ? ((menufield_s *)item)->field.maxchars : 0;
+    case 14: return UI_WebOfflineScreen() == 9 ? s_startserver.multiplayer : s_serveroptions.multiplayer;
+    case 15: return UI_WebOfflineScreen() == 10 ? s_serveroptions.dedicated.curvalue : 0;
+    case 16: return ARRAY_LEN( gametype_remap );
+    }
+    return 0;
+}
+int UI_WebOfflineChar( int kind, int index, int choice, int character ) {
+    const char *text = "", *info;
+    menucommon_s *item = WebOffline_Control( index );
+    if ( !UI_WebOfflineScreen() ) return 0;
+    switch ( kind ) {
+    case 0: if ( index >= 0 && index < s_startserver.nummaps ) text = s_startserver.maplist[index]; break;
+    case 1: if ( index >= 0 && index < s_startserver.nummaps ) text = s_startserver.maplistname[index]; break;
+    case 2: if ( index >= 0 && index < s_startserver.numstats ) text = s_startserver.mapstats[index]; break;
+    case 3: if ( index >= 0 && index < ARRAY_LEN( gametype_remap ) ) text = gametype_items[index]; break;
+    case 4:
+        if ( item ) {
+            text = item->name ? item->name : "";
+            if ( ServerOptions_PlayerSlotForItem( item, 1 ) >= 0 ) text = "Slot type";
+            if ( ServerOptions_PlayerSlotForItem( item, 2 ) >= 0 ) text = "Team";
+        }
+        break;
+    case 5: if ( item && item->type == MTYPE_FIELD ) text = ((menufield_s *)item)->field.buffer; break;
+    case 6:
+        if ( item && choice >= 0 && choice < WebOffline_Choices( item ) ) {
+            text = item->type == MTYPE_RADIOBUTTON ? (choice ? "Yes" : "No") : ((menulist_s *)item)->itemnames[choice];
+        }
+        break;
+    case 7:
+    case 9:
+        if ( index >= 0 && index < UI_GetNumBots() ) {
+            info = UI_GetBotInfoByNumber( index );
+            text = Info_ValueForKey( info, kind == 7 ? "name" : "model" );
+        }
+        break;
+    case 8: if ( index >= 0 && index < PLAYER_SLOTS ) text = s_serveroptions.playerNameBuffers[index]; break;
+    case 10: { const profile_info_t *info = UI_Profile_GetActiveInfo(); if ( info ) text = info->avatar; } break;
+    }
+    if ( !text || character < 0 || character >= (int)strlen( text ) ) return 0;
+    return (unsigned char)text[character];
+}
+void UI_WebOfflineAction( int action, int index, int value ) {
+    int screen = UI_WebOfflineScreen(), count;
+    menucommon_s *item;
+    if ( !screen ) return;
+    uis.transitionIn = uis.transitionOut = 0;
+    if ( action == 0 ) { UI_PopMenu(); return; }
+    if ( screen == 9 ) {
+        if ( action == 1 && index >= 0 && index < ARRAY_LEN( gametype_remap ) ) {
+            s_startserver.gametype.curvalue = index;
+            StartServer_GametypeEvent( &s_startserver.gametype, QM_ACTIVATED );
+        } else if ( action == 2 && index >= 0 && index < s_startserver.nummaps ) {
+            s_startserver.currentmap = s_startserver.list.curvalue = index;
+            StartServer_Update();
+        } else if ( action == 3 && s_startserver.nummaps > 0 ) {
+            StartServer_MenuEvent( &s_startserver.next, QM_ACTIVATED );
+        }
+        return;
+    }
+    if ( action == 7 ) {
+        char text[256];
+        item = WebOffline_Control( index );
+        if ( !s_serveroptions.multiplayer || item != &s_serveroptions.hostname.generic || item->flags & (QMF_INACTIVE|QMF_GRAYED) ) return;
+        trap_Cvar_VariableStringBuffer( "ui_weboffline_text", text, sizeof( text ) );
+        if ( (int)strlen( text ) > s_serveroptions.hostname.field.maxchars ) return;
+        Q_strncpyz( s_serveroptions.hostname.field.buffer, text, sizeof( s_serveroptions.hostname.field.buffer ) );
+        return;
+    }
+    if ( action == 4 ) {
+        item = WebOffline_Control( index );
+        if ( !item || (item->flags & (QMF_GRAYED|QMF_INACTIVE)) ) return;
+        if ( item->type == MTYPE_FIELD ) {
+            menufield_s *field = (menufield_s *)item;
+            char buffer[32];
+            /* Offline fields are numeric; hostname and dedicated are multiplayer-only. */
+            if ( !(item->flags & QMF_NUMBERSONLY) || value < 0 || value > 99999 ) return;
+            Com_sprintf( buffer, sizeof( buffer ), "%d", value );
+            if ( (int)strlen( buffer ) > field->field.maxchars ) return;
+            Q_strncpyz( field->field.buffer, buffer, sizeof( field->field.buffer ) );
+        } else {
+            if ( value == 1 && ServerOptions_PlayerSlotForItem( item, 1 ) >= 0 && !BG_GametypeAllowsBots( s_serveroptions.gametype ) ) return;
+            count = WebOffline_Choices( item );
+            if ( value < 0 || value >= count ) return;
+            if ( item->type == MTYPE_RADIOBUTTON ) ((menuradiobutton_s *)item)->curvalue = value;
+            else ((menulist_s *)item)->curvalue = value;
+        }
+        if ( item->callback ) item->callback( item, QM_ACTIVATED );
+        ServerOptions_SetPlayerItems();
+    } else if ( action == 5 && BG_GametypeAllowsBots( s_serveroptions.gametype ) && index > 0 && index < PLAYER_SLOTS && value >= 0 && value < UI_GetNumBots() && s_serveroptions.playerType[index].curvalue == 1 ) {
+        const char *info = UI_GetBotInfoByNumber( value );
+        Q_strncpyz( s_serveroptions.playerNameBuffers[index], Info_ValueForKey( info, "name" ), sizeof( s_serveroptions.playerNameBuffers[index] ) );
+        ServerOptions_SetPlayerItems();
+    } else if ( action == 6 && s_startserver.nummaps > 0 ) {
+        ServerOptions_Start();
+    }
 }

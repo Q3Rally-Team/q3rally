@@ -409,7 +409,7 @@ static void test_rear_blocked_recovery_does_not_back_into_wall(void) {
     assert(bs.vehicle.targetSpeed >= 0);
     assert(cmd.forwardmove >= 0);
 
-    /* An obstacle inside the stopping margin must stop reversal immediately. */
+    /* If the rear closes mid-recovery, switch to a clear forward turn. */
     setup(&bs);
     for (level.time = 1000; level.time <= 2400; level.time += 100) {
         BotVehicleDrive(&bs, target, 600, NULL);
@@ -417,6 +417,14 @@ static void test_rear_blocked_recovery_does_not_back_into_wall(void) {
     assert(bs.vehicle.recovery == BOT_VEHICLE_REVERSE);
     assert(bs.vehicle.targetSpeed < 0);
     walls[wallCount++] = (rectangle_t){-55, -35, -40, 40};
+    BotVehicleDrive(&bs, target, 600, NULL);
+    BotVehicleUpdateInput(&bs, &cmd);
+    assert(bs.vehicle.recovery == BOT_VEHICLE_TURN);
+    assert(bs.vehicle.targetSpeed > 0);
+    assert(cmd.forwardmove > 0);
+
+    /* With both forward turns blocked as well, stop instead of reversing. */
+    walls[wallCount++] = (rectangle_t){35, 55, -180, 180};
     BotVehicleDrive(&bs, target, 600, NULL);
     BotVehicleUpdateInput(&bs, &cmd);
     assert(bs.vehicle.targetSpeed == 0);
@@ -551,7 +559,11 @@ static void test_recovery_checks_actual_turn_corridor(void) {
     bs.vehicle.turnSign = 1;
     turnCliff = qtrue;
     BotVehicleDrive(&bs, target, 600, NULL);
-    assert(bs.vehicle.targetSpeed == 0); /* Reject a cliff in the commanded 50-degree turn corridor. */
+    /* The original turn leads over a cliff, but the opposite turn is clear. */
+    assert(bs.vehicle.recovery == BOT_VEHICLE_TURN);
+    assert(bs.vehicle.turnSign == -1);
+    assert(AngleSubtract(bs.vehicle.desiredYaw, 0) < 0);
+    assert(bs.vehicle.targetSpeed > 0);
 }
 
 int main(void) {

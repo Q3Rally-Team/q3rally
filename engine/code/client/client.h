@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // client.h -- primary header for client
 
+#include "../qcommon/paintshop.h"
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 #include "../renderercommon/tr_public.h"
@@ -355,6 +356,7 @@ typedef struct {
 	qhandle_t	charSetShader;
 	qhandle_t	whiteShader;
 	qhandle_t	consoleShader;
+    fontInfo_t consoleFont;
 } clientStatic_t;
 
 extern	clientStatic_t		cls;
@@ -415,6 +417,15 @@ extern	cvar_t	*j_side_axis;
 extern	cvar_t	*j_up_axis;
 
 extern	cvar_t	*cl_timedemo;
+
+// cl_benchmark.c (Q3Rally)
+void		CL_BenchmarkInit( void );
+qboolean	CL_BenchmarkActive( void );
+void		CL_BenchmarkStart( const char *name );
+void		CL_BenchmarkFrame( void );
+int			CL_BenchmarkDemoTime( int frames );
+void		CL_BenchmarkCompleted( void );
+void		CL_BenchmarkAbort( void );
 extern	cvar_t	*cl_aviFrameRate;
 extern	cvar_t	*cl_aviMotionJpeg;
 
@@ -478,6 +489,15 @@ void CL_StopRecord_f(void);
 
 void CL_InitDownloads(void);
 void CL_NextDownload(void);
+int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, char *paint );
+int CL_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result );
+qboolean SV_LadderGalleryCredential( char *key, size_t keySize );
+qboolean CL_PaintshopEncodeGallery( const char *vehicle, const paintshopRecipe_t *recipe, char layout[9], char *text );
+qboolean CL_PaintshopDecodeGallery( const char *vehicle, const char *layout, const char *text, paintshopRecipe_t *recipe );
+qboolean CL_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker );
+int CL_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker );
+int CL_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                         int index, paintshopStickerFrame_t *frame );
 
 void CL_GetPing( int n, char *buf, int buflen, int *pingtime );
 void CL_GetPingInfo( int n, char *buf, int buflen );
@@ -551,6 +571,7 @@ void Con_Shutdown(void);
 void Con_Clear_f (void);
 void Con_ToggleConsole_f (void);
 void Con_DrawNotify (void);
+void Con_ChatInputUpdate( void );	// Q3Rally
 void Con_ClearNotify (void);
 void Con_RunConsole (void);
 void Con_DrawConsole (void);
@@ -669,10 +690,14 @@ void CL_WriteDemoMessage ( msg_t *msg, int headerBytes );
 
 
 //
+
 // cl_downloads.c
 // Q3RALLY DOWNLOADS START
 //
 void CL_DL_Init( void );
+void CL_DL_GalleryCancel( void );
+qboolean CL_DL_GalleryRequest( const char *query, const char *key, const char *body,
+                               void (*completed)( int status, const char *json ) );
 void CL_DL_Shutdown( void );
 void CL_DL_Frame( void );
 // Q3RALLY DOWNLOADS END

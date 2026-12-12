@@ -59,6 +59,9 @@ console_t	con;
 cvar_t		*con_conspeed;
 cvar_t		*con_autoclear;
 cvar_t		*con_notifytime;
+// Q3Rally Code Start
+cvar_t		*cl_chatInput;		/* the chat line being typed, for the cgame's HUD */
+// Q3Rally Code END
 
 #define	DEFAULT_CONSOLE_WIDTH	78
 
@@ -94,6 +97,31 @@ void Con_ToggleMenu_f( void ) {
 	CL_KeyEvent( K_ESCAPE, qfalse, Sys_Milliseconds() );
 }
 
+// Q3Rally Code Start
+/*
+================
+Con_ChatInputUpdate
+
+The line being typed for the cgame, which draws it itself when it sets
+cg_hudChatInput (the v0.9 HUD): cl_chatInput "<mode> <client> <cursor> <text>",
+mode 0 say, 1 say_team, 2 tell (client: to whom, else -1). Whether the line is
+open the cgame takes from the key catcher (KEYCATCH_MESSAGE).
+================
+*/
+void Con_ChatInputUpdate( void ) {
+	char	value[MAX_EDIT_LINE + 32];
+	int		mode = chat_playerNum != -1 ? 2 : chat_team ? 1 : 0;
+
+	if ( !cl_chatInput ) {
+		return;
+	}
+	Com_sprintf( value, sizeof( value ), "%d %d %d %s", mode, chat_playerNum, chatField.cursor, chatField.buffer );
+	if ( strcmp( value, cl_chatInput->string ) ) {
+		Cvar_Set( "cl_chatInput", value );
+	}
+}
+// Q3Rally Code END
+
 /*
 ================
 Con_MessageMode_f
@@ -104,6 +132,7 @@ void Con_MessageMode_f (void) {
 	chat_team = qfalse;
 	Field_Clear( &chatField );
 	chatField.widthInChars = 30;
+	Con_ChatInputUpdate();
 
 	Key_SetCatcher( Key_GetCatcher( ) ^ KEYCATCH_MESSAGE );
 }
@@ -118,6 +147,7 @@ void Con_MessageMode2_f (void) {
 	chat_team = qtrue;
 	Field_Clear( &chatField );
 	chatField.widthInChars = 25;
+	Con_ChatInputUpdate();
 	Key_SetCatcher( Key_GetCatcher( ) ^ KEYCATCH_MESSAGE );
 }
 
@@ -135,6 +165,7 @@ void Con_MessageMode3_f (void) {
 	chat_team = qfalse;
 	Field_Clear( &chatField );
 	chatField.widthInChars = 30;
+	Con_ChatInputUpdate();
 	Key_SetCatcher( Key_GetCatcher( ) ^ KEYCATCH_MESSAGE );
 }
 
@@ -152,6 +183,7 @@ void Con_MessageMode4_f (void) {
 	chat_team = qfalse;
 	Field_Clear( &chatField );
 	chatField.widthInChars = 30;
+	Con_ChatInputUpdate();
 	Key_SetCatcher( Key_GetCatcher( ) ^ KEYCATCH_MESSAGE );
 }
 
@@ -284,7 +316,8 @@ void Con_CheckResize (void)
 	int		i, j, width, oldwidth, oldtotallines, numlines, numchars;
 	short	tbuf[CON_TEXTSIZE];
 
-	width = (SCREEN_WIDTH / SMALLCHAR_WIDTH) - 2;
+	width = cls.glconfig.vidWidth > 0 ? cls.glconfig.vidWidth / SMALLCHAR_WIDTH - 4 : DEFAULT_CONSOLE_WIDTH;
+    width = (int)Com_Clamp( 1, CON_TEXTSIZE / 4, width );
 
 	if (width == con.linewidth)
 		return;
@@ -360,6 +393,7 @@ void Con_Init (void) {
 	con_notifytime = Cvar_Get ("con_notifytime", "3", 0);
 	con_conspeed = Cvar_Get ("scr_conspeed", "3", 0);
 	con_autoclear = Cvar_Get("con_autoclear", "1", CVAR_ARCHIVE);
+	cl_chatInput = Cvar_Get( "cl_chatInput", "", CVAR_ROM );	// Q3Rally
 
 	Field_Clear( &g_consoleField );
 	g_consoleField.widthInChars = g_console_field_width;
@@ -548,10 +582,10 @@ void Con_DrawInput (void) {
 
 	re.SetColor( con.color );
 
-	SCR_DrawSmallChar( con.xadjust + 1 * SMALLCHAR_WIDTH, y, ']' );
+	SCR_DrawSmallChar( con.xadjust + 1 * SMALLCHAR_WIDTH, y, '>' );
 
 	Field_Draw( &g_consoleField, con.xadjust + 2 * SMALLCHAR_WIDTH, y,
-		SCREEN_WIDTH - 3 * SMALLCHAR_WIDTH, qtrue, qtrue );
+		cls.glconfig.vidWidth - 4 * SMALLCHAR_WIDTH, qtrue, qtrue );
 }
 
 
@@ -614,6 +648,12 @@ void Con_DrawNotify (void)
 	// draw the chat line
 	if ( Key_GetCatcher( ) & KEYCATCH_MESSAGE )
 	{
+		// Q3Rally Code Start: the cgame's HUD draws it
+		Con_ChatInputUpdate();
+		if ( cgvm && Cvar_VariableIntegerValue( "cg_hudChatInput" ) ) {
+			return;
+		}
+		// Q3Rally Code END
 		if (chat_team)
 		{
 			SCR_DrawBigString (8, v, "say_team:", 1.0f, qfalse );
@@ -655,29 +695,21 @@ void Con_DrawSolidConsole( float frac ) {
 	if (lines > cls.glconfig.vidHeight )
 		lines = cls.glconfig.vidHeight;
 
-	// on wide screens, we will center the text
-	con.xadjust = 0;
-	SCR_AdjustFrom640( &con.xadjust, NULL, NULL, NULL );
-
-	// draw the background
-	y = frac * SCREEN_HEIGHT;
-	if ( y < 1 ) {
-		y = 0;
-	}
-	else {
-		SCR_DrawPic( 0, 0, SCREEN_WIDTH, y, cls.consoleShader );
-	}
-
-	color[0] = 1;
-	color[1] = 0;
-	color[2] = 0;
-	color[3] = 1;
-	SCR_FillRect( 0, y, SCREEN_WIDTH, 2, color );
-
+    /* Native-pixel shell: use the complete viewport and keep text on its
+     * fixed grid so history, completion and cursor movement stay unchanged. */
+    con.xadjust = SMALLCHAR_WIDTH;
+    color[0] = .035f; color[1] = .035f; color[2] = .035f; color[3] = .97f;
+    re.SetColor( color ); re.DrawStretchPic( 0, 0, cls.glconfig.vidWidth, lines, 0, 0, 1, 1, cls.whiteShader );
+    color[0] = .085f; color[1] = .085f; color[2] = .085f;
+    re.SetColor( color ); re.DrawStretchPic( 0, 0, cls.glconfig.vidWidth, 30, 0, 0, 1, 1, cls.whiteShader );
+    color[0] = 1; color[1] = .333f; color[2] = 0; color[3] = 1;
+    re.SetColor( color ); re.DrawStretchPic( 0, lines-2, cls.glconfig.vidWidth, 2, 0, 0, 1, 1, cls.whiteShader );
+    SCR_DrawSmallStringExt( 2 * SMALLCHAR_WIDTH, 8, "Q3RALLY / CONSOLE", color, qtrue, qtrue );
+    y = lines;
 
 	// draw the version number
 
-	re.SetColor( g_color_table[ColorIndex(COLOR_RED)] );
+	re.SetColor( color );
 
 	i = strlen( Q3_VERSION );
 
@@ -689,7 +721,7 @@ void Con_DrawSolidConsole( float frac ) {
 
 	// draw the text
 	con.vislines = lines;
-	rows = (lines-SMALLCHAR_HEIGHT)/SMALLCHAR_HEIGHT;		// rows of text to draw
+	rows = (lines - SMALLCHAR_HEIGHT * 5) / SMALLCHAR_HEIGHT;		// rows of text to draw
 
 	y = lines - (SMALLCHAR_HEIGHT*3);
 
@@ -697,7 +729,7 @@ void Con_DrawSolidConsole( float frac ) {
 	if (con.display != con.current)
 	{
 	// draw arrows to show the buffer is backscrolled
-		re.SetColor( g_color_table[ColorIndex(COLOR_RED)] );
+		re.SetColor( color );
 		for (x=0 ; x<con.linewidth ; x+=4)
 			SCR_DrawSmallChar( con.xadjust + (x+1)*SMALLCHAR_WIDTH, y, '^' );
 		y -= SMALLCHAR_HEIGHT;

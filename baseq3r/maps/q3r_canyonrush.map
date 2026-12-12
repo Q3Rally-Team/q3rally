@@ -265385,22 +265385,42 @@
 }
 {
 "classname" "info_player_start"
-"origin" "-7112 3620 706"
+"origin" "-7099 3471 704"
 "angle" "5"
 }
 {
 "classname" "info_player_start"
-"origin" "-7132 3860 706"
+"origin" "-7114 3650 705"
 "angle" "5"
 }
 {
 "classname" "info_player_start"
-"origin" "-7302 3604 707"
+"origin" "-7129 3830 707"
 "angle" "5"
 }
 {
 "classname" "info_player_start"
-"origin" "-7324 3843 707"
+"origin" "-7144 4009 709"
+"angle" "5"
+}
+{
+"classname" "info_player_start"
+"origin" "-7288 3454 709"
+"angle" "5"
+}
+{
+"classname" "info_player_start"
+"origin" "-7305 3633 708"
+"angle" "5"
+}
+{
+"classname" "info_player_start"
+"origin" "-7321 3813 707"
+"angle" "5"
+}
+{
+"classname" "info_player_start"
+"origin" "-7338 3992 706"
 "angle" "5"
 }
 {

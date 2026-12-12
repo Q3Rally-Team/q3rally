@@ -37,7 +37,7 @@ if (!is_dir(PROFILES_DIR)) {
 // SECURITY CONFIGURATION
 // Per-server keys are managed via register.php / admin.php.
 // ─────────────────────────────────────────────────────────────────────────────
-const LADDER_VERSION        = '1.0.17';
+const LADDER_VERSION        = '1.0.18';
 const LADDER_MAX_BODY_BYTES    = 524288;  // 512 KB max POST body
 const LADDER_RATE_LIMIT_MAX    = 30;      // max POST requests per window per IP
 const LADDER_RATE_LIMIT_SERVER_MAX = 120; // max POST requests per window per approved server key
@@ -47,6 +47,7 @@ const LADDER_RATE_FILE_PREFIX  = 'rl_';   // rate-limit state file prefix
 
 require_once __DIR__ . '/keys.php';
 require_once __DIR__ . '/ghosts.php';
+require_once __DIR__ . '/achievements.php';
 
 // Move a key file from the old, web-reachable location data/server_keys.json
 // into data/private/ on the first request after an update.
@@ -57,7 +58,7 @@ try {
 }
 
 const LADDER_RACE_MODES = [
-    'GT_RACING', 'GT_RACING_DM', 'GT_SPRINT', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM',
+    'GT_RACING', 'GT_RACING_DM', 'GT_SPRINT', 'GT_DRAG', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM',
 ];
 const LADDER_DEATHMATCH_MODES = [
     'GT_DEATHMATCH', 'GT_TEAM',
@@ -1399,6 +1400,7 @@ try {
       { key: 'gt_racing', type: 'race' },
       { key: 'gt_racing_dm', type: 'race' },
       { key: 'gt_sprint', type: 'race' },
+      { key: 'gt_drag', type: 'race' },
       { key: 'gt_derby', type: 'derby' },
       { key: 'gt_lcs', type: 'survival' },
       { key: 'gt_elimination', type: 'objective' },
@@ -1471,10 +1473,15 @@ try {
         'filters.matches.limit.label': 'Lade-Limit',
         'filters.matches.limit.all': 'Alle',
         'filters.matches.refresh': 'Aktualisieren',
+        'filters.hideBots': 'Bots ausblenden',
         'matches.empty': 'Keine Bestzeiten gefunden. Lade weitere Renn-Matches oder passe die Filter an.',
         'leaderboard.headers.rank': 'Rang',
         'leaderboard.headers.player': 'Spieler',
         'leaderboard.headers.time': 'Zeit',
+        'drag.headers.total': 'TOTAL (s)',
+        'drag.headers.reaction': 'RT (s)',
+        'drag.headers.elapsed': 'ET (s)',
+        'drag.headers.trap': 'Ziel km/h',
         'leaderboard.headers.best': 'Bestzeit',
         'leaderboard.headers.map': 'Map',
         'leaderboard.headers.mode': 'Modus',
@@ -1657,10 +1664,15 @@ try {
         'filters.matches.limit.label': 'Load limit',
         'filters.matches.limit.all': 'All',
         'filters.matches.refresh': 'Refresh',
+        'filters.hideBots': 'Hide bots',
         'matches.empty': 'No best times found. Load more racing matches or adjust the filters.',
         'leaderboard.headers.rank': 'Rank',
         'leaderboard.headers.player': 'Player',
         'leaderboard.headers.time': 'Time',
+        'drag.headers.total': 'TOTAL (s)',
+        'drag.headers.reaction': 'RT (s)',
+        'drag.headers.elapsed': 'ET (s)',
+        'drag.headers.trap': 'Trap km/h',
         'leaderboard.headers.best': 'Best time',
         'leaderboard.headers.map': 'Map',
         'leaderboard.headers.mode': 'Mode',
@@ -1799,6 +1811,7 @@ try {
         gt_racing: 'Rennen',
         gt_racing_dm: 'Deathmatch Rennen',
         gt_sprint: 'Sprint',
+        gt_drag: 'Drag Race',
         gt_derby: 'Demolition Derby',
         gt_lcs: 'Last Car Standing',
         gt_elimination: 'Elimination',
@@ -1816,6 +1829,7 @@ try {
         gt_racing: 'Racing',
         gt_racing_dm: 'Racing Deathmatch',
         gt_sprint: 'Sprint',
+        gt_drag: 'Drag Race',
         gt_derby: 'Demolition Derby',
         gt_lcs: 'Last Car Standing',
         gt_elimination: 'Elimination',
@@ -1831,7 +1845,7 @@ try {
       }
     };
 
-    const RACE_MODE_KEYS = new Set(['gt_racing', 'gt_racing_dm', 'gt_sprint', 'gt_team_racing', 'gt_team_racing_dm']);
+    const RACE_MODE_KEYS = new Set(['gt_racing', 'gt_racing_dm', 'gt_sprint', 'gt_drag', 'gt_team_racing', 'gt_team_racing_dm']);
     const DEATHMATCH_MODE_KEYS = new Set(['gt_deathmatch', 'gt_team']);
     const DERBY_MODE_KEYS = new Set(['gt_derby']);
     const SURVIVAL_MODE_KEYS = new Set(['gt_lcs']);
@@ -1957,6 +1971,7 @@ const state = {
   activeMode: MODE_CONFIG.length ? MODE_CONFIG[0].key : 'gt_racing',
   activeSource: 'online',
   activeWeather: 'all',
+  hideBots: false,
   language: 'en',
   modeStatus: { key: null, params: {}, isError: false }
 };
@@ -2446,6 +2461,18 @@ function updateModeTabsLanguage() {
 }
 
 function getColumnsForMode(config) {
+  if (config.key === 'gt_drag') {
+    return [
+      { key: 'rank', labelKey: 'leaderboard.headers.rank' },
+      { key: 'player', labelKey: 'leaderboard.headers.player' },
+      { key: 'time', labelKey: 'drag.headers.total' },
+      { key: 'reaction', labelKey: 'drag.headers.reaction' },
+      { key: 'elapsed', labelKey: 'drag.headers.elapsed' },
+      { key: 'trap', labelKey: 'drag.headers.trap' },
+      { key: 'vehicle', labelKey: 'leaderboard.headers.vehicle' },
+      { key: 'recorded', labelKey: 'leaderboard.headers.recorded' }
+    ];
+  }
   if (config.type === 'race') {
     return [
       { key: 'rank', labelKey: 'leaderboard.headers.rank' },
@@ -2601,7 +2628,7 @@ function renderModeTable(modeKey) {
       const td = document.createElement('td');
       switch (column.key) {
         case 'rank':
-          td.textContent = String(index + 1);
+          td.textContent = String(modeKey === 'gt_drag' ? rows.findIndex((row) => row.time === entry.time) + 1 : index + 1);
           break;
         case 'player': {
           td.classList.add('leaderboard-player');
@@ -2634,7 +2661,16 @@ function renderModeTable(modeKey) {
           break;
         }
         case 'time':
-          td.textContent = formatRaceTime(entry.time);
+          td.textContent = modeKey === 'gt_drag' ? entry.time.toFixed(3) : formatRaceTime(entry.time);
+          break;
+        case 'reaction':
+          td.textContent = (entry.reactionMs / 1000).toFixed(3);
+          break;
+        case 'elapsed':
+          td.textContent = (entry.elapsedMs / 1000).toFixed(3);
+          break;
+        case 'trap':
+          td.textContent = Number(entry.trapSpeedKph).toFixed(1);
           break;
         case 'vehicle':
           td.textContent = entry.vehicle ? entry.vehicle : '–';
@@ -3373,7 +3409,7 @@ function renderSourceToggle() {
 
   const bar = document.createElement('div');
   bar.id = 'source-toggle';
-  bar.style.cssText = 'display:inline-flex;gap:6px;margin-bottom:16px;align-items:center;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;padding:5px';
+  bar.style.cssText = 'display:inline-flex;flex-wrap:wrap;max-width:100%;gap:6px;margin-bottom:16px;align-items:center;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;padding:5px';
 
   [
     { key: 'online',  labelDe: 'Online',  labelEn: 'Online'  },
@@ -3400,6 +3436,21 @@ function renderSourceToggle() {
     bar.appendChild(btn);
   });
 
+  const botLabel = document.createElement('label');
+  botLabel.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-size:.9rem;cursor:pointer';
+  const botCheckbox = document.createElement('input');
+  botCheckbox.type = 'checkbox';
+  botCheckbox.id = 'hide-bots';
+  botCheckbox.checked = state.hideBots;
+  botCheckbox.addEventListener('change', () => {
+    state.hideBots = botCheckbox.checked;
+    rebuildForSource();
+  });
+  const botText = document.createElement('span');
+  botText.id = 'hide-bots-label';
+  botLabel.append(botCheckbox, botText);
+  bar.appendChild(botLabel);
+
   panel.insertBefore(bar, panel.firstChild);
   updateSourceToggleUI();
   if (state.activeMode === GHOST_TAB_KEY) {
@@ -3408,6 +3459,8 @@ function renderSourceToggle() {
 }
 
 function updateSourceToggleUI() {
+  const botText = document.getElementById('hide-bots-label');
+  if (botText) botText.textContent = t('filters.hideBots');
   const btns = document.querySelectorAll('#source-toggle button[data-source], #source-toggle button[data-weather]');
   btns.forEach((btn) => {
     const active = btn.dataset.source ? btn.dataset.source === state.activeSource
@@ -3455,9 +3508,9 @@ function setActiveWeather(weather) {
 }
 
 function rebuildForSource() {
-  if (state.activeWeather === 'all' && state.activeSource === 'online') {
+  if (!state.hideBots && state.activeWeather === 'all' && state.activeSource === 'online') {
     state.aggregation = state.aggregationOnline;
-  } else if (state.activeWeather === 'all' && state.activeSource === 'offline') {
+  } else if (!state.hideBots && state.activeWeather === 'all' && state.activeSource === 'offline') {
     state.aggregation = state.aggregationOffline;
   } else {
     // re-aggregate the matches of this source and weather
@@ -3470,7 +3523,7 @@ function rebuildForSource() {
       if (state.activeWeather !== 'all' && matchWeather(match) !== state.activeWeather) {
         continue;
       }
-      ingestMatchInto(match, state.aggregation);
+      ingestMatchInto(match, state.aggregation, state.hideBots);
     }
   }
   buildRaceLeaderboard();
@@ -3482,6 +3535,8 @@ function rebuildForSource() {
   updateSummary();
   updateModeOptions();
   MODE_CONFIG.forEach(({ key }) => renderModeTable(key));
+  setModeStatus(state.aggregation.totalMatches ? 'mode.status.ready' : 'mode.status.empty',
+                { count: state.aggregation.totalMatches });
 }
 
 async function loadMatches() {
@@ -3581,8 +3636,13 @@ function profileIdFor(entry) {
   return (latest && latest.id) || entry.playerId;
 }
 
-function ingestMatchInto(match, aggregation) {
+function ingestMatchInto(match, aggregation, hideBots = false) {
   if (!aggregation) {
+    return;
+  }
+
+  const entries = extractScoreboardEntries(match);
+  if (hideBots && !entries.some((entry) => !extractIsBot(entry))) {
     return;
   }
 
@@ -3598,7 +3658,8 @@ function ingestMatchInto(match, aggregation) {
     }
   }
 
-  const players = extractPlayers(match);
+  const players = hideBots ? entries.filter((entry) => !extractIsBot(entry)).map(extractLeaderboardPlayer)
+                           : extractPlayers(match);
   players.forEach((name) => {
     if (name) {
       aggregation.playerNames.add(name);
@@ -3617,7 +3678,6 @@ function ingestMatchInto(match, aggregation) {
     return;
   }
 
-  const entries = extractScoreboardEntries(match);
   if (!entries.length) {
     return;
   }
@@ -3634,7 +3694,8 @@ function ingestMatchInto(match, aggregation) {
     modeKey,
     matchId,
     startedAt,
-    recordedAt
+    recordedAt,
+    hideBots
   };
 
   if (RACE_MODE_KEYS.has(modeKey)) {
@@ -3650,14 +3711,26 @@ function ingestMatchInto(match, aggregation) {
   }
 }
 
+function extractDragResult(entry) {
+  if (!entry || entry.dragStatus !== 'finished' || extractIsBot(entry)) return null;
+  const { reactionMs, elapsedMs, totalRaceMs, trapSpeedKph } = entry;
+  if (![reactionMs, elapsedMs, totalRaceMs].every((value) => Number.isInteger(value) && value >= 0 && value <= 120000) ||
+      elapsedMs <= 0 || totalRaceMs !== reactionMs + elapsedMs ||
+      reactionMs < 100 /* a false start under the current rules, even in older records */ ||
+      !Number.isFinite(trapSpeedKph) || trapSpeedKph < 0 || trapSpeedKph > 1000) return null;
+  return { time: totalRaceMs / 1000, reactionMs, elapsedMs, trapSpeedKph };
+}
+
 function ingestRaceEntries(aggregation, entries, context) {
   const { map, mapKey, modeKey, matchId, startedAt, recordedAt } = context;
   for (const entry of entries) {
+    if (context.hideBots && extractIsBot(entry)) continue;
     const player = extractLeaderboardPlayer(entry);
     if (!player) {
       continue;
     }
-    const seconds = findBestTime(entry);
+    const drag = modeKey === 'gt_drag' ? extractDragResult(entry) : null;
+    const seconds = modeKey === 'gt_drag' ? (drag ? drag.time : null) : findBestTime(entry);
     if (seconds === null || !isReasonableRaceTime(seconds)) {
       continue;
     }
@@ -3673,6 +3746,7 @@ function ingestRaceEntries(aggregation, entries, context) {
         playerLower,
         playerId: racePlayerId,
         time: seconds,
+        ...(drag || {}),
         map,
         mapKey,
         modeKey,
@@ -3689,6 +3763,7 @@ function ingestRaceEntries(aggregation, entries, context) {
 function ingestDeathmatchEntries(aggregation, entries, context) {
   const { map, mapKey, modeKey, matchId, startedAt, recordedAt } = context;
   for (const entry of entries) {
+    if (context.hideBots && extractIsBot(entry)) continue;
     const player = extractLeaderboardPlayer(entry);
     if (!player) {
       continue;
@@ -3736,6 +3811,7 @@ function ingestDeathmatchEntries(aggregation, entries, context) {
 function ingestDerbyEntries(aggregation, entries, context) {
   const { map, mapKey, modeKey, matchId, startedAt, recordedAt } = context;
   for (const entry of entries) {
+    if (context.hideBots && extractIsBot(entry)) continue;
     const player = extractLeaderboardPlayer(entry);
     if (!player) {
       continue;
@@ -3793,6 +3869,7 @@ function ingestObjectiveEntries(aggregation, entries, context, customTargetMap =
 
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index];
+    if (context.hideBots && extractIsBot(entry)) continue;
     const player = extractLeaderboardPlayer(entry);
     if (!player) {
       continue;
@@ -3880,6 +3957,7 @@ function canonicalMode(mode) {
   if (!normalized.startsWith('gt_')) {
     normalized = `gt_${normalized}`;
   }
+  if (normalized === 'gt_drag_race') normalized = 'gt_drag';
   if (MODE_CONFIG_MAP.has(normalized)) {
     return normalized;
   }
@@ -4606,9 +4684,12 @@ const RANK_NAMES = [
   'Street Racer','Semi-Pro Driver','Pro Racer','Elite Driver','Track Dominator',
   'Master of Speed','Racing Legend','Asphalt King','Grand Champion','Q3Rally Icon'
 ];
+// the game's categories in its order (bg_achievements.c); new ones are appended there
 const ACHIEVEMENT_NAMES = [
   'Distance Driven','Kills','Races Won','Sprint Wins','Flags Captured',
-  'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect'
+  'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect',
+  'Podiums','Top Speed','Drag Wins','Derby Wrecks','Last One Standing',
+  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten'
 ];
 const ACHIEVEMENT_MAX_TIERS = 8;
 
@@ -4787,6 +4868,7 @@ async function showPlayerProfile(playerId, playerName) {
       { title: 'Racing',          primaryStat: 'racingCompleted', alwaysVisibleWhenTracked: true, fields: [['Wins','racingWins'],['Podiums','racingPodiums'],['Completed','racingCompleted'],['Total Time',null,'racingTotalMs']] },
       { title: 'Racing DM',       primaryStat: 'racingDmCompleted', alwaysVisibleWhenTracked: true, fields: [['Wins','racingDmWins'],['Podiums','racingDmPodiums'],['Completed','racingDmCompleted']] },
       { title: 'Sprint',          primaryStat: 'sprintCompleted', alwaysVisibleWhenTracked: true, fields: [['Wins','sprintWins'],['Completed','sprintCompleted'],['Best Time',null,'sprintBestMs']] },
+      { title: 'Drag Race',       primaryStat: 'dragCompleted', alwaysVisibleWhenTracked: true, fields: [['Wins','dragWins'],['Valid Finishes','dragCompleted'],['Best Total',null,'dragBestMs'],['Best RT',null,'dragBestReactionMs'],['Best ET',null,'dragBestElapsedMs']] },
       { title: 'Elimination',     primaryStat: 'eliminationCompleted', fields: [['Wins','eliminationWins'],['Completed','eliminationCompleted'],['Rounds Lasted','eliminationTotalRoundsLasted']] },
       { title: 'LCS',             primaryStat: 'lcsCompleted', fields: [['Wins','lcsWins'],['Completed','lcsCompleted'],['Survival Time',null,'lcsTotalSurvivalMs']] },
       { title: 'CTF',             primaryStat: 'ctfCompleted', fields: [['Wins','ctfWins'],['Completed','ctfCompleted'],['Captures','ctfCaptures']] },
@@ -4841,7 +4923,8 @@ async function showPlayerProfile(playerId, playerName) {
           let val;
           if (msKey) {
             const ms = toIntStat(p, msKey);
-            val = ms > 0 ? formatMs(ms) : '–';
+            val = msKey === 'dragBestReactionMs' && toIntStat(p, 'dragCompleted') > 0
+              ? `${(ms / 1000).toFixed(3)}s` : (ms > 0 ? formatMs(ms) : '–');
           } else {
             val = String(toIntStat(p, key));
           }
@@ -4886,9 +4969,9 @@ async function showPlayerProfile(playerId, playerName) {
   } catch (err) {
     loading.innerHTML = `<div style="text-align:center;padding:32px 16px">
       <div style="font-size:2.5rem;margin-bottom:16px">🏎️</div>
-      <div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:10px">Coming in v0.8</div>
+      <div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:10px">Profile not available</div>
       <div style="font-size:.88rem;color:var(--text-muted);line-height:1.6;max-width:340px;margin:0 auto">
-        Full player profile tracking will be available in <strong style="color:var(--accent)">Q3Rally v0.8</strong>.
+        This player profile could not be loaded. Please try again later.
       </div>
     </div>`;
   }
@@ -4953,12 +5036,19 @@ async function showMatchDetails(matchId) {
         const name = p.cleanName || p.name || 'Unknown';
         const pos  = p.position || '–';
         const stats = [];
-        if (p.bestLapMs > 0) stats.push(`Best: ${formatMs(p.bestLapMs)}`);
-        if (p.totalRaceMs > 0) stats.push(`Total: ${formatMs(p.totalRaceMs)}`);
-        if (p.kills != null) stats.push(`K: ${p.kills}`);
-        if (p.deaths != null) stats.push(`D: ${p.deaths}`);
-        if (p.captures > 0) stats.push(`Caps: ${p.captures}`);
-        if (p.score != null) stats.push(`Score: ${p.score}`);
+        if (canonicalMode(rawMode) === 'gt_drag') {
+          const drag = extractDragResult(p);
+          stats.push(String(p.dragStatus || '').replaceAll('_', ' ').toUpperCase());
+          if (drag) stats.push(`RT: ${(drag.reactionMs / 1000).toFixed(3)}s`, `ET: ${formatMs(drag.elapsedMs)}`,
+            `TOTAL: ${formatMs(p.totalRaceMs)}`, `${drag.trapSpeedKph.toFixed(1)} km/h`);
+        } else {
+          if (p.bestLapMs > 0) stats.push(`Best: ${formatMs(p.bestLapMs)}`);
+          if (p.totalRaceMs > 0) stats.push(`Total: ${formatMs(p.totalRaceMs)}`);
+          if (p.kills != null) stats.push(`K: ${p.kills}`);
+          if (p.deaths != null) stats.push(`D: ${p.deaths}`);
+          if (p.captures > 0) stats.push(`Caps: ${p.captures}`);
+          if (p.score != null) stats.push(`Score: ${p.score}`);
+        }
 
         const row = document.createElement('div');
         row.className = 'q3-match-player';
@@ -5009,6 +5099,18 @@ async function showMatchDetails(matchId) {
 
 // ── Changelog ────────────────────────────────────────────────────────────────
 const LADDER_CHANGELOG = [
+  {
+    version: '1.0.18',
+    date: '2026-12-04',
+    changes: [
+      'Achievements: 22 categories instead of 11 (Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing, Zone Holder, Autoball Goals, Team Wins, Nitro Burned, Driving School, Ghost Beaten); the profile page names them',
+      'Achievement tiers survive uploads from older clients. Dedicated match results contribute to career achievements.',
+      'Drag Race: results and duel career awards from the Ladder, best-of matches, bots in the second lane, a minimum reaction time',
+      'Mode end rules fixed; official Ladder outcomes are kept',
+      'Rankings: filter for human drivers only',
+      'Instant Ladder registration',
+    ],
+  },
   {
     version: '1.0.17',
     date: '2026-10-21',
@@ -5731,13 +5833,6 @@ const LADDER_RANK_NAMES = [
     'Asphalt King', 'Grand Champion', 'Q3Rally Icon'
 ];
 
-// Achievement category names mirrored from bg_achievements.c
-const LADDER_ACHIEVEMENT_NAMES = [
-    'Distance Driven', 'Kills', 'Races Won', 'Sprint Wins',
-    'Flags Captured', 'Flag Assists', 'Fuel Consumed', 'Accuracy',
-    'Excellent', 'Impressive', 'Perfect'
-];
-
 function profile_path(string $playerId): string
 {
     $safe = preg_replace('/[^a-zA-Z0-9._-]/', '_', $playerId);
@@ -5988,6 +6083,42 @@ function profile_collect_team_times(array $payload): array
     return $timesByTeam;
 }
 
+function match_reported_winner_client_num(array $payload): int
+{
+    foreach ([$payload, $payload['settings'] ?? []] as $source) {
+        if (is_array($source) && isset($source['winnerClientNum']) && is_numeric($source['winnerClientNum'])) {
+            return (int)$source['winnerClientNum'];
+        }
+    }
+    return -1;
+}
+
+function match_individual_winner_client_num(array $players, string $mode, int $reportedWinner): int
+{
+    $needsFinish = mode_is_race($mode);
+    if (!$needsFinish && $reportedWinner >= 0) {
+        return $reportedWinner;
+    }
+
+    $firstPlace = [];
+    foreach ($players as $player) {
+        if (!is_array($player) || ($needsFinish && extract_player_race_time($player, $mode) <= 0)) {
+            continue;
+        }
+        $clientNum = (int)($player['clientNum'] ?? -1);
+        if ($clientNum < 0) {
+            continue;
+        }
+        if ($clientNum === $reportedWinner) {
+            return $clientNum;
+        }
+        if (empty($player['isBot']) && (int)($player['position'] ?? 0) === 1) {
+            $firstPlace[] = $clientNum;
+        }
+    }
+    return count($firstPlace) === 1 ? $firstPlace[0] : -1;
+}
+
 function profile_upsert_from_payload(array $payload): void
 {
     $players = $payload['players'] ?? [];
@@ -5995,28 +6126,19 @@ function profile_upsert_from_payload(array $payload): void
         return;
     }
 
+    $ingestKeyId = $payload['ingestKeyId'] ?? null;
+    $reporter = is_string($ingestKeyId) && preg_match('/^[a-f0-9]{16}$/D', $ingestKeyId)
+        ? 'key-' . $ingestKeyId
+        : null;
     $mode = $payload['mode'] ?? '';
     $teamModes = ['GT_TEAM', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM', 'GT_CTF', 'GT_CTF4', 'GT_DOMINATION', 'GT_KOTH', 'GT_AUTOBALL'];
     $isTeamMode = in_array($mode, $teamModes, true);
     $isTeamRaceMode = in_array($mode, ['GT_TEAM_RACING', 'GT_TEAM_RACING_DM'], true);
-    $winnerClientNum = -1;
-    $hasWinnerClientNum = false;
-    if (array_key_exists('winnerClientNum', $payload) &&
-        (is_int($payload['winnerClientNum']) ||
-         is_float($payload['winnerClientNum']) ||
-         (is_string($payload['winnerClientNum']) && is_numeric($payload['winnerClientNum'])))) {
-        $winnerClientNum = (int) $payload['winnerClientNum'];
-        $hasWinnerClientNum = $winnerClientNum >= 0;
-    } elseif (isset($payload['settings']) &&
-              is_array($payload['settings']) &&
-              array_key_exists('winnerClientNum', $payload['settings']) &&
-              (is_int($payload['settings']['winnerClientNum']) ||
-               is_float($payload['settings']['winnerClientNum']) ||
-               (is_string($payload['settings']['winnerClientNum']) && is_numeric($payload['settings']['winnerClientNum'])))) {
-        // Legacy fallback: old payloads nested the winner in settings.
-        $winnerClientNum = (int) $payload['settings']['winnerClientNum'];
-        $hasWinnerClientNum = $winnerClientNum >= 0;
+    $winnerClientNum = match_reported_winner_client_num($payload);
+    if (!$isTeamMode && $mode !== 'GT_DRAG') {
+        $winnerClientNum = match_individual_winner_client_num($players, $mode, $winnerClientNum);
     }
+    $hasWinnerClientNum = $winnerClientNum >= 0;
 
     $humanPlayers = [];
     foreach ($players as $candidate) {
@@ -6028,12 +6150,14 @@ function profile_upsert_from_payload(array $payload): void
         $humanPlayers[] = [
             'clientNum' => $candidateClientNum,
             'team' => $candidateTeam,
-            'position' => (int)($candidate['position'] ?? 0),
         ];
     }
 
     $winnerTeam = null;
-    if ($isTeamMode) {
+    $teamTimes = $isTeamRaceMode ? profile_collect_team_times($payload) : [];
+    if ($teamTimes) {
+        $winnerTeam = profile_pick_winner_team_by_lowest_time($teamTimes);
+    } elseif ($isTeamMode) {
         if ($hasWinnerClientNum) {
             foreach ($humanPlayers as $hp) {
                 if ($hp['clientNum'] === $winnerClientNum && $hp['team'] !== '') {
@@ -6041,9 +6165,6 @@ function profile_upsert_from_payload(array $payload): void
                     break;
                 }
             }
-        }
-        if ($winnerTeam === null && $isTeamRaceMode) {
-            $winnerTeam = profile_pick_winner_team_by_lowest_time(profile_collect_team_times($payload));
         }
         if ($winnerTeam === null && isset($payload['teams']) && is_array($payload['teams'])) {
             $teamScores = [];
@@ -6100,17 +6221,6 @@ function profile_upsert_from_payload(array $payload): void
         }
     }
 
-    if (!$hasWinnerClientNum && !$isTeamMode) {
-        $positionOne = array_values(array_filter(
-            $humanPlayers,
-            static fn($hp) => (int)($hp['position'] ?? 0) === 1
-        ));
-        if (count($positionOne) === 1) {
-            $winnerClientNum = (int)$positionOne[0]['clientNum'];
-            $hasWinnerClientNum = $winnerClientNum >= 0;
-        }
-    }
-
     foreach ($players as $player) {
         if (!is_array($player)) {
             continue;
@@ -6140,7 +6250,12 @@ function profile_upsert_from_payload(array $payload): void
             : gmdate('c');
         $processedMatchIds = profile_normalize_processed_match_ids($existing);
         $alreadyCounted = $matchId !== '' && in_array($matchId, $processedMatchIds, true);
-        $lastServerMatchSeq = profile_last_server_match_seq($existing);
+        // A server or offline reporter has its own sequence. A different
+        // reporter's higher sequence does not make this match stale.
+        $seqByReporter = (array)($existing['_matchSeqByReporter'] ?? []);
+        $lastServerMatchSeq = $reporter !== null
+            ? ladder_parse_server_match_seq($seqByReporter[$reporter] ?? null)
+            : profile_last_server_match_seq($existing);
         $isOutdatedBySeq = $serverMatchSeq !== null &&
                            $lastServerMatchSeq !== null &&
                            $serverMatchSeq < $lastServerMatchSeq;
@@ -6158,6 +6273,11 @@ function profile_upsert_from_payload(array $payload): void
         $isWinnerByClient = $hasWinnerClientNum && $winnerClientNum >= 0 && $winnerClientNum === $clientNum;
         $isWinnerByTeam = $isTeamMode && $winnerTeam !== null && $playerTeam !== '' && $playerTeam === $winnerTeam;
         $isWinner = $isTeamMode ? $isWinnerByTeam : $isWinnerByClient;
+        if ($mode === 'GT_DRAG') {
+            $isWinner = drag_winner_client_num($payload) === $clientNum &&
+                ($player['dragStatus'] ?? '') === 'finished';
+            $hasWinnerClientNum = drag_winner_client_num($payload) >= 0;
+        }
 
         // ── Accuracy Award ─────────────────────────────────────────────
         $accuracy      = (int)($player['accuracy'] ?? 0);
@@ -6209,6 +6329,19 @@ function profile_upsert_from_payload(array $payload): void
         };
 
         $pickCareerWithBaselineDelta = $pickCareer;
+        $pickDragBest = function(string $key, string $matchKey) use ($snap, $existing, $player, $mode, $countThisMatch): int {
+            $values = [];
+            if ((int)($existing['dragCompleted'] ?? 0) > 0 && array_key_exists($key, $existing)) {
+                $values[] = max(0, (int)$existing[$key]);
+            }
+            if ((int)($snap['dragCompleted'] ?? 0) > 0 && profile_snapshot_int($snap, $key) !== null) {
+                $values[] = max(0, (int)$snap[$key]);
+            }
+            if ($mode === 'GT_DRAG' && $countThisMatch && ($player['dragStatus'] ?? '') === 'finished') {
+                $values[] = (int)$player[$matchKey];
+            }
+            return $values ? min($values) : 0;
+        };
         $mergeCareerCountField = function(string $field, int $deltaValue) use ($snap, $existing, $countThisMatch, $matchId): int {
             $existingValue = (int)($existing[$field] ?? 0);
             $snapshotValue = profile_snapshot_int($snap, $field);
@@ -6268,7 +6401,7 @@ function profile_upsert_from_payload(array $payload): void
 
         $isRaceCareerMode = in_array($mode, ['GT_RACING', 'GT_RACING_DM', 'GT_SPRINT', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM'], true);
         $racePosition = (int)($player['position'] ?? $player['rank'] ?? 0);
-        $isRacePodium = $racePosition > 0 && $racePosition <= 3;
+        $isRacePodium = $matchRaceMs > 0 && $racePosition > 0 && $racePosition <= 3;
         $raceTotalMs = $isRaceCareerMode ? max(0, $matchRaceMs) : 0;
 
         $careerDeltas = [
@@ -6453,6 +6586,18 @@ function profile_upsert_from_payload(array $payload): void
                 case 'GT_ELIMINATION':
                     $scoreDeltaDerived = $isWinner ? 1 : 0;
                     break;
+                case 'GT_DRAG':
+                    // Match facts supply the existing race placement awards for
+                    // remote players. A native snapshot already includes these
+                    // and achievement bonuses and remains the primary source.
+                    if (($payload['settings']['dragDuel'] ?? false) === true && $hasWinnerClientNum &&
+                        ($player['dragStatus'] ?? '') === 'finished') {
+                        $scoreDeltaDerived = $isWinner ? 12 : ($position === 2 ? 6 : 0);
+                        if (($payload['source'] ?? '') === 'online' && $scoreDeltaDerived > 0) {
+                            $scoreDeltaDerived = (int)($scoreDeltaDerived * 1.10);
+                        }
+                    }
+                    break;
                 case 'GT_RACING':
                 case 'GT_RACING_DM':
                 case 'GT_SPRINT':
@@ -6555,6 +6700,13 @@ function profile_upsert_from_payload(array $payload): void
                 return $old ?: $new;
             })(),
 
+            // ── GT_DRAG ─────────────────────────────────────────────────
+            'dragWins'       => $pickCareer('dragWins', $mode === 'GT_DRAG' && $isWinner ? 1 : 0),
+            'dragCompleted'  => $pickCareer('dragCompleted', $mode === 'GT_DRAG' && ($player['dragStatus'] ?? '') === 'finished' ? 1 : 0),
+            'dragBestMs'     => $pickDragBest('dragBestMs', 'totalRaceMs'),
+            'dragBestReactionMs' => $pickDragBest('dragBestReactionMs', 'reactionMs'),
+            'dragBestElapsedMs' => $pickDragBest('dragBestElapsedMs', 'elapsedMs'),
+
             // ── GT_ELIMINATION ──────────────────────────────────────────
             'eliminationWins'              => $pickCareer('eliminationWins', $careerDeltas['eliminationWinsDelta']),
             'eliminationCompleted'         => $pickCareer('eliminationCompleted', $careerDeltas['eliminationCompletedDelta']),
@@ -6616,7 +6768,6 @@ function profile_upsert_from_payload(array $payload): void
             'autoballCompleted' => $pickCareer('autoballCompleted', $careerDeltas['autoballCompletedDelta']),
             'autoballGoals'     => $mergeCareerCountField('autoballGoals', $careerDeltas['autoballGoalsDelta']),
 
-            'achievementTiers' => (array)($snap['achievementTiers'] ?? $existing['achievementTiers'] ?? []),
             'lastSeen'         => $receivedAt,
             'vehicle'          => $mostUsed,
             'registeredAt'     => $existing['registeredAt'] ?? $receivedAt,
@@ -6657,6 +6808,17 @@ function profile_upsert_from_payload(array $payload): void
             ],
         ];
 
+        $profile['achievementTiers'] = ladder_achievement_tiers(
+            $profile,
+            $existing['achievementTiers'] ?? null,
+            $countThisMatch ? ($snap['achievementTiers'] ?? null) : null,
+        );
+        if ($reporter !== null && $serverMatchSeq !== null && $countThisMatch) {
+            $seqByReporter[$reporter] = $serverMatchSeq;
+        }
+        if ($seqByReporter) {
+            $profile['_matchSeqByReporter'] = $seqByReporter;
+        }
         profile_save($playerId, $profile);
     }
 }
@@ -6698,7 +6860,133 @@ function normalize_mode_value($mode): string
     if (strpos($upper, 'GT_') !== 0) {
         $upper = 'GT_' . $upper;
     }
+    if ($upper === 'GT_DRAG_RACE') {
+        $upper = 'GT_DRAG';
+    }
     return $upper;
+}
+
+/** Drag is a timed heat, not a lap. Reject inconsistent result facts before
+ * persistence so invalid starts cannot enter either profiles or best times. */
+function normalize_drag_payload(array $payload): array
+{
+    $settings = $payload['settings'] ?? null;
+    $players = $payload['players'];
+    if (!is_array($settings) || ($settings['g_gametype'] ?? null) !== 9 ||
+        (array_key_exists('gametype', $payload) && $payload['gametype'] !== 9) ||
+        !is_bool($settings['dragDuel'] ?? null) || count($players) < 1 || count($players) > 2 ||
+        $settings['dragDuel'] !== (count($players) === 2) || !empty($payload['teams'])) {
+        throw new LadderApiException(422, 'DRAG_SETTINGS_INVALID', 'Drag requires one or two drivers and matching Drag settings.');
+    }
+    // Heats per match (best of 1, 3, 5, 7). Each driver reports the best heat.
+    if (array_key_exists('dragBestOf', $settings) && !in_array($settings['dragBestOf'], [1, 3, 5, 7], true)) {
+        throw new LadderApiException(422, 'DRAG_SETTINGS_INVALID', 'dragBestOf must be 1, 3, 5 or 7.');
+    }
+    $clientNums = [];
+    $playerIds = [];
+    foreach ($players as $index => $player) {
+        // A bot may race the second lane, as in the other modes; it never gets a profile.
+        if (!is_array($player) || !is_bool($player['isBot'] ?? false) ||
+            !is_int($player['clientNum'] ?? null) || $player['clientNum'] < 0 || $player['clientNum'] >= 64 ||
+            isset($clientNums[$player['clientNum']]) || !is_string($player['playerId'] ?? null) ||
+            trim($player['playerId']) === '' || isset($playerIds[$player['playerId']]) ||
+            !in_array($player['dragStatus'] ?? null, ['finished', 'false_start', 'dnf'], true)) {
+            throw new LadderApiException(422, 'DRAG_PLAYER_INVALID', 'Drag requires distinct drivers with a terminal result status.');
+        }
+        $clientNums[$player['clientNum']] = true;
+        $playerIds[$player['playerId']] = true;
+        foreach (['reactionMs', 'elapsedMs', 'totalRaceMs', 'position'] as $field) {
+            if (!is_int($player[$field] ?? null) || $player[$field] < 0 || $player[$field] > 120000) {
+                throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'Drag times and position must be non-negative integers.');
+            }
+        }
+        $speed = $player['trapSpeedKph'] ?? null;
+        if ((!is_int($speed) && !is_float($speed)) || !is_finite((float)$speed) || $speed < 0 || $speed > 1000) {
+            throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'Drag trap speed must be finite and between 0 and 1000 km/h.');
+        }
+        $wins = $player['dragHeatWins'] ?? 0;
+        if (!is_int($wins) || $wins < 0 || $wins > 7 || ($player['dragStatus'] !== 'finished' && $wins !== 0)) {
+            throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'Drag heat wins must be 0..7, and a heat win needs a valid finish.');
+        }
+        if ($player['dragStatus'] === 'finished') {
+            if ($player['elapsedMs'] <= 0 || $player['totalRaceMs'] !== $player['reactionMs'] + $player['elapsedMs'] ||
+                $player['position'] < 1 || $player['position'] > count($players)) {
+                throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'A valid Drag finish requires TOTAL = RT + ET and a finishing position.');
+            }
+            // The game counts a reaction under 0.100 s as a false start.
+            if ($player['reactionMs'] < 100) {
+                throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'A Drag reaction under 100 ms is a false start, not a finish.');
+            }
+        } elseif ($player['reactionMs'] !== 0 || $player['elapsedMs'] !== 0 || $player['totalRaceMs'] !== 0 ||
+                  $player['position'] !== 0 || (float)$speed !== 0.0) {
+            throw new LadderApiException(422, 'DRAG_RESULT_INVALID', 'False starts and DNFs cannot carry valid result times or a position.');
+        }
+        // Lap, team and combat state have no meaning in this mode.
+        $player['bestLapMs'] = $player['lapCount'] = $player['kills'] = $player['deaths'] = 0;
+        $player['lapTimes'] = [];
+        $player['team'] = 0;
+        $players[$index] = $player;
+    }
+    // Standing: heats won in the match first, then the best TOTAL time.
+    foreach ($players as $player) {
+        if ($player['dragStatus'] !== 'finished') continue;
+        $expectedPosition = 1;
+        foreach ($players as $opponent) {
+            if ($opponent['dragStatus'] !== 'finished') continue;
+            $opponentWins = (int)($opponent['dragHeatWins'] ?? 0);
+            $playerWins = (int)($player['dragHeatWins'] ?? 0);
+            if ($opponentWins > $playerWins ||
+                ($opponentWins === $playerWins && $opponent['totalRaceMs'] < $player['totalRaceMs'])) {
+                $expectedPosition++;
+            }
+        }
+        if ($player['position'] !== $expectedPosition) {
+            throw new LadderApiException(422, 'DRAG_POSITION_INVALID', 'Drag positions must follow heat wins, then valid TOTAL times, with shared ranks for ties.');
+        }
+    }
+    $payload['players'] = array_values($players);
+    $payload['winnerClientNum'] = drag_winner_client_num($payload);
+    $payload['settings']['winnerClientNum'] = $payload['winnerClientNum'];
+    return $payload;
+}
+
+function drag_winner_client_num(array $payload): int
+{
+    $players = (array)($payload['players'] ?? []);
+    if (($payload['settings']['dragDuel'] ?? false) !== true || count($players) !== 2) {
+        return -1;
+    }
+    $bestOf = (int)($payload['settings']['dragBestOf'] ?? 1);
+    if ($bestOf > 1) {
+        // A best-of match goes to the driver who alone won the most heats.
+        $most = 0;
+        $winner = -1;
+        foreach ($players as $player) {
+            $wins = is_array($player) ? (int)($player['dragHeatWins'] ?? 0) : 0;
+            if ($wins > $most) {
+                $most = $wins;
+                $winner = (int)($player['clientNum'] ?? -1);
+            } elseif ($wins === $most && $wins > 0) {
+                $winner = -1;
+            }
+        }
+        return $winner;
+    }
+    $best = null;
+    $winner = -1;
+    foreach ($players as $player) {
+        // Bots count: a bot that wins the heat beats the human.
+        if (!is_array($player) || ($player['dragStatus'] ?? '') !== 'finished') continue;
+        $total = (int)($player['totalRaceMs'] ?? 0);
+        if ($total <= 0) continue;
+        if ($best === null || $total < $best) {
+            $best = $total;
+            $winner = (int)($player['clientNum'] ?? -1);
+        } elseif ($total === $best) {
+            $winner = -1;
+        }
+    }
+    return $winner;
 }
 
 function mode_is_race(string $mode): bool
@@ -6781,6 +7069,9 @@ function extract_player_deaths(array $player, string $mode): int
 
 function extract_player_position(array $player, string $mode): int
 {
+    if ($mode === 'GT_DRAG' && ($player['dragStatus'] ?? '') !== 'finished') {
+        return 0;
+    }
     if (mode_is_race($mode) || mode_is_elimination($mode)) {
         $position = first_numeric_value($player, ['position', 'rank']);
         return (int) max(0, $position ?? 0);
@@ -6790,6 +7081,9 @@ function extract_player_position(array $player, string $mode): int
 
 function extract_player_race_time(array $player, string $mode): int
 {
+    if ($mode === 'GT_DRAG') {
+        return ($player['dragStatus'] ?? '') === 'finished' ? (int)max(0, $player['totalRaceMs'] ?? 0) : 0;
+    }
     if (!mode_is_race($mode) && !mode_is_elimination($mode) && !mode_is_survival($mode)) {
         return 0;
     }
@@ -6808,6 +7102,15 @@ function extract_player_zone_hold(array $player, string $mode): int
 
 function index_derive_winner(array $payload, string $mode): array
 {
+    if ($mode === 'GT_DRAG') {
+        $winner = drag_winner_client_num($payload);
+        foreach ((array)($payload['players'] ?? []) as $player) {
+            if ($winner >= 0 && is_array($player) && (int)($player['clientNum'] ?? -1) === $winner) {
+                return ['winner' => (string)($player['cleanName'] ?? $player['name'] ?? ''), 'winnerTeam' => 0];
+            }
+        }
+        return ['winner' => '', 'winnerTeam' => 0];
+    }
     // Mirrors the winner-detection logic of profile_upsert_from_payload().
     // Returns ['winner' => string cleanName, 'winnerTeam' => int].
     $teamModes = ['GT_TEAM', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM',
@@ -6815,16 +7118,7 @@ function index_derive_winner(array $payload, string $mode): array
     $isTeamMode = in_array($mode, $teamModes, true);
     $isTeamRaceMode = in_array($mode, ['GT_TEAM_RACING', 'GT_TEAM_RACING_DM'], true);
 
-    $winnerClientNum = -1;
-    $hasWinnerClientNum = false;
-    foreach ([$payload, $payload['settings'] ?? []] as $src) {
-        if (!is_array($src)) continue;
-        if (array_key_exists('winnerClientNum', $src) && is_numeric($src['winnerClientNum'])) {
-            $winnerClientNum = (int)$src['winnerClientNum'];
-            $hasWinnerClientNum = $winnerClientNum >= 0;
-            break;
-        }
-    }
+    $winnerClientNum = match_reported_winner_client_num($payload);
 
     $clientToName = [];
     $clientToTeam = [];
@@ -6838,39 +7132,21 @@ function index_derive_winner(array $payload, string $mode): array
     }
 
     if (!$isTeamMode) {
-        if (!$hasWinnerClientNum) {
-            foreach ((array)($payload['players'] ?? []) as $cp) {
-                if (!is_array($cp) || !empty($cp['isBot'])) continue;
-                if ((int)($cp['position'] ?? 0) === 1) {
-                    $winnerClientNum = (int)($cp['clientNum'] ?? -1);
-                    $hasWinnerClientNum = $winnerClientNum >= 0;
-                    break;
-                }
-            }
-        }
-        $name = ($hasWinnerClientNum && isset($clientToName[$winnerClientNum]))
-            ? $clientToName[$winnerClientNum] : '';
+        $winnerClientNum = match_individual_winner_client_num((array)($payload['players'] ?? []), $mode, $winnerClientNum);
+        $name = $clientToName[$winnerClientNum] ?? '';
         return ['winner' => $name, 'winnerTeam' => 0];
     }
 
     // Team racing uses lower aggregate team time. Team Racing DM already has
     // frag bonuses applied to teamTimes by the engine.
-    $winnerTeamInt = 0;
-    if ($hasWinnerClientNum && isset($clientToTeam[$winnerClientNum])) {
-        $winnerTeamInt = $clientToTeam[$winnerClientNum];
-    } elseif ($isTeamRaceMode) {
-        $wt = profile_pick_winner_team_by_lowest_time(profile_collect_team_times($payload));
-        if ($wt !== null) {
-            foreach ((array)($payload['players'] ?? []) as $cp) {
-                if (!is_array($cp)) continue;
-                if (profile_normalize_team_label($cp['team'] ?? null) === $wt) {
-                    $winnerTeamInt = (int)($cp['team'] ?? 0);
-                    break;
-                }
-            }
-        }
+    $teamTimes = $isTeamRaceMode ? profile_collect_team_times($payload) : [];
+    if ($teamTimes) {
+        $winningTeam = profile_pick_winner_team_by_lowest_time($teamTimes);
+        $teamId = array_search($winningTeam, [1 => 'red', 2 => 'blue', 3 => 'green', 4 => 'yellow'], true);
+        return ['winner' => '', 'winnerTeam' => $teamId ?: 0];
     }
 
+    $winnerTeamInt = $clientToTeam[$winnerClientNum] ?? 0;
     if ($winnerTeamInt !== 0) {
         return ['winner' => '', 'winnerTeam' => $winnerTeamInt];
     }
@@ -6946,14 +7222,14 @@ function index_extract_entry(array $payload): array
             'achievementTiers' => (function() use ($p): array {
                 // Prefer inline profile snapshot (present in recent matches)
                 if (isset($p['profile']['achievementTiers']) && is_array($p['profile']['achievementTiers'])) {
-                    return array_map('intval', $p['profile']['achievementTiers']);
+                    return ladder_achievement_tiers([], $p['profile']['achievementTiers']);
                 }
                 // Fallback: load from stored profile file (covers old matches on rebuild)
                 $playerId = (string)($p['playerId'] ?? '');
                 if ($playerId !== '') {
                     $stored = profile_load($playerId);
-                    if ($stored && isset($stored['achievementTiers']) && is_array($stored['achievementTiers'])) {
-                        return array_map('intval', $stored['achievementTiers']);
+                    if ($stored) {
+                        return ladder_achievement_tiers($stored, $stored['achievementTiers'] ?? null);
                     }
                 }
                 return [];
@@ -6985,6 +7261,11 @@ function index_extract_entry(array $payload): array
             })(),
             'bestLapMs'   => (int)($p['bestLapMs'] ?? 0),
             'totalRaceMs' => extract_player_race_time($p, $mode),
+            'dragStatus'  => $mode === 'GT_DRAG' ? (string)($p['dragStatus'] ?? '') : '',
+            'reactionMs'  => $mode === 'GT_DRAG' ? (int)($p['reactionMs'] ?? 0) : 0,
+            'elapsedMs'   => $mode === 'GT_DRAG' ? (int)($p['elapsedMs'] ?? 0) : 0,
+            'trapSpeedKph' => $mode === 'GT_DRAG' ? (float)($p['trapSpeedKph'] ?? 0) : 0,
+            'dragHeatWins' => $mode === 'GT_DRAG' ? (int)($p['dragHeatWins'] ?? 0) : 0,
             'kills'       => $kills,
             'deaths'      => extract_player_deaths($p, $mode),
             'position'    => extract_player_position($p, $mode),
@@ -7196,6 +7477,10 @@ function normalize_ingest_payload(array $payload): array
         throw new LadderApiException(422, 'PLAYERS_REQUIRED', 'players must be a non-empty array.');
     }
 
+    if ($payload['mode'] === 'GT_DRAG') {
+        $payload = normalize_drag_payload($payload);
+    }
+
     $normalizedPlayers = [];
     foreach ($payload['players'] as $index => $player) {
         if (!is_array($player)) {
@@ -7210,7 +7495,7 @@ function normalize_ingest_payload(array $payload): array
         $player['zoneHoldMs'] = extract_player_zone_hold($player, $payload['mode']);
 
         // mode-specific neutralization (new semantics first, legacy-compatible)
-        if (!mode_is_race($payload['mode']) && !mode_is_elimination($payload['mode'])) {
+        if ($payload['mode'] === 'GT_DRAG' || (!mode_is_race($payload['mode']) && !mode_is_elimination($payload['mode']))) {
             $player['bestLapMs'] = 0;
             $player['lapCount'] = 0;
             $player['lapTimes'] = [];
@@ -7575,6 +7860,8 @@ function handle_get(array $segments): void
             send_error(404, 'Player not found.');
         }
         $profile = profile_hydrate_ingest_metadata($profile);
+        $profile['achievementTiers'] = ladder_achievement_tiers($profile, $profile['achievementTiers'] ?? null);
+        unset($profile['_matchSeqByReporter']);
         header('Content-Type: application/json');
         header('Cache-Control: public, max-age=60');
         echo json_encode($profile, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

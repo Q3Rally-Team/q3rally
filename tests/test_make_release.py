@@ -58,7 +58,7 @@ class ReleaseTests(unittest.TestCase):
         path = self.base / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
         return path
 
-    def build(self, target, version="0.8"):
+    def build(self, target, version="0.9"):
         path = self.root / target; path.mkdir()
         platform, arch = target.split("-", 1)
         if platform == "macos":
@@ -82,7 +82,7 @@ class ReleaseTests(unittest.TestCase):
         for out in outputs:
             self.assertEqual(release.main(args + ["--output", str(out)]), 0)
         for target in targets:
-            name = f"Q3Rally-v0.8-{target}.zip"
+            name = f"Q3Rally-v0.9-{target}.zip"
             self.assertEqual(release.sha256(outputs[0] / name), release.sha256(outputs[1] / name))
             with zipfile.ZipFile(outputs[0] / name) as archive:
                 manifest_name = next(name for name in archive.namelist() if name.endswith("release-manifest.json"))
@@ -122,9 +122,9 @@ class ReleaseTests(unittest.TestCase):
         client = build / "q3rally.x86_64.exe"
         client.write_bytes(client.read_bytes() + b"cl_cURLLib\0libcurl-4.dll\0")
         with self.assertRaisesRegex(ValueError, "libcurl"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         (build / "libcurl-4.dll").write_bytes(b"curl")
-        files, _ = release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+        files, _ = release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         self.assertIn("libcurl-4.dll", [file.name for file in files])
 
     def test_missing_asset_blocks_publication(self):
@@ -136,10 +136,10 @@ class ReleaseTests(unittest.TestCase):
     def test_version_and_required_binaries(self):
         build = self.build("windows-x86_64", "0.7d")
         with self.assertRaisesRegex(ValueError, "version"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
         (build / "SDL2.dll").unlink()
         with self.assertRaisesRegex(ValueError, "SDL2"):
-            release.runtime_plan("windows-x86_64", build, "0.8", self.vm)
+            release.runtime_plan("windows-x86_64", build, "0.9", self.vm)
 
     def test_pk3_layering_and_traversal(self):
         with zipfile.ZipFile(self.base / "pak0.pk3", "w") as z:

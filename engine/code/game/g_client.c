@@ -277,6 +277,35 @@ SpotWouldTelefrag
 
 ================
 */
+/*
+================
+ClientSpawnKillBox
+
+Telefrags what sits on the spawn spot. Checks the same box as
+SpotWouldTelefrag: the car's main entity box (carMins) is a conservative
+square of the car's length and reaches into the neighbouring grid slots,
+so G_KillBox killed the car next to a joining driver.
+================
+*/
+static void ClientSpawnKillBox( gentity_t *ent ) {
+	int			i, num;
+	int			touch[MAX_GENTITIES];
+	gentity_t	*hit;
+	vec3_t		mins, maxs;
+
+	VectorAdd( ent->client->ps.origin, playerMins, mins );
+	VectorAdd( ent->client->ps.origin, playerMaxs, maxs );
+	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+
+	for ( i = 0; i < num; i++ ) {
+		hit = &g_entities[touch[i]];
+		if ( !hit->client || hit == ent ) {
+			continue;
+		}
+		G_Damage( hit, ent, ent, NULL, NULL, 100000, DAMAGE_NO_PROTECTION, MOD_TELEFRAG );
+	}
+}
+
 qboolean SpotWouldTelefrag( gentity_t *spot ) {
 	int			i, num;
 	int			touch[MAX_GENTITIES];
@@ -844,73 +873,53 @@ int TeamLeader( int team ) {
 
 
 // STONELANCE
-team_t LowestTeamCount( int ignoreClientNum ){
-	int		counts[TEAM_NUM_TEAMS];
+/* the teams players can be put on, in the order ties are broken: green and
+   yellow only exist in the four-team modes */
+static int G_PickableTeams( const team_t **teams ) {
+	static const team_t order[] = { TEAM_BLUE, TEAM_RED, TEAM_GREEN, TEAM_YELLOW };
 
-	counts[TEAM_BLUE] = TeamCount( ignoreClientNum, TEAM_BLUE );
-	counts[TEAM_RED] = TeamCount( ignoreClientNum, TEAM_RED );
-	counts[TEAM_GREEN] = TeamCount( ignoreClientNum, TEAM_GREEN );
-	counts[TEAM_YELLOW] = TeamCount( ignoreClientNum, TEAM_YELLOW );
-
-	if ( counts[TEAM_BLUE] == counts[TEAM_RED]
-		&& counts[TEAM_BLUE] == counts[TEAM_GREEN]
-		&& counts[TEAM_BLUE] == counts[TEAM_YELLOW]) {
-		return 0;
-	}
-
-	if ( counts[TEAM_BLUE] <= counts[TEAM_RED]
-		&& counts[TEAM_BLUE] <= counts[TEAM_GREEN]
-		&& counts[TEAM_BLUE] <= counts[TEAM_YELLOW]) {
-		return TEAM_BLUE;
-	}
-	if ( counts[TEAM_RED] <= counts[TEAM_BLUE]
-		&& counts[TEAM_RED] <= counts[TEAM_GREEN]
-		&& counts[TEAM_RED] <= counts[TEAM_YELLOW]) {
-		return TEAM_RED;
-	}
-	if ( counts[TEAM_GREEN] <= counts[TEAM_RED]
-		&& counts[TEAM_GREEN] <= counts[TEAM_BLUE]
-		&& counts[TEAM_GREEN] <= counts[TEAM_YELLOW]) {
-		return TEAM_GREEN;
-	}
-	if ( counts[TEAM_YELLOW] <= counts[TEAM_RED]
-		&& counts[TEAM_YELLOW] <= counts[TEAM_GREEN]
-		&& counts[TEAM_YELLOW] <= counts[TEAM_BLUE]) {
-		return TEAM_YELLOW;
-	}
-
-	return 0;
+	*teams = order;
+	return ( g_gametype.integer == GT_CTF4 || g_gametype.integer == GT_DOMINATION ) ? 4 : 2;
 }
 
+/* the team with the fewest players, 0 when all are equal */
+team_t LowestTeamCount( int ignoreClientNum ){
+	const team_t	*teams;
+	int				n = G_PickableTeams( &teams );
+	int				i, count, best = 0, bestCount = 0;
+	qboolean		equal = qtrue;
+
+	for ( i = 0; i < n; i++ ) {
+		count = TeamCount( ignoreClientNum, teams[i] );
+		if ( i && count != bestCount ) {
+			equal = qfalse;
+		}
+		if ( !i || count < bestCount ) {
+			best = teams[i];
+			bestCount = count;
+		}
+	}
+	return equal ? 0 : best;
+}
+
+/* the team with the lowest score, 0 when all are equal */
 team_t LowestTeamScore( void ){
-	if ( level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_YELLOW]) {
-		return 0;
-	}
+	const team_t	*teams;
+	int				n = G_PickableTeams( &teams );
+	int				i, score, best = 0, bestScore = 0;
+	qboolean		equal = qtrue;
 
-	if ( level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_BLUE;
+	for ( i = 0; i < n; i++ ) {
+		score = level.teamScores[teams[i]];
+		if ( i && score != bestScore ) {
+			equal = qfalse;
+		}
+		if ( !i || score < bestScore ) {
+			best = teams[i];
+			bestScore = score;
+		}
 	}
-	if ( level.teamScores[TEAM_RED] <= level.teamScores[TEAM_BLUE]
-		&& level.teamScores[TEAM_RED] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_RED] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_RED;
-	}
-	if ( level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_BLUE]
-		&& level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_GREEN;
-	}
-	if ( level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_BLUE]) {
-		return TEAM_YELLOW;
-	}
-
-	return 0;
+	return equal ? 0 : best;
 }
 // END
 
@@ -1415,6 +1424,11 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 		G_InitSessionData( client, userinfo );
 	}
 	G_ReadSessionData( client );
+	if ( g_gametype.integer == GT_DRAG && client->sess.sessionTeam != TEAM_SPECTATOR &&
+		( TeamCount( clientNum, TEAM_FREE ) >= 2 || !G_DragCanJoin() ) ) {
+		client->sess.sessionTeam = TEAM_SPECTATOR;
+		client->sess.spectatorState = SPECTATOR_FREE;
+	}
 	G_RestoreWaitingRaceBot( client, firstTime, isBot );
 
 	// get and distribute relevant parameters
@@ -1548,6 +1562,7 @@ void ClientBegin( int clientNum ) {
         G_Ghost_AnnounceForClient( ent );
         G_GhostLadder_ClientBegin( clientNum );
         G_LadderRules_ClientBegin( clientNum );
+        G_Tutorial_ClientBegin( ent );
 
         // count current clients and rank for scoreboard
         CalculateRanks();
@@ -1636,7 +1651,9 @@ void ClientSpawn(gentity_t *ent) {
 		if (isRallyRace()) {
 			// respawn at the grid if the race just started to stop people from
 			// killing themselves inorder to get ahead at the beginning
-			if ( level.startRaceTime && level.time - level.startRaceTime > 1000 )
+			if ( G_Tutorial_SpawnSpot( ent, spawn_origin, spawn_angles ) )
+				spawnPoint = ent;	/* the tutorial: at the next station's start */
+			else if ( level.startRaceTime && level.time - level.startRaceTime > 1000 )
 				spawnPoint = SelectLastMarkerForSpawn(ent, spawn_origin, spawn_angles, !!(ent->r.svFlags & SVF_BOT));
 			else
 				spawnPoint = SelectGridPositionSpawn(ent, spawn_origin, spawn_angles, !!(ent->r.svFlags & SVF_BOT));
@@ -1847,6 +1864,9 @@ trap_GetUserinfo( index, userinfo, sizeof(userinfo) );
 	client->derbyLastRamTime = 0;
 	client->derbyNoRamWarningSecond = -1;
 	client->ps.stats[STAT_DERBY_NORAM] = 0;
+	client->derbyHitVictim = -1;
+	client->derbyHitDamage = 0;
+	client->derbyHitBonus = 0;
 
 //	PM_InitializeVehicle(&client->car, client->ps.origin, spawn_angles /*client->ps.viewangles*/, vec3_origin, car_frontweight_dist.value );
 	if ( client->sess.sessionTeam != TEAM_SPECTATOR && !isRaceObserver( ent->s.number ) ) {
@@ -1966,7 +1986,7 @@ trap_GetUserinfo( index, userinfo, sizeof(userinfo) );
 
 	if (!level.intermissiontime) {
 		if (ent->client->sess.sessionTeam != TEAM_SPECTATOR) {
-			G_KillBox(ent);
+			ClientSpawnKillBox(ent);
 			// force the base weapon up
 // STONELANCE
 			if ( (isRallyDMRace() || !isRallyRace() || ( g_gametype.integer == GT_ELIMINATION && g_eliminationWeapons.integer ))
@@ -2015,6 +2035,7 @@ if (client->ps.stats[STAT_WEAPONS] & (1u << i)) {
 	// initialize animations and other things
 	client->ps.commandTime = level.time - 100;
 	ent->client->pers.cmd.serverTime = level.time;
+	G_DragClientSpawn( ent );
 	ClientThink( ent-g_entities );
 	// run the presend to set anything else, follow spectators wait
 	// until all clients have been reconnected after map_restart
@@ -2052,6 +2073,7 @@ void ClientDisconnect( int clientNum ) {
 
 	// Q3Rally: drop any lap ghost being recorded for this slot
 	G_GhostRecord_ClientDisconnect( clientNum );
+	G_DragClientDisconnect( clientNum );
 	G_GhostLadder_ClientDisconnect( clientNum );
 	G_Autoball_ForgetClient( clientNum );	// no goal credit for a slot's next owner
 

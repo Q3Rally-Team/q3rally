@@ -35,7 +35,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // because games can change separately from the main system version, we need a
 // second version that must match between game and cgame
 
-#define GAME_VERSION		BASEGAME "-2"
+#define GAME_VERSION		BASEGAME "-3"
+#define GAME_VERSION_BEFORE_TRUNK BASEGAME "-2"
 
 #define	DEFAULT_GRAVITY		800
 #define	GIB_HEALTH			-40
@@ -131,7 +132,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // placement of the sky grid
 #define CS_WEATHER                              (CS_PARTICLES+MAX_LOCATIONS)
 #define CS_WEATHERGRID                          (CS_WEATHER+1)
-#define CS_MAX                                  (CS_WEATHERGRID+1)
+#define CS_VOTE_OPTIONS                         (CS_WEATHERGRID+1)	// info: "on" voting allowed, "allow" g_voteAllow, "maps" g_voteMaps
+#define CS_PODIUM_VOTE                          (CS_WEATHERGRID+2)	// the next-map vote on the podium: end time, then "map yes" per candidate
+#define CS_WEATHERNEXT                          (CS_WEATHERGRID+3)	// the next shower: "type time" (WEATHER_*, level time it starts), "" none
+#define CS_MAX                                  (CS_WEATHERGRID+4)
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS
@@ -249,6 +253,7 @@ typedef struct {
         // callbacks to test the world
         // these will be different functions during game and cgame
         void            (*trace)( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
+        void            (*traceWheel)( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
         int                     (*pointcontents)( const vec3_t point, int passEntityNum );
 
 // STONELANCE
@@ -262,6 +267,7 @@ typedef struct {
         int                     controlMode;
         qboolean        manualShift;
         int                     transmissionMode;
+        qboolean                dragRace;       // shared neutral-launch coupling
         collisionDamage_t       damage;
         collisionDamage_t       breakableDamage;
         vehicleCollisionContact_t vehicleCollision;
@@ -304,6 +310,7 @@ typedef struct {
 void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd, int controlMode );
 // END
 void Pmove (pmove_t *pmove);
+void BG_SurfaceGrip( int surfaceFlags, float wet, float snow, float *scof, float *kcof );	// Q3Rally (bg_physics.c)
 
 //
 // bg_weather.c -- Q3Rally weather shared by server and client
@@ -370,6 +377,37 @@ float		BG_WeatherSnow( const weatherState_t *st, const weatherGrid_t *g, const v
 //===================================================================================
 
 
+/* Drag Race status carried by the dragStatus server command. */
+typedef enum {
+        DRAG_WAITING = 0,
+        DRAG_STAGED,
+        DRAG_COUNTDOWN,
+        DRAG_RUNNING,
+        DRAG_FINISHED,
+        DRAG_FALSE_START,
+        DRAG_DNF
+} dragPhase_t;
+
+/* A first-gear request less than this long after green is a false start,
+ * like the 0.100 s limit in sprint athletics. It is not humanly possible to
+ * react faster, so such a launch was anticipated or automated. */
+#define DRAG_MIN_REACTION_MS 100
+
+/* Drag engine: ps->stats[STAT_DRAG_ENGINE]. Time spent in the red zone
+ * stresses the engine and it blows once the stress reaches the limit; it
+ * cools at half that rate below the red zone. The rev limiter only cuts the
+ * engine's own drive: when the road speed spins it far past its maximum (a
+ * downshift, or hanging on the limiter instead of shifting up) it blows at
+ * once. Only an armed heat (countdown started) can blow an engine. */
+#define DRAG_ENGINE_STRESS_MASK     0x0FFF  /* ms of stress */
+#define DRAG_ENGINE_ARMED           0x1000  /* set by the server at the countdown */
+#define DRAG_ENGINE_BLOWN           0x2000
+#define DRAG_ENGINE_OVERREV        0x4000  /* blown by road speed spinning it past the limit */
+#define DRAG_ENGINE_REDLINE_RPM     6000
+#define DRAG_ENGINE_STRESS_LIMIT_MS 2000
+#define DRAG_ENGINE_OVERREV_RPM     7600
+#define DRAG_EngineBlown( ps )      ( ( (ps)->stats[STAT_DRAG_ENGINE] & DRAG_ENGINE_BLOWN ) != 0 )
+
 // player_state->stats[] indexes
 // NOTE: may not have more than 18
 typedef enum {
@@ -396,10 +434,22 @@ typedef enum {
         STAT_FUEL,
         STAT_SLIPSTREAM,                /* packed slipstream state, see BG_Slipstream* */
         /* Derby reuses the race-only fraction slot to preserve the wire layout. */
-        STAT_DERBY_NORAM = STAT_FRAC_TO_NEXT_CHECKPOINT
+        STAT_DERBY_NORAM = STAT_FRAC_TO_NEXT_CHECKPOINT,
+        /* Domination has no checkpoints either: the point the player is
+         * capturing, see DOM_CAPTURE_*. 0: none */
+        STAT_DOM_CAPTURE = STAT_FRAC_TO_NEXT_CHECKPOINT,
+        /* Drag has no damage: it reuses the damage-taken slot for its engine
+         * state (see DRAG_ENGINE_*), predicted like the RPM. */
+        STAT_DRAG_ENGINE = STAT_DAMAGE_TAKEN
 // END
 } statIndex_t;
 
+
+/* STAT_DOM_CAPTURE: percent (0..100), point index (0..7) and capturing team (1..4) */
+#define DOM_CAPTURE_PACK( point, team, percent )	( ( percent ) | ( ( point ) << 7 ) | ( ( team ) << 10 ) )
+#define DOM_CAPTURE_PERCENT( v )	( ( v ) & 127 )
+#define DOM_CAPTURE_POINT( v )		( ( ( v ) >> 7 ) & 7 )
+#define DOM_CAPTURE_TEAM( v )		( ( ( v ) >> 10 ) & 7 )
 
 // player_state->persistant[] indexes
 // these fields are the only part of player_state that isn't
@@ -495,6 +545,16 @@ typedef enum {
         HI_FUELCAN,
         HI_NUM_HOLDABLE
 } holdable_t;
+
+/* The holdable stat keeps its wire width. Untagged values are legacy item indices. */
+#define TRUNK_ITEM_COUNT 3
+#define TRUNK_FLAG 0x1000
+#define TRUNK_MASK ((1 << TRUNK_ITEM_COUNT) - 1)
+extern const holdable_t bg_trunkItems[TRUNK_ITEM_COUNT];
+int BG_TrunkBit( holdable_t tag );
+int BG_TrunkMask( int value );
+int BG_HoldableItemIndex( int value );
+qboolean BG_CanAddHoldable( int value, holdable_t tag );
 
 
 typedef enum {
@@ -1023,7 +1083,14 @@ qboolean        BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, in
 // constants or anything else changes that makes previously recorded lap
 // ghosts unachievable or unfair to compare. The ladder only offers ghosts
 // recorded with the current physics version (and the same map checksum).
-#define BG_PHYSICS_VERSION      1
+#define BG_PHYSICS_VERSION      7
+
+/* ET_AUXENT.generic1 carries wheel effects. Older recordings only have frame. */
+typedef enum {
+	WHEEL_SKID_LEGACY,
+	WHEEL_SKID_INACTIVE,
+	WHEEL_SKID_ACTIVE
+} wheelSkidState_t;
 
 // Q3Rally gametype classification (bg_misc.c).
 // Register new gametypes here instead of extending hard-coded lists in

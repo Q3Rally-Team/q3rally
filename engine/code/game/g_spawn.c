@@ -519,6 +519,7 @@ spawn_t	spawns[] = {
         {"trigger_teleport", SP_trigger_teleport},
         {"trigger_hurt", SP_trigger_hurt},
         {"trigger_fuel", SP_trigger_fuel},
+        {"trigger_tutorial", SP_trigger_tutorial},
         // Q3Rally Code Start - KOTH
         {"trigger_koth_hill", SP_trigger_koth_hill},
         // Q3Rally Code END - KOTH
@@ -530,6 +531,7 @@ spawn_t	spawns[] = {
 	{"target_delay", SP_target_delay},
 	{"target_speaker", SP_target_speaker},
 	{"target_print", SP_target_print},
+	{"target_tutorial", SP_target_tutorial},
 	{"target_laser", SP_target_laser},
 	{"target_score", SP_target_score},
 	{"target_teleporter", SP_target_teleporter},
@@ -597,6 +599,8 @@ spawn_t	spawns[] = {
 
 	// client-side map effects, cgame reads them from the entity string
 	{"rally_fx_spray", SP_info_null},
+	{"rally_startlight", SP_info_null},	// Q3Rally: start light, drawn by cgame (cg_rally_fx.c)
+	{"misc_ferris_wheel", SP_info_null},	// Q3Rally: ferris wheel with hanging gondolas, drawn by cgame (cg_rally_fx.c)
 	{"rally_scoreboard", SP_info_null},
 
 	{"rally_scripted_object", SP_rally_scripted_object},
@@ -1107,6 +1111,7 @@ void SP_worldspawn( void ) {
 	trap_SetConfigstring( CS_MESSAGE, s );				// map specific message
 
 	G_WeatherReadMap();		// Q3Rally: weather, weatherChance, weatherCycle, weatherStrength
+	G_Tutorial_ReadMap();	// Q3Rally: "tutorial" "1"
 
 	trap_SetConfigstring( CS_MOTD, g_motd.string );		// message of the day
 

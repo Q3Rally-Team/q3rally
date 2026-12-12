@@ -1,0 +1,13 @@
+{
+	map "q3r_drag_airfield"
+	longname "Airfield Drag"
+	author "Q3Rally Team"
+	type "q3r_drag"
+	bots "Carla"
+	starts "2"
+	checkpoints "1"
+	observerspots "1"
+	weapons "None"
+	powerups "None"
+	botsupport "Good"
+}

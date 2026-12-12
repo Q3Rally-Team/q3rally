@@ -1,49 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_downtown"
-
-//IN-GAME MAP NAME
-longname "DownTown"
-
-//AUTHOR OF THE MAP
-author "OliverV"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
-
-//CUSTOM BOTS
-bots "Tobias Josh Bee Paul Ivan"
-
-//PLAYER STARTS
-starts "10"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "0 min 57 sec"
-
-//CHECKPOINTS
-checkpoints "26"
-
-//OBSERVER SPOTS
-observerspots "0"
-
-//WEAPONS
-weapons "SG,GL,RL,RG,FT,BFG"
-
-//POWERUPS
-powerups "8"
-
-//REVERSABLE
-reversable "0"
-
-//TRACK LENGTHS
-tracklengths "1"
-
-//BOT SUPPORTS
-botsupport "Good"
-
-//TEAMS
-teams "All"
+	map "q3r_downtown"
+	longname "DownTown"
+	author "OliverV"
+	type "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
+	bots "Samuel Chloe Zack Emma Carla Tobias Ivan"
+	starts "10"
+	laptime "0:57"
+	checkpoints "26"
+	observerspots "0"
+	weapons "SG,GL,RL,RG,FT,BFG"
+	powerups "8"
+	reversable "0"
+	tracklengths "1"
+	botsupport "Good"
+	teams "2"
 }

@@ -1,0 +1,14 @@
+{
+	map "q3r_school_05"
+	author "Q3Rally Team"
+	type "school"
+	longname "NOS"
+	lesson "5"
+	place "Dry Lake Proving Ground · the high-speed bowl"
+	learn "Nitro: pick up the bottles, burn NOS on the straights and from low speeds, and shift up in time with manual gears."
+	task "A speed trap at 200 m: 165 km/h with NOS. Then a fast loop with bottles on the straights. The time gives the medal."
+	medal "time"
+	gold "36"
+	silver "41"
+	nextmap "q3r_school_06"
+}

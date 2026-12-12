@@ -7,6 +7,11 @@
 "_minlight" "12"
 "gridsize" "64 64 128"
 "_blocksize" "1024 1024 4096"
+"weather" "rain"
+"weatherChance" "30"
+"weatherCycle" "120 240"
+"weatherStrength" "0.3 0.8"
+"weatherWind" "20 120"
 {
 ( -453 720 -483.752 ) ( -453 720 -355.752 ) ( -453 848 -483.752 ) q3r_quarry/block 0 0 0 0.25 0.25 134217728 0 0
 ( -565 720 -483.752 ) ( -565 720 -355.752 ) ( -565 592 -483.752 ) q3r_quarry/block 0 0 0 0.25 0.25 134217728 0 0

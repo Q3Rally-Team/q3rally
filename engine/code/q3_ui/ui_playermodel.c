@@ -1578,6 +1578,7 @@ static void SaveFavorite( const char *favorite ) {
 		Q_strncpyz( info.favoriteCars[favoriteIndex].skin, skinName, sizeof( info.favoriteCars[favoriteIndex].skin ) );
 		Q_strncpyz( info.favoriteCars[favoriteIndex].rim, s_playermodel.rimskin, sizeof( info.favoriteCars[favoriteIndex].rim ) );
 		Q_strncpyz( info.favoriteCars[favoriteIndex].head, s_playermodel.headskin, sizeof( info.favoriteCars[favoriteIndex].head ) );
+        trap_Cvar_VariableStringBuffer( "plate", info.favoriteCars[favoriteIndex].plate, sizeof( info.favoriteCars[favoriteIndex].plate ) );
 
 		if ( UI_Profile_SaveActiveInfo( &info ) ) {
 			s_playermodel.profileInfo = info;
@@ -2634,5 +2635,3 @@ void UI_PlayerModelMenu( const char *modelName )
 	Menu_SetCursorToItem( &s_playermodel.menu,
 		&s_playermodel.picbuttons[s_playermodel.selectedmodel % MAX_MODELSPERPAGE] );
 }
-
-

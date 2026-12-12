@@ -124,7 +124,7 @@ endif
 export CROSS_COMPILING
 
 ifndef VERSION
-VERSION=v0.8.5
+VERSION=v0.9
 endif
 
 ifndef CLIENTBIN
@@ -1947,8 +1947,13 @@ Q3OBJ = \
   $(B)/client/cl_scrn.o \
   $(B)/client/cl_ui.o \
   $(B)/client/cl_avi.o \
+  $(B)/client/cl_benchmark.o \
   $(B)/client/cl_update.o \
   $(B)/client/cl_downloads.o \
+  $(B)/client/cl_paintshop.o \
+  $(B)/client/cl_paintshop_decals.o \
+  $(B)/client/cl_paintshop_gallery.o \
+  $(B)/client/json_shared.o \
   \
   $(B)/client/cm_load.o \
   $(B)/client/cm_patch.o \
@@ -2130,6 +2135,10 @@ Q3R2STRINGOBJ = \
   $(B)/renderergl2/glsl/spotlight_vp.o \
   $(B)/renderergl2/glsl/carreflect_fp.o \
   $(B)/renderergl2/glsl/carreflect_vp.o \
+  $(B)/renderergl2/glsl/cardirt_fp.o \
+  $(B)/renderergl2/glsl/cardirt_vp.o \
+  $(B)/renderergl2/glsl/carflakes_fp.o \
+  $(B)/renderergl2/glsl/carflakes_vp.o \
   $(B)/renderergl2/glsl/motionblur_fp.o \
   $(B)/renderergl2/glsl/motionblur_vp.o \
   $(B)/renderergl2/glsl/wetground_fp.o \
@@ -2739,19 +2748,28 @@ Q3CGOBJ_ = \
   $(B)/$(BASEGAME)/cgame/cg_rally_draw.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_drawtools.o \
   $(B)/$(BASEGAME)/cgame/cg_hud_core.o \
+  $(B)/$(BASEGAME)/cgame/cg_hud_panel.o \
+  $(B)/$(BASEGAME)/cgame/cg_hud_modernlayout.o \
+  $(B)/$(BASEGAME)/cgame/cg_hud_modern.o \
+  $(B)/$(BASEGAME)/cgame/ui_rally_webstyle.o \
   $(B)/$(BASEGAME)/cgame/cg_hud_racing.o \
   $(B)/$(BASEGAME)/cgame/cg_hud_derby.o \
   $(B)/$(BASEGAME)/cgame/cg_hud_vehicle.o \
+  $(B)/$(BASEGAME)/cgame/cg_race_gap.o \
+  $(B)/$(BASEGAME)/cgame/cg_race_result.o \
+  $(B)/$(BASEGAME)/cgame/cg_drag_log.o \
+  $(B)/$(BASEGAME)/cgame/cg_drag_bracket.o \
+  $(B)/$(BASEGAME)/cgame/cg_combat_log.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_racetools.o \
   $(B)/$(BASEGAME)/cgame/cg_ghost_picker.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_racingline.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_rearweapons.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_scripted_objects.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_fx.o \
+  $(B)/$(BASEGAME)/cgame/cg_cardirt.o \
   $(B)/$(BASEGAME)/cgame/cg_autoball.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_tools.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_intro_cam.o \
-  $(B)/$(BASEGAME)/cgame/cg_scoreboard.o \
   $(B)/$(BASEGAME)/cgame/cg_servercmds.o \
   $(B)/$(BASEGAME)/cgame/cg_snapshot.o \
   $(B)/$(BASEGAME)/cgame/cg_view.o \
@@ -2797,7 +2815,6 @@ MPCGOBJ_ = \
   $(B)/$(MISSIONPACK)/cgame/cg_players.o \
   $(B)/$(MISSIONPACK)/cgame/cg_playerstate.o \
   $(B)/$(MISSIONPACK)/cgame/cg_predict.o \
-  $(B)/$(MISSIONPACK)/cgame/cg_scoreboard.o \
   $(B)/$(MISSIONPACK)/cgame/cg_servercmds.o \
   $(B)/$(MISSIONPACK)/cgame/cg_snapshot.o \
   $(B)/$(MISSIONPACK)/cgame/cg_view.o \
@@ -2849,6 +2866,8 @@ Q3GOBJ_ = \
   $(B)/$(BASEGAME)/game/g_bot.o \
   $(B)/$(BASEGAME)/game/g_botpath.o \
   $(B)/$(BASEGAME)/game/g_race_route.o \
+  $(B)/$(BASEGAME)/game/g_drag.o \
+  $(B)/$(BASEGAME)/game/g_drag_tourney.o \
   $(B)/$(BASEGAME)/game/g_client.o \
   $(B)/$(BASEGAME)/game/g_ghost.o \
   $(B)/$(BASEGAME)/game/g_ghost_record.o \
@@ -2873,6 +2892,8 @@ Q3GOBJ_ = \
   $(B)/$(BASEGAME)/game/g_rally_rearweapon.o \
   $(B)/$(BASEGAME)/game/g_rally_scripted_objects.o \
   $(B)/$(BASEGAME)/game/g_rally_tools.o \
+  $(B)/$(BASEGAME)/game/g_rally_vote.o \
+  $(B)/$(BASEGAME)/game/g_rally_tutorial.o \
   $(B)/$(BASEGAME)/game/g_session.o \
   $(B)/$(BASEGAME)/game/g_spawn.o \
   $(B)/$(BASEGAME)/game/g_svcmds.o \
@@ -2993,6 +3014,34 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_rally_credits.o \
   $(B)/$(BASEGAME)/ui/ui_rally_favorites.o \
   $(B)/$(BASEGAME)/ui/ui_rally_gfxloading.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_gfxlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_frontpage.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_mainlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_creditslayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_rivalslayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_library.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_demoslayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_maploadlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_school.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_schoollayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_offline.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_offlinelayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_offlinerules.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_offlinerulelayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_online.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_onlinelayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_driver.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_driverlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_config.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_configlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_garage.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_paintshop.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_paintshop_gallery.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_vote.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_benchmark.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_garagedata.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_garagelayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_webstyle.o \
   $(B)/$(BASEGAME)/ui/ui_rally_frontend.o \
   $(B)/$(BASEGAME)/ui/ui_rally_profiles.o \
   $(B)/$(BASEGAME)/ui/ui_rally_options.o \
@@ -3225,6 +3274,13 @@ $(B)/$(BASEGAME)/cgame/bg_%.o: $(GDIR)/bg_%.c
 
 $(B)/$(BASEGAME)/cgame/%.o: $(CGDIR)/%.c
 	$(DO_CGAME_CC)
+
+# the WebUI look (q3_ui) for the HUD options panel
+$(B)/$(BASEGAME)/cgame/ui_rally_%.o: $(Q3UIDIR)/ui_rally_%.c
+	$(DO_CGAME_CC)
+
+$(B)/$(BASEGAME)/cgame/ui_rally_%.asm: $(Q3UIDIR)/ui_rally_%.c $(Q3LCC)
+	$(DO_CGAME_Q3LCC)
 
 $(B)/$(BASEGAME)/cgame/bg_%.asm: $(GDIR)/bg_%.c $(Q3LCC)
 	$(DO_CGAME_Q3LCC)

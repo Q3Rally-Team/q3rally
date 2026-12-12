@@ -816,6 +816,7 @@ void CG_ParseTrackLength( const char *str ){
 }
 
 qboolean isRallyNonDMRace( void ){
+	if ( cgs.tutorial ) return qfalse;	/* the tutorial has a weapons station */
 	return BG_GametypeIsNonDMRace( cgs.gametype, cgs.eliminationWeapons ? qtrue : qfalse );
 }
 

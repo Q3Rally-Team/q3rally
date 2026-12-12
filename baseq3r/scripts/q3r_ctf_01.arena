@@ -1,46 +1,12 @@
 {
-//MAP FILE NAME
-map "q3r_ctf_01"
-
-//IN-GAME MAP NAME
-longname "Capture in the Jungle"
-
-//AUTHOR OF THE MAP
-author "P3rlE"
-
-//GAME TYPE SUPPORTS
-type "q3r_ctf"
-
-//CUSTOM BOTS
-bots "Chloe Jim Zack Paul Tobias Josh Tony"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "FT,PG,RL,SG,RG"
-
-//POWERUPS
-powerups "1"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Very Bad"
-
-//TEAMS
-teams "2"
+	map "q3r_ctf_01"
+	longname "Capture in the Jungle"
+	author "P3rlE"
+	type "q3r_ctf"
+	bots "Kuro Emma Carla Tanya Jennifer Carter Chloe"
+	starts "8"
+	weapons "FT,PG,RL,SG,RG"
+	powerups "1"
+	botsupport "Very bad"
+	teams "2"
 }

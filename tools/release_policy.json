@@ -1,6 +1,7 @@
 {
   "roots": [
     "botfiles",
+    "demos",
     "env",
     "gfx",
     "icons",
@@ -19,6 +20,7 @@
   ],
   "extensions": [
     ".aas",
+    ".dm_71",
     ".arena",
     ".bpd",
     ".bsp",

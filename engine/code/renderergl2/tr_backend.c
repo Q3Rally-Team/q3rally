@@ -1491,6 +1491,8 @@ const void *RB_ClearDepth(const void *data)
 }
 
 
+static void RB_GpuEndFrame( void );	// Q3Rally benchmark, below
+
 /*
 =============
 RB_SwapBuffers
@@ -1552,6 +1554,8 @@ const void	*RB_SwapBuffers( const void *data ) {
 	}
 
 	GLimp_LogComment( "***************** RB_SwapBuffers *****************\n\n\n" );
+
+	RB_GpuEndFrame();	// Q3Rally benchmark
 
 	GLimp_EndFrame();
 
@@ -1922,6 +1926,210 @@ const void *RB_ExportCubemaps(const void *data)
 
 
 /*
+=============================================================================
+
+Q3Rally benchmark: GPU time per part of the frame
+
+A GL_TIMESTAMP query wherever the kind of work changes (shadow maps, the
+car reflection cube, the water mirror, cube maps, the main view, the rear
+view, the minimap, post-processing, 2D); the time between two stamps goes
+to the kind of the first. The stamps
+are read GT_FRAMES frames later, when the GPU is done with them, so
+measuring never waits for the GPU; a frame whose stamps are not ready yet
+is left out.
+
+=============================================================================
+*/
+
+enum { GT_OTHER, GT_SHADOWS, GT_CARREFLECT, GT_WATER, GT_CUBEMAP, GT_MAIN, GT_REAR, GT_MINIMAP, GT_POST, GT_NUM };
+static const char *gtNames[GT_NUM] = { "2d", "shadows", "car reflection", "water", "cube maps", "main view", "rear view", "minimap", "post" };
+
+#define GT_FRAMES	4
+#define GT_MARKS	128
+
+static struct {
+	qboolean	on;
+	qboolean	created;
+	GLuint		queries[GT_FRAMES][GT_MARKS];
+	int			kinds[GT_FRAMES][GT_MARKS];
+	int			count[GT_FRAMES];
+	int			slot;
+	int			kind;		// the kind of the work since the last stamp
+	double		nsec[GT_NUM];
+	int			frames;		// frames read back
+	int			skipped;	// frames whose stamps were not ready
+} gt;
+
+static void RB_GpuMark( int kind ) {
+	int n;
+
+	if ( !gt.on || kind == gt.kind ) {
+		return;
+	}
+	n = gt.count[gt.slot];
+	if ( n >= GT_MARKS - 1 ) {
+		return;		// keep the last one for the end of the frame
+	}
+	qglQueryCounter( gt.queries[gt.slot][n], GL_TIMESTAMP );
+	gt.kinds[gt.slot][n] = kind;
+	gt.count[gt.slot] = n + 1;
+	gt.kind = kind;
+}
+
+static void RB_GpuReadSlot( int slot ) {
+	uint64_t stamps[GT_MARKS];
+	GLint available = 0;
+	int i, n = gt.count[slot];
+
+	if ( n < 2 ) {
+		return;
+	}
+	qglGetQueryObjectiv( gt.queries[slot][n - 1], GL_QUERY_RESULT_AVAILABLE, &available );
+	if ( !available ) {
+		gt.skipped++;
+		return;
+	}
+	for ( i = 0; i < n; i++ ) {
+		qglGetQueryObjectui64v( gt.queries[slot][i], GL_QUERY_RESULT, &stamps[i] );
+	}
+	for ( i = 0; i + 1 < n; i++ ) {
+		if ( gt.kinds[slot][i] >= 0 && stamps[i + 1] >= stamps[i] ) {
+			gt.nsec[gt.kinds[slot][i]] += (double)( stamps[i + 1] - stamps[i] );
+		}
+	}
+	gt.frames++;
+}
+
+/* the end of a frame: the last stamp, then the next slot (read first) */
+static void RB_GpuEndFrame( void ) {
+	int n;
+
+	if ( !gt.on ) {
+		return;
+	}
+	n = gt.count[gt.slot];
+	if ( n > 0 ) {
+		qglQueryCounter( gt.queries[gt.slot][n], GL_TIMESTAMP );
+		gt.kinds[gt.slot][n] = -1;
+		gt.count[gt.slot] = n + 1;
+	}
+	gt.slot = ( gt.slot + 1 ) % GT_FRAMES;
+	RB_GpuReadSlot( gt.slot );
+	gt.count[gt.slot] = 0;
+	gt.kind = -2;
+}
+
+/* what kind of work a render command is */
+static int RB_GpuKind( const void *data ) {
+	const viewParms_t *view;
+	const trRefdef_t *refdef;
+
+	switch ( *(const int *)data ) {
+	case RC_DRAW_SURFS:
+		view = &( (const drawSurfsCommand_t *)data )->viewParms;
+		refdef = &( (const drawSurfsCommand_t *)data )->refdef;
+		break;
+	case RC_POSTPROCESS:
+		view = &( (const postProcessCommand_t *)data )->viewParms;
+		refdef = &( (const postProcessCommand_t *)data )->refdef;
+		break;
+	case RC_CAPSHADOWMAP:
+		return GT_SHADOWS;
+	default:
+		return GT_OTHER;
+	}
+	if ( refdef->rdflags & RDF_NOWORLDMODEL ) {
+		return GT_OTHER;	// models in the menus and the HUD
+	}
+	if ( view->flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW ) ) {
+		return GT_SHADOWS;
+	}
+	if ( view->flags & VPF_CARREFLECT ) {
+		return GT_CARREFLECT;
+	}
+	if ( view->flags & VPF_WATERREFLECTION ) {
+		return GT_WATER;
+	}
+	if ( tr.renderCubeFbo && view->targetFbo == tr.renderCubeFbo ) {
+		return GT_CUBEMAP;
+	}
+	if ( view->viewportWidth < glConfig.vidWidth / 2 ) {
+		// small views: the minimap looks straight down, the rear view back
+		return view->or.axis[0][2] < -0.9f ? GT_MINIMAP : GT_REAR;
+	}
+	return *(const int *)data == RC_POSTPROCESS ? GT_POST : GT_MAIN;
+}
+
+/*
+====================
+RE_GpuTimers
+====================
+*/
+void RE_GpuTimers( qboolean start, char *report, int size ) {
+	char part[64];
+	double total = 0.0;
+	int i;
+
+	if ( start ) {
+		Com_Memset( gt.count, 0, sizeof( gt.count ) );
+		Com_Memset( gt.nsec, 0, sizeof( gt.nsec ) );
+		gt.frames = gt.skipped = 0;
+		gt.slot = 0;
+		gt.kind = -2;
+		gt.on = qfalse;
+		if ( !glRefConfig.timerQuery ) {
+			return;
+		}
+		if ( !gt.created ) {
+			qglGenQueries( GT_FRAMES * GT_MARKS, &gt.queries[0][0] );
+			gt.created = qtrue;
+		}
+		gt.on = qtrue;
+		return;
+	}
+
+	if ( !report || size <= 0 ) {
+		gt.on = qfalse;
+		return;
+	}
+	report[0] = '\0';
+	if ( gt.on ) {
+		// the slots still in flight: wait for them, the run is over
+		R_IssuePendingRenderCommands();
+		qglFinish();
+		for ( i = 1; i < GT_FRAMES; i++ ) {
+			RB_GpuReadSlot( ( gt.slot + i ) % GT_FRAMES );
+		}
+	}
+	gt.on = qfalse;
+	if ( !gt.frames ) {
+		return;
+	}
+	for ( i = 0; i < GT_NUM; i++ ) {
+		total += gt.nsec[i];
+	}
+	for ( i = GT_SHADOWS; i <= GT_NUM; i++ ) {
+		int kind = i % GT_NUM;	// 2d last
+		if ( kind == GT_CUBEMAP && gt.nsec[kind] / gt.frames < 5000.0 ) {
+			continue;	// cube maps are made at load time; only when they cost
+		}
+		Com_sprintf( part, sizeof( part ), "%s%s %.2f", report[0] ? ";" : "", gtNames[kind], gt.nsec[kind] / 1.0e6 / gt.frames );
+		Q_strcat( report, size, part );
+	}
+	Com_sprintf( part, sizeof( part ), ";total %.2f", total / 1.0e6 / gt.frames );
+	Q_strcat( report, size, part );
+}
+
+/* the GL context goes away with a renderer restart */
+void RB_GpuTimersShutdown( void ) {
+	if ( gt.created && glRefConfig.timerQuery ) {
+		qglDeleteQueries( GT_FRAMES * GT_MARKS, &gt.queries[0][0] );
+	}
+	gt.created = qfalse;
+	gt.on = qfalse;
+}
+
+/*
 ====================
 RB_ExecuteRenderCommands
 ====================
@@ -1933,6 +2141,10 @@ void RB_ExecuteRenderCommands( const void *data ) {
 
 	while ( 1 ) {
 		data = PADP(data, sizeof(void *));
+
+		if ( gt.on && *(const int *)data != RC_END_OF_LIST ) {
+			RB_GpuMark( RB_GpuKind( data ) );
+		}
 
 		switch ( *(const int *)data ) {
 		case RC_SET_COLOR:

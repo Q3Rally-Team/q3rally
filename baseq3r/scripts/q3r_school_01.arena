@@ -1,0 +1,14 @@
+{
+	map "q3r_school_01"
+	author "Q3Rally Team"
+	type "school"
+	longname "Driving"
+	lesson "1"
+	place "Dry Lake Proving Ground · the cone field"
+	learn "Steering at speed: look where you want to go, steer early and smoothly."
+	task "Ten gates of cones, then a winding road to the finish. The time gives the medal."
+	medal "time"
+	gold "50"
+	silver "57"
+	nextmap "q3r_school_02"
+}

@@ -481,6 +481,9 @@ typedef struct shader_s {
 	qboolean	entityMergable;			// merge across entites optimizable (smoke, blood)
 
 	qboolean	isSky;
+	qboolean	carGlass;		// Q3Rally: a car window or lamp glass (name with "glass" or "window"): no snow, little dirt
+	int			paintFinish;	// Q3Rally Paintshop: 1 metallic, 2 pearl (RB_CarFlakesPass)
+	image_t		*flakeMask;		// Q3Rally Paintshop: where the paint has flakes
 	skyParms_t	sky;
 	fogParms_t	fogParms;
 
@@ -684,6 +687,11 @@ typedef enum
 	UNIFORM_HAZESUN,		// Q3Rally: haze, direction to the sun + glow
 	UNIFORM_HAZEWEATHER,	// Q3Rally: haze, x = overcast sky cover, y = time
 	UNIFORM_OVERCAST,		// Q3Rally: lightall, how overcast the sky is (dims the baked sunlight)
+	UNIFORM_CARDIRT,		// Q3Rally: car dirt, x = dirt, y = wet, z = snow, w = 0 body, 1 wheel
+	UNIFORM_CARDIRTCOLOR,	// Q3Rally: car dirt, rgb = colour, a = mud
+	UNIFORM_CARBOUNDSMIN,	// Q3Rally: car dirt, xyz = model bounds, w = sun ambient (< 0: no sun shadow)
+	UNIFORM_CARBOUNDSMAX,	// Q3Rally: car dirt, xyz = model bounds, w = 1 with the car reflection
+	UNIFORM_CARDIRTPART,	// Q3Rally: car dirt, 0 body, 1 wheel, 2 glass
 
 	UNIFORM_ENABLETEXTURES,
 
@@ -1514,6 +1522,7 @@ typedef struct {
 
 	qboolean vertexArrayObject;
 	qboolean directStateAccess;
+	qboolean timerQuery;		// Q3Rally: GL_ARB_timer_query (benchmark GPU times)
 
 	int maxVertexAttribs;
 	qboolean gpuVertexAnimation;
@@ -1739,6 +1748,8 @@ typedef struct {
 	shaderProgram_t fxaaShader;			// Q3Rally
 	shaderProgram_t spotlightShader;	// Q3Rally: headlight pass
 	shaderProgram_t carReflectShader;	// Q3Rally: car paint reflection
+	shaderProgram_t carDirtShader;		// Q3Rally: dirt, wet paint and snow on the cars
+	shaderProgram_t carFlakesShader;	// Q3Rally Paintshop: metallic and pearl flakes
 	shaderProgram_t motionBlurShader;	// Q3Rally: camera motion blur
 	shaderProgram_t wetGroundShader;	// Q3Rally: wet ground, darkening and screen space reflection
 	image_t     *weatherGridImage;		// Q3Rally: sky grid, height + 32768 in r (high) and g (low)
@@ -2001,6 +2012,8 @@ extern  cvar_t  *r_headlightIntensity;
 extern  cvar_t  *r_carReflections;
 extern  cvar_t  *r_carReflectionSize;
 extern  cvar_t  *r_carReflectionStrength;
+extern  cvar_t  *r_carDirt;
+extern  cvar_t  *r_carPaintFinish;
 
 // Q3Rally: models-only sun shadow casters (r_sunShadowCasters) need baked
 // sunlight, i.e. r_sunlightMode 1; mode 2 adds the sun in the shader and
@@ -2198,6 +2211,7 @@ const void *RB_TakeVideoFrameCmd( const void *data );
 // tr_shader.c
 //
 shader_t	*R_FindShader( const char *name, int lightmapIndex, qboolean mipRawImage );
+shader_t	*R_FindShaderSubstitute( const char *spec );
 shader_t	*R_FindShaderEx( const char *name, int lightmapIndex, qboolean mipRawImage, int realLightmapIndex );
 shader_t	*R_GetShaderByHandle( qhandle_t hShader );
 shader_t	*R_GetShaderByState( int index, long *cycleTime );
@@ -2702,6 +2716,15 @@ extern	backEndData_t	*backEndData;	// the second one may not be allocated
 
 void *R_GetCommandBuffer( int bytes );
 void RB_ExecuteRenderCommands( const void *data );
+
+// Q3Rally benchmark: GPU time per part of the frame (tr_backend.c)
+#ifndef GL_TIMESTAMP
+#define GL_TIMESTAMP	0x8E28
+#endif
+extern void ( APIENTRY *qglQueryCounter )( GLuint id, GLenum target );
+extern void ( APIENTRY *qglGetQueryObjectui64v )( GLuint id, GLenum pname, uint64_t *params );
+void RE_GpuTimers( qboolean start, char *report, int size );
+void RB_GpuTimersShutdown( void );
 
 void R_IssuePendingRenderCommands( void );
 

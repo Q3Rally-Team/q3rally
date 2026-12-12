@@ -1,5 +1,807 @@
 !!! --- Q3Rally Changelog --- !!!
 
+v0.9 - unreleased
+
+License:
+
+- Q3Rally is licensed under the GNU GPL version 2: the engine under version
+  2 or later, the game data under version 2 (documents/license.txt; some
+  skies are "version 2 only"). Third-party authors and their licenses are
+  listed in documents/credits.txt, shipped as CREDITS.txt in the release
+  packages. Every file of the game data is accounted for in
+  docs/assets/lizenz_einheiten.csv (tools/assets/license_inventory.py).
+- The game data no longer contains content from Quake III Arena: everything
+  that came from id Software has been replaced by own content or removed
+  (the changes below).
+
+Changed:
+
+- Paintshop: a finish for the body paint, Solid, Metallic or Pearl (the
+  buttons under Body color). Metallic paint sparkles with fine flakes in
+  the sun and the surroundings and gets darker towards the edges, pearl
+  shifts its colour at the edges; stickers and numbers stay without
+  flakes (OpenGL2, menu Effects > Paint flakes, cvar r_carPaintFinish, off
+  in the Low preset). Paintshop paints now keep the reflection and the
+  clear coat of the factory paint, which they lost before; a paint saved
+  with an older version gets them when it is saved again. The finish rides
+  in the paint's name, a solid paint keeps the name it had.
+
+- Car dirt: the windows (and lamp glass) stay free of snow, they are
+  heated, and get only a thin film of dust. On the road tyre rubber and
+  brake dust slowly leave a dark film low on the car and on the wheels
+  (full after about ten minutes at speed, faster when the tyres skid);
+  only water and rain take it off. cg_carDirtDebug takes it as a fifth
+  value.
+
+- Cars get dirty, wet and snowed in during a race (OpenGL2, menu Effects >
+  Car dirt, cvar r_carDirt, off in the Low preset). The tyres throw the
+  ground onto the car from the bottom up, in its colour: dust, dirt, gravel,
+  sand and grass, mud when it is wet, slush from snow, a grey film from a
+  wet road. Rain wets the paint (darker, with drops), snow settles on the
+  roof and the bonnet while the car stands or crawls. Water and rain wash
+  it off slowly, dry dust blows off on a dry road, snow blows off at speed
+  and melts in the rain; a car is clean again after a respawn. Every
+  client works it out itself, nothing goes over the network. Console:
+  carDirt; cg_carDirtDebug "dirt wet snow mud" (cheat).
+
+- Car reflection presets after the benchmark: Ultra renders two sides of
+  the reflection cube per frame instead of all six (each side costs about
+  1 ms on a laptop RTX 5050, so the reflection on Ultra should drop from
+  6.3 to about 2 ms), High renders it in 512 instead of 256. r_carReflections
+  gets a new step: 2 = two sides per frame ("Smooth"), 3 = all six
+  ("Every frame", what 2 was before).
+
+- Benchmark (Settings > Graphics > Benchmark, console "benchmark"): plays
+  two recorded races, Riviera Run in rain and Country in sunshine
+  (demos/benchmark, demos/benchmark_sun), as fast as the PC renders them
+  and reports the average frame rate, the 1% and 0.1% low, both together
+  and each on its own, and, with OpenGL 2, the GPU time per frame for
+  shadows, the car reflection, the water mirror, the main view, the rear
+  view, the minimap, post-processing and the HUD (GL_ARB_timer_query).
+  Frames that take in a new snapshot are compared with the others, and
+  benchmark_frames.csv lists every frame of the last run.
+  "All presets" measures Low to Ultra one after the other with VSync off
+  and puts the settings back afterwards. Every run is added to
+  benchmark.log in the home folder.
+- Settings > Graphics: Display mode (Window, Borderless, Fullscreen;
+  replaces the Fullscreen switch, r_noborder), VSync (r_swapInterval) and
+  Frame limit (30 to 240 or unlimited, com_maxfps; other values show as
+  Custom). Settings > Display: Field of view (cg_fov, 75 to 130 around the
+  default 106; a value set in the console keeps its own entry).
+- Weather on the HUD: a strip over the cockpit (like the slipstream) says
+  what falls on the car (RAIN, SNOW) or that the ground is still wet or
+  snowed in (WET TRACK, SNOW ON TRACK), with the grip the weather takes
+  from the surface under the car ("-12% GRIP", as the physics has it:
+  BG_SurfaceGrip, shared by bg_physics.c and the HUD). A minute before a
+  shower it says what comes ("FORECAST  RAIN IN 45 S"): the server picks
+  the next shower when the dry spell starts and sends it in
+  CS_WEATHERNEXT.
+- Thunderstorms: rain from 0.6 up brings lightning now and then, the
+  picture flashes cold white (fainter under a roof and the further away)
+  and the thunder follows as late as the distance says (a crack close by,
+  a rumble far away; sound/weather/thunder_near.ogg, thunder_far.ogg, made
+  by tools/soundbuild). The strikes follow from the weather and the time,
+  the same for everybody. Graphics > Effects > Lightning (cg_lightning)
+  leaves the flashes out.
+- Weather vote and menu: "callvote weather dry|map|rain|snow" (g_weather,
+  in g_voteAllow by default; servers with their own g_voteAllow add
+  "weather"), a Weather list on the vote page, and Weather (Dry, As the
+  map, Rain, Snow) in the server options when starting a server (not in
+  Ghost Race, always dry).
+- Riviera Run and Quarry King get rain showers (Riviera 25 % of the time,
+  Quarry 30 %): worldspawn keys in the BSP and the generators, the bot
+  files restamped.
+- Achievements: 22 categories instead of 11, the new ones for the newer
+  modes: Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing (LCS
+  and Elimination), Zone Holder (Domination and King of the Hill), Autoball
+  Goals, Team Wins, Nitro Burned, Driving School (gold medals) and Ghost
+  Beaten, eight tiers each (176 in all). The profile counts three new
+  values for them: NOS burned, the driving school's gold medals, ghosts
+  beaten. Progress a profile already has unlocks the new tiers quietly when
+  it is loaded (no toasts, no points); new progress counts as usual.
+- Achievement medals redrawn (all 22 categories, menu/achievements,
+  tools/ui_webstyle/hud_design/build_achievement_medals.py): a hexagonal
+  plaque, the ring in the tier's material (iron, steel, bronze, silver,
+  gold, platinum, carbon, legend), the category's glyph, eight pips.
+- Driver profile, Stats: two more groups, Drag race and "Nitro, school and
+  ghosts"; totals of an hour or more show as hours and minutes ("Most Used
+  Vehicle Time" read 602:00.000).
+- Ladder 1.0.18: the profile page names the new categories; the game's
+  ladder snapshot carries 22 tiers (bg_ladder.h, checked against
+  bg_achievements.h when compiling).
+- Tutorial map q3r_tutorial "Red Mesa Junction" (stage 1, generated by
+  tools/maptools/make_tutorial.py): an old desert railway station, a
+  linear course in eight stations (drive, brake, handbrake, NOS, lights and
+  terrain, weapons, a short race, the game modes at the roundhouse; the
+  finish on the turntable). A failed station puts the car back at its
+  start (target_tutorial RETRY with "spot"). With cheats, "tutgoto <card>"
+  starts at the station after that done card. The short race requires all
+  its checkpoints in order, and the speed trap requires active NOS.
+  Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school look, part 1: Dry Lake Proving Ground. The lessons leave the
+  grey hall for a test site on a dry lake: the floor runs out to the haze,
+  mountains all round in the sky, a 3 m safety berm with an invisible wall
+  round each course, the site's buildings (control tower, hangars, water
+  tower, tanks, a mast) on the horizon. One day: morning, noon, afternoon and
+  sunset skies (tools/maptools/make_school_sky.py, env/q3r_school), each with
+  its sun, ground haze and colour grading. Own textures for the floor, the
+  asphalt and the berms, with flat normal maps. Lesson 1 is the first: the
+  cone field on asphalt with markings, a timing container at the start; in
+  the morning. The grip stays (medal marks unchanged).
+- Driving school look, lesson 2: the old runway in the morning (threshold
+  bars, the number 09 painted on the asphalt, a dashed middle line), a
+  hangar, a container and a windsock beside it; the corners on asphalt with
+  edge lines. School.decal() paints alpha-tested characters on the ground.
+- Driving school look, lesson 3: the handling track at noon, on asphalt with
+  edge lines; tyre barriers (two rows of stacks) round the outside of every
+  corner, a small grandstand by the finish, a timing container at the start.
+- Driving school look, lesson 4: the switchbacks at noon, on asphalt with
+  edge lines, tyre barriers round the hairpins, containers for the marshals.
+- Driving school look, lesson 5: NOS in the afternoon, on asphalt with edge
+  lines; a steel portal over the speed trap, a NOS depot by the start (a
+  container and drums), tyre barriers round the loop's corners.
+- Driving school look, lesson 6: terrain and lights in the afternoon; a
+  concrete test tunnel (still without lamps: dark), the asphalt and the crest
+  in the new asphalt with edge lines, sprinkler posts along the wet pad.
+- Driving school look, lesson 7: the range in the late afternoon, on asphalt
+  with edge lines; earth backstops beside the barrel straight with target
+  boards, a concrete bunker and ammo crates by the start, tyre barriers
+  round the corners of part 3.
+- Driving school look, lesson 8: the race at sunset, the sun low behind the
+  start straight (a brighter, warmer sunset sky than the first draft); the
+  track on asphalt with edge lines, pit garages along the start straight, a
+  grandstand opposite, floodlight masts (lit), tyre barriers round the
+  corners, the control tower close by. A new AAS file for the bots.
+- Driving school: no race intro in the tutorial and the lessons (the race
+  lesson has a route for its bots; its intro camera left the screen black
+  until a restart). The race lesson's finish no longer centre-prints "You
+  won the race!" over the medal card. The briefing shows the race lesson's
+  marks as places (P1, P2), not as times.
+- Driving school: levelshots for the eight lessons (levelshots/q3r_school_*):
+  the lesson list in the menu and the loading screen show them.
+- Driving school in the menus: the main menu has a DRIVING SCHOOL button
+  (after Downloads). Its page has two tabs: Lessons (the eight lessons with
+  the best medal and value from school_best<n>, the next one to drive, and
+  the chosen lesson's text, medal marks and Start; double-click or Enter
+  starts it) and Game modes (the 14 modes in short, grouped as racing,
+  weapons on the track, arena and objectives, with Play offline). A new
+  profile gets the offer at the end of the profile wizard: start the school,
+  later, or "Do not ask again" (ui_schoolOffer 0).
+- Driving school, lesson 8 "Race" (q3r_school_08), grey: a race against two
+  bots (Emma, Dean; the arena's "bots" and "botskill") on about 1 km with a
+  grid of four, brake points, a hairpin, a gravel straight over a crest, NOS
+  and a last right; the place gives the medal (first gold, second silver).
+  A first .bpd for the bots (one cubic per checkpoint fitted to the road's
+  middle) and an AAS file. Lesson 7 now leads to lesson 8.
+- Driving school races: a lesson with bots adds them once the player is in
+  (only the missing ones after a restart) and counts down from the
+  briefing's Start; the clock runs from GO. The race's own finish runs for
+  everyone (places), then the player's medal card; no ladder ghost and no
+  profile record from a lesson. A lesson has no exit rules (no intermission
+  when the bots finish). A lesson without bots sends away bots from before.
+- Driving school, lesson 7 "Weapons" (q3r_school_07), grey: a machine gun
+  (150 rounds) and six barrels at the edges of a straight (all six, or back to the
+  start); mines and three painted boxes to drop one in each (all three, or
+  back); a rocket launcher and five corners with a barrel on the inside
+  where the line runs; time medals (gold 50 s, silver 58 s, first guesses).
+  Lesson 6 now leads to lesson 7. trigger_tutorial gains REAR (spawnflag 8):
+  it fires when the player fires a rear weapon in it (G_Tutorial_RearFire).
+  school_lib.py gains barrels.
+- Driving school, lesson 6 "Terrain and lights" (q3r_school_06), grey:
+  headlights on at the gate (or back to the start), then about 240 m of a
+  dark S-bending tunnel (the map is lit by the sky only); then an asphalt
+  straight over a tabletop crest, gravel, sand and a wet pad with corners,
+  asphalt to the finish; time medals (gold 38 s, silver 44 s, first
+  guesses). Lesson 5 now leads to lesson 6. school_lib.py gains bands of
+  brushes along a road (other ground, a tunnel), ramps, its own ground
+  shaders (scripts/q3r_school.shader: asphalt, gravel, sand, wet) and boards
+  with words.
+- Driving school, lesson 5 "NOS" (q3r_school_05), grey: a standing start,
+  two NOS bottles in the first 25 m and a speed trap at 200 m that takes
+  165 km/h (about 135 km/h without NOS); then a fast loop of five
+  left-handers with bottles at the start of the long straights; time
+  medals (gold 36 s, silver 41 s, first guesses). Lesson 4 now leads to
+  lesson 5.
+- Driving school, lesson 4 "Handbrake" (q3r_school_04), grey: out on one
+  lane of a road split by a low wall (above 60 km/h at the gate), a U-turn
+  around the wall's end in the 25 m before the end wall, back on the other
+  lane; then six legs of switchbacks joined by five hairpins of 8 m radius;
+  time medals (gold 45 s, silver 52 s, first guesses). Lesson 3 now leads to
+  lesson 4.
+- Driving school, lesson 3 "Corners" (q3r_school_03), grey: three 90°
+  corners with nine narrow gates of cones on the racing line (turn-in,
+  apex, exit; school_lib.racing_line()), then a handling track of six
+  corners with a cone at each apex; time medals (gold 35 s, silver 40 s). Lesson 2 now leads to lesson 3.
+- Driving school, lesson 2 "Braking" (q3r_school_02), grey: a run-up of
+  about 175 m to a 100 km/h speed gate, then stand still in a box 39-52 m
+  after it; then, on a narrower road, three corners (a wide 90° left, a tight
+  90° left, a hairpin) at the end of 140-170 m straights, each with brake
+  boards at 100, 50 and 25 m before the turn-in;
+  time medals (gold 46 s, silver 54 s, first guesses). Lesson 1 now leads to
+  lesson 2. school_lib.py gains boards, painted lines and board textures,
+  and roads with true arcs for corners (fillet(): no curbs strewn across a
+  corner) whose curbs follow each edge.
+- Tutorial and driving school: crossing the start line no longer sets the
+  HUD's clock apart from the time that counts (the clock jumped when a part
+  began after a done card). The HUD's clock follows only the tutorial's own
+  lap start, not the race's start, which could hold it at 0:00 up to the
+  start line.
+- Driving school: a lesson has no grid wait and no race countdown; the race
+  runs as soon as the player is in, and the briefing's Start lets the car go
+  (the clock ran during "Starting race..." while the car still stood).
+- Driving school, lesson 1 "Driving" (q3r_school_01), grey: a slalom of ten
+  counted gates of cones that come closer and narrower, then a winding road
+  of about 1.3 km with three checkpoints; time medals (gold 50 s, silver 57 s).
+  Built with tools/maptools/school_lib.py, the lessons' building blocks.
+- Driving school, part 1 (the system): a lesson is a map whose arena has
+  "lesson"; the arena also holds the briefing (place, learn, task), what the
+  medals measure (time, speed, stop distance, place), the gold and silver
+  marks and the next lesson. The lesson loads under its own screen (q3_ui
+  ui_rally_school.c) that stays with Start once the map is in; the clock
+  runs from Start. The mode card shows the marks; the finish gives a medal
+  card (fire: next lesson, Enter: again); the best per lesson is kept
+  (school_best<n>).
+- Tutorial: when a station is done the car stands still and a card in the
+  middle sums up what was learned and what is next; fire places the car at
+  the start of the next station (keeping guns, ammo and nitro). The clock
+  leaves out the time the cards were up. The card goes when fire is pressed,
+  also on the last station (it stayed up until the finish).
+- Tutorial, part 1: the logic and the HUD card. A map with worldspawn
+  "tutorial" "1" is a sprint whose stations are checkpoints; each shows a
+  card at the top of the HUD (target_tutorial: station, title, what to do
+  with the player's own keys as key caps, a count, done in green, try
+  again) and tests what the player did (trigger_tutorial: a speed trap,
+  stopping in a box, the headlights; func_breakable barrels count). The
+  finish shows an end card with the time: fire goes back to the main
+  menu, Esc stays on the map. No bots, no time limit, weapons allowed.
+- Last Car Standing: in the "Still in" list the drivers out are in the
+  order they went out, the latest first, each with the match time
+  ("OUT 1:12").
+- New in-game HUD in the look of the menus (docs/hud-v09.md), one game mode
+  at a time, starting with the race: panels in the corners instead of the
+  strip along the bottom, the centre of the screen kept free. The mode's
+  card (place, lap, times, the gap to the car ahead), the race order, the
+  rear view and the notifications at the top, the car (integrity, trunk
+  items) and the jukebox at the bottom left, minimap, slipstream and the
+  cockpit (speed, gear, revs, NOS, fuel) at the bottom right. It scales
+  with the screen height.
+- The new HUD in the sprint: the card shows the way to the finish
+  ("1,252 m"), a progress bar with the checkpoints passed and the total
+  time instead of the lap.
+- The new HUD in the Ghost Race: the gap to the ghost in big figures,
+  the ghost and its lap time in the card, and a list of the lap's splits
+  against the ghost where the race order would be.
+- The new HUD in Team Racing: your team in the card, the teams' times
+  over the race order and every driver marked in the team colour.
+- In the modes with the new HUD the big messages in the middle (countdown,
+  GO!, wrong way, every centerprint) are in the menu fonts, and spectators
+  get a panel at the bottom with the driver they follow.
+- Spectators can go back to the free camera: the rear attack key (default
+  KP INS) now goes round follow, track cameras and free camera, and the
+  panel shows the view and the key. Leaving a driver no longer keeps his
+  HUD on the screen in the track cameras.
+- The new HUD in Racing DM and Team Racing DM: the score in the card, the
+  weapons with their ammo in the car's card and a kill feed under the race
+  order (in teams with the teams' frags over it).
+- The gaps in the race order no longer go negative or stick: a gap is taken
+  at the last checkpoint both drivers have crossed and grows while the one
+  ahead is past the next one; in the new HUD a place is never shown closer
+  than the one ahead of it, and "TO P2" is the difference of the two.
+- The new HUD in Elimination: how many are left, who goes out next and how
+  many are already through the lap that decides, the drivers still in (the
+  last one in DANGER) and those out, and a big message when someone is out.
+- The new HUD in Last Car Standing: cars left and score, everyone's
+  integrity as a bar, weapons, kill feed and a big message for every car
+  out. The server now sends the integrity list in LCS too (as in Derby).
+  In the new HUD the ammo warning is in the menu font under the mirror.
+- The new HUD in Derby: score and the no-ram clock, the car from above
+  showing where the hits landed, everyone's integrity in the derby order and
+  a big message for every car out.
+- The new HUD in Deathmatch: frags against the limit and the rank, the
+  clock and the leader, the frag order, weapons and the kill feed.
+- The new HUD in Team Deathmatch: your team in its colour and your frags,
+  the teams' frags over the team frag order, weapons and the kill feed.
+  The car card is 330px wide with three slots, 300px with fewer.
+- The new HUD in Capture the Flag and Four team CTF: your team in its
+  colour and a line per flag (at base, carried and by whom, dropped and
+  when it returns), the teams' captures over the CTF order, weapons and
+  the kill feed. Player names in the notifications lose their colour codes.
+- The new HUD in Domination: a tile per control point in its owner's
+  colour, how far your capture is (or how many points your team holds),
+  your team and the clock, the teams' score over the order, weapons and
+  the kill feed. The point markers in the scene show the point's letter,
+  owner and distance and stay clear of the panels.
+- The new HUD in King of the Hill: who holds the hill, capturing (how
+  far), contested, holding or empty with each team's players on the hill,
+  the next respawn wave and the clock, the teams' points over the order,
+  weapons and the kill feed. The server sends the players on the hill with
+  the hill status.
+- A new end screen for races: your place, time and figures (best lap, top
+  speed, places gained, average lap, your laps as a chart), the podium with
+  each driver's car turning in 3D, highlights (fastest lap, best sector,
+  biggest gain) and the classification with every best lap; how many
+  drivers are ready at the bottom. TAB shows the TAB table.
+- The TAB table in the v0.9 style: one table for every mode with the
+  mode's columns (race: lap, gap, last and best lap; combat: score and
+  damage; team games: a panel a team with its score and the mode's
+  figures), your row lit, the spectators and the server under it. It only
+  comes up with TAB now, not when you are wrecked.
+- End screens for CTF, CTF4, Domination, King of the Hill and Autoball:
+  the team deathmatch's page with what the teams played for. CTF your
+  captures, assists and defends, the team's captures a minute, the most
+  captures and the best defender; Domination your captures, the zones your
+  team held (a bar a minute, under it the team's place) and the longest
+  hold; King of the Hill your time on the hill, contested and hill kills,
+  the seconds your team held it a minute, the king of the hill and the
+  longest reign; Autoball your goals, assists, saves and best shot, the
+  goals one by one with scorer, shot and score, the man of the match, the
+  hardest shot and the most saves.
+- End screens for Racing DM, Team Racing DM and Elimination: Racing DM
+  and Team Racing DM on the race's and the team race's page with your
+  frags and deaths, K / D in the classification, the most frags and your
+  nemesis; Elimination ordered by who lasted longest, how long you
+  survived and in which lap you went out, the laps survived, under every
+  lap how many drivers were left, who went out first.
+- End screens for Deathmatch, Team Deathmatch, Derby and Last Car
+  Standing: place and score, kills, deaths, streaks and damage, the match
+  minute by minute (frags or damage, under it your place, the drivers left
+  or your team's lead); the podium of drivers or teams with their cars; the
+  best streak, the most damage, your nemesis or who took you out; the
+  classification with K / D or when each went out.
+- The end screen for ghost races: the margin to the ghost big, your best
+  lap against it checkpoint by checkpoint with the running gap, where it
+  would rank on the ghost ladder and against your personal best; you and
+  the ghost side by side with your cars; everybody's result against their
+  ghost and the ladder with your time put in.
+- The end screen for sprints (also an A to B course in a race): your place
+  and time, the average speed, the sectors where you were the quickest;
+  your sectors as bars, what each lost to the quickest anybody drove there,
+  your place at every checkpoint under it; the podium, the best sector,
+  the closest finish and the biggest gain; the classification with the
+  average speed, or the last checkpoint reached.
+- Drag tournament: `/dragskip` (and `/dragskip all`) also works from the
+  bracket between the matches, as the hint there says; the podium after
+  the final shows every car, also those of bots that already left.
+- The drag tournament in the v0.9 style: between the matches the bracket
+  with the match up next, your way through the rounds and every match's
+  heats, the one up next outlined; after the final the podium with the
+  champion, the finalist and third place, your place and figures, the
+  highlights and every match.
+- The end screen for drag races: the match score, your quickest run
+  against your rival's, best reaction, trap speed and fouls, your heats as
+  a chart, a time slip a lane of the deciding heat with the better figure
+  of each line in blue, the best reaction and quickest run as highlights
+  and every heat with its winner and margin. The headers of the end
+  screens' lists now line up with their columns.
+- The end screen for team races: the teams on the podium by their average
+  time, each with its best car and its drivers, your team's place and
+  average, how you did against it, a chart of how each average came about
+  (a dot a driver), the team player as a highlight and the classification
+  with the teams' averages and colours.
+- The new HUD in Drag: the time slip in the card (reaction, 60 ft, 330 ft,
+  1/8 and 1/4 mile, trap speed), the duel by lanes with the elapsed times,
+  the Christmas tree under it, a wide tachometer at the bottom with the
+  launch window, the rev limit and what to do next, and a notification at
+  each heat of a match. Every game mode now has the new HUD.
+- The new HUD in Autoball: a score bug at the top, your team, where the
+  ball is (whose half, how far), your goals and your team's possession,
+  the order by goals, the goal as a big message with the scorer and the
+  speed, and the ball marker out of view in the new style, clear of the
+  panels.
+- KOTH: the hill messages ("Blue team captured the hill!") and the track
+  preview notes no longer end in a stray "\n".
+- Domination: a capture starts over when the capturing team has left the
+  point for a second. Before, a team that touched a point once took it on
+  its next touch, however much later.
+- The graphics loading screen is drawn by the game again, on every
+  platform, and looks exactly like the WebUI's "Getting ready." screen:
+  the layout follows the WebUI's CSS, the text uses its fonts (Barlow,
+  Barlow Condensed, Share Tech Mono) as atlases with Chrome's kerning, and
+  the car is shown with the same camera as the WebUI showroom, rendered by
+  the game (docs/native-webstyle.md).
+- The main menu is drawn by the game again, in the same way, and looks
+  exactly like the WebUI's "Ready to race." menu: the navigation, the
+  profile line, the showroom with the car (turn it by dragging, zoom with
+  the wheel) and the quit dialog. Keyboard: Tab or the arrows move the
+  focus, Enter presses. Going on to a menu that is still a WebUI page, the
+  last frame stays on screen until the page shows, instead of a black
+  frame.
+- The end credits are drawn by the game again and look exactly like the
+  WebUI's "Thank you for playing." screen: the roll fades in and out at
+  the window's edges like the page's mask and ends the game when it is
+  through; any key or "Exit game" quits at once. The menu text now uses
+  the fonts' standard ligatures (fi, fl, ij, ...) as Chrome does.
+- Rivals is drawn by the game again and looks exactly like the WebUI's
+  "Meet your rivals." screen: search, the scrolling list with Chrome's dark
+  scrollbar, and the rival's profile with the car to turn and zoom.
+- Downloads is drawn by the game again and looks exactly like the WebUI's
+  "Expand your rally." screen: search, content type, the list, details
+  with preview, and install, refresh and cancel with the progress bar.
+- The demo archive is drawn by the game again and looks exactly like the
+  WebUI's "Your replays." screen: the list of recordings, the preview that
+  plays the demo in place, and restart, seek, pause and stop.
+- The map loading screen is drawn by the game again and looks exactly like
+  the WebUI's: the track with its levelshot, the connection state, the
+  download progress and the connection attempts. Escape cancels.
+- The first step of an offline race ("Your next race.", track and mode) is
+  drawn by the game again and looks exactly like the WebUI's: game mode,
+  track search, the list with levelshots, the track with its details and
+  "Race setup". The second step (rules and drivers) follows it: the race
+  summary with "Start race", the rules and the starting grid with bots, their
+  cars and teams.
+- The server browser ("Join the grid.") is drawn by the game again and looks
+  exactly like the WebUI's: source, mode and sort, the search, the toggles,
+  the server list, the destination with levelshot and details, favorites
+  and the direct connect dialog.
+- The driver page ("Driver profile.") is drawn by the game again and looks
+  exactly like the WebUI's: overview, stats and achievements, editing the
+  driver (gender, birth date, country, avatar) and selecting or creating a
+  profile. The main menu's Driver profile opens it on every system.
+- The settings and the race control ("Configuration.", "Race control.") are
+  drawn by the game again and look exactly like the WebUI's: the setup page,
+  controls with key capture and search, graphics, display, sound, network,
+  game and Q3Rally options, the renderer information and the confirmations,
+  and in the race the pause page, adding and removing bots, team orders and
+  the server information. The same goes for the first-start wizard
+  (driver name, details with avatar preview, offline Ladder, ready), the
+  offline Ladder registration and saving a demo recording.
+- The HUD options (Shift+H) are a panel in the middle of the screen, where
+  the HUD keeps it free, so every change shows in the corners at once. They
+  list only what the mode's HUD has, in groups (card, on track, order,
+  effects, car and cockpit, mini-map), each with a small screen showing where
+  its part is; the choices are buttons (Off / On, the checkpoint arrow's Off
+  / On HUD / Above car, the ghost's four), the mini-map's size and field of
+  view sliders under its toggle while it is on. The title and the button say
+  race or match. The order's toggle now also shows in the combat modes, where
+  it always worked, under the order's own name (Frag order, Derby order,
+  Splits ..). The big messages no longer draw over the panel.
+- The garage is drawn by the game again and looks exactly like the WebUI's:
+  the showroom with the rotatable 3D view (it opens on it) or the vehicle's
+  picture, "Make it
+  yours" with a carousel each for vehicle, paint, wheels, driver and license
+  plate, Apply setup, the web profile buttons and the four favorite slots.
+- Weapons: own models in a "built, not bought" style, all ten made from car
+  parts on the same roof plate, with own muzzle flashes and icons. New names
+  close to the old ones: Harvester Saw, Spotlight MG, Twin Shotgun, Drum
+  Launcher, Quad Launcher, Spark Gun, Turbo Railgun, Plasma Cooler, BFG
+  Blower, Nitro Flamer. Weapon numbers, classnames and bot files stay;
+  "give" still knows the old names. Generator tools/carbuild/weapons.
+- Map textures: 129 images from Quake 3 are now generated
+  (tools/texbuild). File names, sizes, alpha and the average colour stay,
+  so no map had to be compiled again. Own motifs instead of the old ones:
+  a wheel rim instead of the pentagram grate, a steering wheel instead of
+  the skull mural in q3r_ctf_01, wheel hubs on iron01_p.
+- Effects: own reflection maps for powerups and items, fire, lightning,
+  rail core and disc, sun glow, loading screen vignette; own CTF flag
+  models (wheel emblem) and lightning impact model.
+- Sounds: the last six sounds from Quake 3 are synthesised (lava, loud
+  fire, computer hum, air suction, Harvester Saw running and hitting), as
+  are the gear change clacks of the default engine sound (previously a
+  Pixabay effect). Same names, lengths and loudness; loops without seams.
+  Generator tools/soundbuild.
+- Debris of breakables: own models for all 42 pieces (concrete, stone,
+  glass, wood) and their two textures, same size and placement as before.
+- Driver heads: 18 own racing helmets instead of the heads of the Quake 3
+  characters, 14 full face (classic, racer, checker, flames, carbon, police,
+  camo, neon, gold, lightning, tricolore, stars, sunset, arrow) and 4 open
+  with balaclava and goggles (retro, vintage, moto, pilot). The default is
+  "classic"; a saved head that no longer exists falls back to it.
+  Generator tools/carbuild/helmets.
+- Drag Race maps: the test strip q3r_dragstrip became "Desert Dragway"
+  (quarter mile with grandstands, paddock, timing boards, buttes and a
+  blimp), and two new strips came with it: "Night Drag" (q3r_drag_night,
+  eighth mile on a closed-off city avenue at night) and "Airfield Drag"
+  (q3r_drag_airfield, quarter mile on a runway at sunset). All three keep
+  the same lanes, gates and asphalt grip. Generator
+  tools/maptools/make_dragstrip.py.
+- Drag Race start: the server no longer tells the clients in advance when
+  green comes; they learn it in the frame it happens, and reaction times
+  count from there. Selecting first less than 0.100 s after green is a
+  false start (as in sprint athletics), and a gearUp timestamp can no
+  longer be backdated before the movement already sent. The Ladder
+  rejects such finishes and leaves older ones out of the leaderboard.
+- Drag Race launch: the launch RPM now decides the start. Too low and the
+  engine bogs and climbs out of the cellar slowly (still a valid run);
+  too high and the tyres go up in smoke. The sweet spot is the HUD's
+  4000-5000 RPM band. Too long on the limiter (about 2.7 s, also in N at
+  the lights) or a gear that the road speed drives past 7600 RPM blows
+  the engine: smoke, a bang and a DNF. The HUD shows an engine heat bar
+  and a SHIFT UP light. Fix: with short physics steps (pmove_fixed off) a
+  car launched from low revs could stand still.
+- Drag Race bots: a bot can race the second lane. Its skill decides its
+  launch revs, reaction time (about 0.36 s at skill 1, 0.16 s at skill 5)
+  and shift points; rookies sometimes bog or jump the light. Drag strips
+  need no AAS file. A duel against a bot gives career points as in the
+  other modes. The server log gets DragResult and DragDisqualify lines.
+- Drag Race matches: a match is the best of 1, 3, 5 or 7 heats
+  (g_dragBestOf, "Heats / match", 3 by default) against the same rival,
+  without reloading the map between heats. The HUD shows the heat and
+  the score. The Ladder gets each driver's best heat; the match goes to
+  the most heat wins, and career points count once per match. After a
+  match against a bot, the next one is against another bot.
+- Drag Race: the results after a match against a bot show that bot; the
+  next bot only takes over when the intermission ends (it used to replace
+  the rival at once and appear as a spectator in the results).
+- Drag Race: both cars leave the strip before the next heat's respawn, so
+  no driver gets an overflow spot behind the line because a car of the
+  last heat still stood on his start spot.
+- Drag Race: a driver who was out of a heat (blown engine, false start)
+  stayed in the observer camera in the next heat of the match, and the
+  heat waited for him.
+- Drag Race tournament (g_dragTournament, "Tournament" in the server
+  options): a knockout of 4, 8 or 16 drivers (g_dragTournamentSize), the
+  humans on the server filled up with bots around the chosen skill. Each
+  pairing is a best-of match; the bracket is shown between the matches.
+  The semi-final losers race for third place, and the tournament ends
+  with a podium screen.
+  Matches between two bots are driven and can be skipped with "dragskip"
+  ("dragskip all" up to the own next match). A human who leaves forfeits.
+  Each match counts for the Ladder and career as before (bot-only matches
+  are not reported); the tournament winner gets 20 career points on top.
+- q3r_ctf_04 is finished as "Trophy Square": a bronze rally trophy on a
+  granite plinth stands in the fountain instead of the Xaero statue. The
+  map is point symmetric now (the car workshop with the BFG and the
+  apartment house are mirrored into the empty south half), a ring road
+  around the square connects the north-south roads as a flanking route,
+  and a city of houses, street lamps, trees, low walls, a parking lot and
+  a park each per side were added. Model props have solid collision for
+  the vehicle physics, the flag pads lost their missing texture.
+  Generator tools/maptools/rework_ctf04.py.
+- New map q3r_funland "Funland" (Deathmatch, Team Deathmatch): an abandoned
+  amusement park at sunset. A dry log flume runs round the park as a lower
+  lap (it dips 128 on every side, the corners are at ground level), a
+  carousel on the plaza, the main avenue with stalls from the entrance
+  gate, a ferris wheel to drive under, a bumper car hall with 8 bumper cars
+  the cars can shove about (physics objects), the roller coaster station as
+  an elevated deck with the railgun, a dry splash pool (rocket launcher),
+  a dark ghost train to drive through (quad), a shooting gallery and food
+  stalls. Marquee signs, string lights, hills and trees behind the park
+  wall. 12 spawns. Generators tools/maptools/make_funland.py and
+  make_funland_models.py.
+- New map entity misc_ferris_wheel: a turning ferris wheel whose gondolas
+  hang straight down from their pivots and swing a little, more in the
+  weather's wind. Client side only, like rally_startlight (cg_rally_fx.c;
+  the server ignores it): drawn from the game time, so every player sees
+  the same angle, no entity slots or bandwidth, no collision. Keys model,
+  model2 (a * picks 1..variants), variants, count, radius, modelscale,
+  speed, sway, range, angle; documented in entities.def.
+
+Removed:
+
+- The old HUD: the v0.9 HUD is the only one, in every mode (no cg_hudStyle
+  any more). Gone with it: the strip along the bottom, the old order and
+  score panels, the old scoreboard and end screens (and the drag bracket
+  drawn the old way), the old Derby panel and its pictures, the KOTH hill
+  and respawn panels, the LCS elimination timeline (it only ever worked in
+  Elimination). The HUD options lose the toggles that did nothing any more:
+  Distance to Finish, Scores Panel, Derby Vehicle State, KOTH Hill Status,
+  KOTH Respawn Wave and Elim. Timeline. Derby: turning the vehicle panel
+  off no longer swallows the pickup and hit notifications.
+- CI: the Build workflow no longer builds the web version (Emscripten) and
+  the Linux ARM64 dedicated server; neither is shipped.
+- The embedded browser frontend (WebUI over CEF, Windows only) is gone:
+  every screen it had is drawn by the game itself now, on every platform.
+  No CEF download, no browser files in the Windows package, no
+  cl_webUI and no "webgarage" command any more. The menus follow the
+  mouse pointer on every platform, as they did beside the browser.
+- 108 more files nothing loads (docs/assets/README.md): leftover sounds from
+  Quake 3 and OpenArena, the old turbo pickup, old ammo box and menu art,
+  unused breakable models. The asset check now knows the menu fonts, the
+  engine and car sounds, q3r_colorLut / q3r_water and the opengl2 .mtr
+  scripts; the license inventory is up to date.
+- 187 unused files from Quake 3 and OpenArena that no map, model, shader
+  or code loads (tools/assets/find_unused_assets.py), and the textures of
+  the old weapons.
+
+Fixed:
+
+- Lead calls ("You have taken the lead", "... lost the lead"): side by side
+  two cars swap places many times a second, every swap queued a call, and
+  they ran over each other. A call now waits until the order has held for
+  1.5 s, is left out when it repeats the last one, comes at most every
+  6 s, and "lost the lead" only after a lead that was called.
+- Thunder could not be heard: the far rumble (most strikes) was bass only,
+  about 10 dB(A) under the heavy rain. Now three distances (near under
+  800 m, mid under 2 km, far) with the low middle kept, about 3, 6 and 12
+  dB(A) over the rain loop on their own.
+- Minimap: on by default, and readable. The camera hangs 2800 units over
+  the car (it was 8192: the car was a dot of one or two pixels, rivals did
+  not show), drops under a solid roof instead of looking at it, and widens
+  its field of view there. North is up (cg_mmap_rotate 1, "Rotation: With
+  car" in the HUD options, turns it with the car as before). An orange
+  arrow marks the car, dots the other drivers (team colours in team
+  modes), pinned to the edge when off the map. Beyond the edge of the
+  world it is dark; it showed the main view through.
+- Rear view and minimap: the weather reaches them. Both have the wet or
+  snowed in ground and the overcast sky of the main view, the rear view
+  also the rain and snow falling behind the car (not where the car has
+  just come out from under a roof). They showed dry ground and a clear
+  sky while it poured.
+- Rear view and minimap: hidden with the other panels while the car is
+  destroyed, for an observer and with cg_drawStatus 0; they stayed on
+  without their frames.
+- Frame rate (cg_drawFPS): on a dark chip in the top right corner, readable
+  over a bright sky or a sand wall; it was bare white text.
+- End screen: the highlights are as wide as the three podium cards above
+  them (the design's column is 618 wide now, tools/ui_webstyle/hud_design),
+  and the next-map vote sits in the same column under them (it was centred
+  on the screen and narrower). Over the scoreboard the vote is as wide as
+  the table.
+- Canyon Rush: eight starts in two rows of four (was four); the fifth to
+  eighth car landed on temporary slots beside and between the grid. The
+  bot file is restamped for the changed map, the Sprint rotations fill it
+  with eight drivers.
+- Race grid: when a map has fewer starts than drivers, the extra cars line
+  up behind its rearmost row, centred on its grid and as wide as its lanes,
+  and only where they can drive to the grid (no slot behind the end of the
+  course or a wall); the "Grid overflow slot" centre print is gone.
+- Voting has a menu: Vote in the pause menu opens "Call a vote" with pick
+  lists for a map (in the running mode or another one), another mode for
+  this map, the time limit, the mode's own limit and a player to kick, and
+  buttons for restart and next map; what the server does not allow is
+  greyed out. While a vote runs the page shows it and answers it.
+- A running vote shows as a card at the top of the HUD: what is voted on,
+  the seconds left as a bar, the yes and no counts and the keys. F1 and F2
+  answer votes (new default binds, given once to existing configs where
+  the keys are free; also in Controls).
+- The next map is picked on the podium: the rotation's next map and two
+  others with the running mode, keys 1-3, the podium waits until everyone
+  has voted or g_podiumVoteTime (15 s) is over. A winner other than the
+  rotation's map is loaded, the rotation goes on after it. g_podiumVote 0
+  switches it off.
+- Voting: g_voteAllow picks the votes players may call (restart, nextmap,
+  map, mode, kick, timelimit, fraglimit, laplimit, capturelimit; all by
+  default), so admins no longer have to switch voting off as a whole to
+  drop one option. Map and mode votes are checked against the .arena
+  "type" line: no vote loads a map in a mode it has no layout for (a
+  Racing vote on a Deathmatch arena loaded the map without checkpoints and
+  the race never started), test maps (new arena key testmap) are never
+  offered and g_voteMaps can narrow the list. "callvote mode <mode>"
+  reloads the current map in that mode, "callvote map <map> [mode]"
+  changes both; modes go by name (racing, team_dm, ctf4, ...). Limits are
+  only offered where the mode uses them and within sane ranges (time 5-60,
+  frags 5-100, laps 1-20, captures 1-20, Domination points 50-500).
+  "callvote" alone lists what the server allows, a failed vote says why
+  (e.g. the modes the map does have), the vote line on screen reads
+  "Map: Ridge Pass (Racing)" instead of the raw command, and votes are
+  logged. g_voteDelay (30 s) spaces a player's votes; the limit of three
+  votes per map never counted (also for team votes) and does now.
+- Every rotation line sets g_gametype, so a mode changed by vote or rcon
+  lasts one map instead of the rest of the rotation.
+- Server configs: one per game mode, now also for Sprint (q3r_sprint.cfg),
+  Drag Race (q3r_drag.cfg) and King of the Hill (q3r_koth.cfg). Every
+  config rotates through all maps of its mode (from the "type" line of the
+  .arena files), fills up with bots (Ghost Race excepted; in team modes
+  per team, on maps with fewer starts fewer bots) and shares one layout.
+  The 4-Team CTF config ran the 2-team maps q3r_ctf_01 and q3r_david4; it
+  now runs q3r_ctf4_01 and q3r_ctf4_03.
+- Mixed rotations rebuilt the same way, each line setting mode, limits and
+  bots: Racing Modes (now with Sprint and Elimination), Combat Modes, Flag
+  Modes, Team Competition and Team Objectives (now with King of the Hill
+  and Autoball). The Combat rotation loaded Deathmatch on the race tracks
+  and Team Racing on the arenas, the Racing rotation Last Car Standing on
+  maps without it. tools/servercfg/build_server_configs.py writes all
+  server configs from the .arena files.
+- A car joining a race no longer telefrags the car on the next grid slot:
+  the spawn killed everything in the car's coarse 100x100 box, wider than
+  the grid spacing, while the slot check used the car's real width.
+- server_example.cfg is a full reference: every server setting with its
+  default and what it does, grouped by topic, including the Elimination,
+  Derby, Drag, Domination, King of the Hill and Autoball rules.
+- Arena files (scripts/*.arena) in one compact format: one key per line,
+  no comment blocks, no empty or unused keys (elimination, laps). Lap times
+  read "0:55", several track lengths "0:34 / 0:45"; "Bot Support" uses
+  Very good, Good, Ok, Bad, Very bad; "Teams" only for maps with team modes.
+  Maps without a rating, or with an outdated "None", are rated from
+  bot-only test matches: Canyon Rush and the drag strips Good; Battle
+  Canyon, 4-Team CTF Flag Frenzy and the Autoball arenas Ok; Funland and
+  Figure of 8 Bad; Ridge Pass and Mesa King Very bad. Ridge Racer goes from
+  Very bad to Good: its bots lap as fast, relative to the lap record, as on
+  Country01.
+- License inventory: Funland, the 400 Paintshop stickers and
+  garage-bays.shader were missing; the lists now match
+  tools/assets/license_inventory.py file for file. The stickers count as
+  Q3Rally's own (made by Claude for the project), the Barlow Condensed
+  license text next to them stays a third-party file.
+- Every map seeds the Create Server menu with bots that suit its modes:
+  clean drivers on race tracks, rammers and fighters in the arenas, a mix
+  for the objective modes, seven bots (eleven on maps with 16 starts),
+  Carla on the drag strips. King of the Hill and Autoball no longer use a
+  fixed list. In team modes the seeded field is split evenly over the
+  teams (four where the map has four bases), not four red and the rest blue.
+- Create Server lists only the map details an .arena file gives: no
+  "Unknown" lines and no track length or reverse entry on arena maps.
+- Team Deathmatch, Team Racing, CTF, King of the Hill and Autoball put
+  players and bots that join without picking a team on Team Green and Team
+  Yellow, which only exist in 4-Team CTF and Domination. Auto-join now
+  only uses the teams the mode has.
+- Paintshop: the car stands in a paint booth: grey walls with tall light
+  panels, filter grilles along the floor, light panels in the ceiling, a
+  floor grate; zoomed out, the booth opens like a cutaway. The preview fills
+  its whole frame, the name, Undo/Redo and the hint lie over it.
+- Paintshop designs color the Alpine's windshield banner and the rims of
+  its lamps too (they stayed blue): the glass shader gets the design's
+  paint in place of the stock one (skin lines "shader|stock|ours", new in
+  both renderers), the lamp rims are painted with the body color. Designs
+  saved earlier get it when they are saved again.
+- Garage: drag the bay hall to swing the camera round the bays (up to 55
+  degrees either way) and see the cars from the side; a click still opens
+  a bay.
+- Garage rooms: the cars in the showroom, on the main menu and in the
+  gallery stand on a dark turntable with an orange rim and a soft shadow;
+  the Paintshop puts the turntable into a booth with a floor grate and a
+  pool of light. The bay hall gets the lamps' light on the walls and on
+  the floor before each door, an orange band over the doors, shadows under
+  the cars and where floor and wall meet, and the bay numbers painted on
+  the floor; the bay under the mouse lights up orange (its lines were
+  yellow on displays with overbright).
+- Paintshop: a design can have a name ("Name this design" beside the car)
+  without being published. The garage shows it instead of "Custom decals"
+  or "Custom #B50A09", Publish design starts with it, and designs installed
+  from the gallery keep their gallery name (paintshop/names.txt).
+- Garage: readable names for license plates and wheels: "British Columbia
+  1985" instead of "Usa Can Bc-1985", "France (EU)", "BBS RK II",
+  "OZ F1 Cup Corsa".
+- Buttons light up under the mouse; the Paintshop's color swatches and
+  sticker tiles too. The Paintshop's steppers use the garage's arrows,
+  rotation is shown in degrees (0°), the sticker tiles fill the panel.
+- Garage and Paintshop: the 3D views take the screen's height down to the
+  page margin instead of stopping at a fixed height.
+- Garage: the five carousels are now compact rows (picture, name, count);
+  a click opens the grid with all options, the wheel and the arrow keys
+  still step through them. All five and the save buttons fit on one screen
+  (on 720p screens "Make it yours" moves into the label), the 3D view grows
+  with the free height and the Paintshop button sits beside the view's
+  buttons.
+- Paintshop: a color picker as in paint programs, a saturation/brightness
+  square and a hue bar, for body, stripes and hood/roof, besides the twelve
+  quick colors and the hex field. The pipette takes a color from the car:
+  where the design's body, stripe or panel paint is, exactly that color.
+- Paintshop: bigger sticker tiles; the car stays in view while the panel
+  scrolls.
+- Garage: a click on the middle card of a carousel opens a grid with all
+  its options (124 wheels, 54 plates ..) with pictures and locks; arrow keys,
+  wheel, Enter and Esc work in it. The mouse wheel over a carousel turns it.
+  Arrow keys (or the d-pad) move between the carousels and through them,
+  Enter opens the grid. New "Save & use" saves the bay and drives it.
+- Paintshop: a click on a sticker on the car selects it and a drag moves it;
+  the selected sticker has a dotted frame, the one under the mouse a faint
+  one. Shift + wheel sizes it, Ctrl + wheel turns it (also the wheel over
+  the Size and Rotation rows), Del removes it.
+- Paintshop: Undo and Redo (buttons and Ctrl+Z / Ctrl+Y), 32 steps; steps
+  of one kind in a row (size, rotation, typing the number) are one step.
+- Paintshop: the Save row stays at the bottom of the screen when the panel
+  is longer than the screen.
+- Garage and Paintshop no longer throw away work: leaving the bay editor
+  (All bays, Esc, right-click, pad B) or the Paintshop (Back to bay, Esc,
+  pad B) with unsaved changes asks first: Save to Bay N, Discard or Keep
+  editing. Both show "Unsaved changes" while there are some.
+- Paintshop: a right-click beside the car no longer leaves the Paintshop.
+  Stickers are placed and moved with a plain click on the car (a drag still
+  turns it); right-click on the car still works.
+- Paintshop: a car with a factory paint starts from that paint's body color
+  (a red Alpine stays red) instead of always blue.
+- Garage and Paintshop: disabled buttons (the < > at the ends of a list,
+  Clear, Copy to other side, Paintshop without a profile) look disabled
+  instead of having a white focus frame.
+- Native builds (qagame .so/.dll): the server crashed (signal 11) when a car
+  with front and rear bounds was in the flamethrower's flame.
+  Flame_BestTargetPoint passed points[numPoints++] to VectorCopy, a macro
+  that evaluates its target three times there, and overflowed its array on
+  the stack. The same pattern made a wrong collision hull for scripted map
+  objects (vertices[n++]). QVM builds were not affected.
+- Bots in Deathmatch stood still against walls with the handbrake on until
+  someone shot them: the free-space check (an axis-aligned box 4 units wider
+  than the car) started inside the wall in every direction. It now retries
+  with narrower boxes, and the recovery uses whichever of turning, turning
+  the other way or reversing has room, creeping backwards after 3 s
+  without any.
+- The game stopped with "Z_Malloc: failed on allocation of 16777256 bytes"
+  when the end screen came up after a sprint on Timber Run: its big font
+  (2048 x 2048) is loaded then, and the 48 MB memory zone has no 16 MB in
+  one piece left once a large map's bot navigation is in it. The renderer
+  now takes its big blocks (from 512 KB) from the system's memory.
+
 v0.8.4 - 2026-11-03
 
 Fixed:
@@ -466,6 +1268,68 @@ Changed:
 
 - q3r_mesaking: flag pole and the four marker posts on the mesa removed (the
   crown and the bollards replace them); AAS rebuilt from the proxy.
+
+- Derby: a notification for every hit you deal, as in the HUD design:
+  which side of whose car ("Rear hit on Josh"), the damage and RAM BONUS
+  when the hit earned fuel or NOS. The server sends it to the driver who
+  rammed (`derbyHit`, at most every 300 ms; hits on the same car add up,
+  bots get none). Damage points are shown, not score: Derby scores only
+  wrecks.
+- Derby: the zones of the car in the v0.9 HUD lit the wrong side (a hit on
+  the right lit the front, front the left, rear the right, left the rear).
+  The side of a hit now counts as the HUD draws the car, front up
+  (DERBY_HIT_SEG_*); the old HUD, which draws the car on its side, maps it
+  for itself.
+- Chat in the v0.9 HUD: messages show at the top left under the mode's card
+  as in the HUD design, a line each (up to four, a long one breaks once),
+  the name in the accent, in your team's colour for team chat and in violet
+  for a private message (tell); gone after 8 s, the last second fading. They
+  still go into the console, but not into the notify lines at the top left
+  while the HUD shows them (TAB, end screen and cg_drawStatus 0 keep the
+  old lines).
+- Chat input in the v0.9 HUD: the line you type is drawn under the chat in
+  the same style instead of the engine's "say:" line: the mode as a label
+  (SAY, TEAM, TO <name>) in its colour, a blinking caret, a long text
+  scrolling with it; the last messages stay while you type. The engine
+  hands the line to the cgame in the read-only cvar cl_chatInput and leaves
+  out its own while the cgame sets cg_hudChatInput (needs the new exe).
+- The v0.9 HUD keeps the top left corner clear: what the server prints
+  (connects, votes, "Server: timelimit changed to 15") shows as a grey line
+  without a name among the chat, deaths only in the kill feed (in modes
+  without it, as such a line). They still go into the console. Listings of
+  more than two lines keep the old notify lines.
+
+- q3r_dd_02 (Figure of 8) rebuilt: the stadium stays (stands, crowd, press
+  box, the truss rig, the skyline), the field is new. The eight used to be
+  painted on a flat field; now it is a real track (asphalt with red and white
+  kerbs, two loops, two straights) and one straight crosses the other on a
+  bridge with ramps (railgun on the deck, mega health underneath, turbo
+  before each ramp; the screen over the middle hangs higher). The loops hold
+  islands: a tyre store (tyre walls, a concrete garage, mines) and a scrap
+  yard (barriers, rusted wrecks, containers, smoke). The free corners: a
+  paddock (trucks, containers, a fuel station, the rocket launcher) and a mud
+  pit (two kickers over a pool with the flamethrower in it, the shotgun).
+  Props are models (new: containers, tyre walls and stacks, flood light
+  masts, concrete barriers, guard rails, fuel pumps, bridge railings;
+  models/mapobjects/q3r_figure8, tools/maptools/make_figure8_models.py) with
+  clip boxes. Spawns all round the outside, along the track, none at the
+  middle. Flood light masts in the corners, less haze, no more blown-out
+  field (autoExposureMinMax; the mp_us sky, used only here, gives less area
+  light). New AAS. Now also for Derby. Generator tools/maptools/make_figure8.py,
+  docs/maps/figure8/.
+
+- q3r_david5 (Underground Battle Arena) rebuilt with the same concept: an
+  octagonal car arena underground, the crowd all round, the rocket launcher
+  for everybody on spawn and the plasma gun to fight over. The empty flat
+  octagon gets a layout: a low mound in the middle with ramps all round and
+  the plasma gun on top, four pillars with floodlights on the diagonals
+  (cover, sight breakers, fuel behind them), a banked strip along the foot
+  of the wall, and the four fake gates now lead into a tunnel ring under the
+  stands with health, armour and rocket ammo. The wall is 384 high instead of
+  830, so the crowd is in view; spawns face along the wall instead of all at
+  the middle, four more in the tunnel; much brighter. New AAS (bots use the
+  tunnel). Now also for Last Car Standing. Generator
+  tools/maptools/make_david5.py, docs/maps/david5/.
 
 - q3r_david4 (Jungle Opening) rebuilt with the same concept: CTF in a jungle
   clearing at night, flags on a cross of team-coloured ramps, "Save Ferris"

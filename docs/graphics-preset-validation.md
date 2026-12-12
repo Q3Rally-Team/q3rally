@@ -25,8 +25,9 @@ Corrections made during this audit:
 | Anisotropy | Off | 4x | 8x | 16x |
 | MSAA | Off | Off | 2x | 4x |
 | HDR / bloom | Off | On | On | On |
-| Live car reflections | Off | One face/frame, 256 | One face/frame, 256 | All faces/frame, 512 |
+| Live car reflections | Off | One face/frame, 256 | One face/frame, 512 | Two faces/frame, 512 |
 | Water reflections | Off | On | On | On |
+| Car dirt, wet and snow | Off | On | On | On |
 | Ambient occlusion | Off | Off | On | Fine |
 | Sun shadows | Off | 1024 | 1024 | 2048, finer filter |
 | Shadow-casting lamps | 0 | 1 | 2 | 4 |
@@ -38,6 +39,38 @@ preset, including alongside MSAA on High/Ultra. This combination should be
 compared visually before changing its defaults. Medium and High intentionally
 share some settings; a preset label does not imply that every row uses the
 identically named sub-option.
+
+## Measuring: the benchmark
+
+Settings > Graphics > Benchmark (or the console command `benchmark [demo ...]`)
+plays `demos/benchmark` (Riviera Run in rain) and `demos/benchmark_sun`
+(Country in sunshine, so the sun shadows count) one after the other as
+timedemos: as fast as the machine renders them, stepped at 60 Hz (cgame
+interpolates between the 20 Hz snapshots, as in a race), the first second
+of each left out while textures and shaders load. Both are followed from the
+chase camera with HUD, rear view and minimap, six cars each. It reports the
+average frame rate, the 1% and 0.1% low (the frame rate over the slowest 1%
+and 0.1% of the frames, so single hitches show) over both, each recording
+on its own, and, with the OpenGL 2 renderer and GL_ARB_timer_query, the GPU
+time per frame by part: shadows (sun, lamp and headlight shadow maps), car
+reflection (the cube on the cars), water (the mirror view), cube maps (only
+when they cost anything), main view, rear view (only with the rear view on, cg_drawRearView),
+minimap, post-processing, 2D (HUD). The OpenGL 1 renderer gives frame times only.
+
+Every frame is marked when a new snapshot came in during it (one frame in
+three); the report gives the average frame time of those frames and of the
+others, and `benchmark_frames.csv` in the home folder lists every frame of
+the last run (recording, frame, microseconds, snapshot) to find the pattern
+behind the lows.
+
+"All presets" runs Low, Medium, High and Ultra one after the other with VSync
+off and restores the player's settings afterwards (`writeconfig
+q3r_benchmark_restore.cfg` before, `exec` after). Every run is appended to
+`benchmark.log` in the home folder: date, version, preset, renderer,
+resolution, GPU name, VSync, the three frame rates, frames, GPU times, then
+each recording with its frame rates and the snapshot/other frame times.
+Compare runs on one machine at one resolution. `cl_benchmarkDemo` lists the
+recordings to play; any race demo of the same protocol can be added.
 
 ## In-game matrix (visual smoke tests passed; performance measurements pending)
 

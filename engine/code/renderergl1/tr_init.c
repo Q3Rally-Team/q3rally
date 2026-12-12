@@ -1307,6 +1307,19 @@ void RE_Shutdown( qboolean destroyWindow ) {
 
 /*
 =============
+RE_GpuTimers
+
+Q3Rally benchmark: the OpenGL 1 renderer does not measure GPU time.
+=============
+*/
+static void RE_GpuTimers( qboolean start, char *report, int size ) {
+	if ( !start && report && size > 0 ) {
+		report[0] = '\0';
+	}
+}
+
+/*
+=============
 RE_EndRegistration
 
 Touch all images to make sure they are resident
@@ -1385,6 +1398,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.TakeVideoFrame = RE_TakeVideoFrame;
 	re.AddSpotLightToScene = RE_AddSpotLightToScene;
 	re.SetWeatherGrid = RE_SetWeatherGrid;
+	re.ReadPaintshopTexture = R_ReadPaintshopTexture;
+	re.UpdatePaintshopPreview = R_UpdatePaintshopPreview;
+	re.GpuTimers = RE_GpuTimers;
 
 	return &re;
 }

@@ -1,46 +1,11 @@
 {
-//MAP FILE NAME
-map "q3r_rooftop"
-
-//IN-GAME MAP NAME
-longname "Rooftop Arena"
-
-//AUTHOR OF THE MAP
-author "Q3Rally Team"
-
-//GAME TYPE SUPPORTS
-type "q3r_autoball"
-
-//CUSTOM BOTS
-bots "Chloe Jim Zack Paul Tobias Josh"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons ""
-
-//POWERUPS
-powerups "10"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "None"
-
-//TEAMS
-teams "2"
+	map "q3r_rooftop"
+	longname "Rooftop Arena"
+	author "Q3Rally Team"
+	type "q3r_autoball"
+	bots "Kuro Emma Carla Tanya Jennifer Carter Chloe"
+	starts "8"
+	powerups "10"
+	botsupport "Ok"
+	teams "2"
 }

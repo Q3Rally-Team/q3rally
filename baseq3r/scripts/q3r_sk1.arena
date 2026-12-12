@@ -1,52 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_sk1"
-
-//IN-GAME MAP NAME
-longname "Canyon Cruise"
-
-//AUTHOR OF THE MAP
-author "SystemKrash & insellium"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_elimination"
-
-//ELIMINATION READY
-elimination "1"
-
-//CUSTOM BOTS
-bots "Samuel Jim Sam Tobias Kuro"
-
-//PLAYER STARTS
-starts "12"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "34 sec"
-
-//CHECKPOINTS
-checkpoints "16"
-
-//OBSERVER SPOTS
-observerspots "0"
-
-//WEAPONS
-weapons "0"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable "0"
-
-//TRACK LENGTHS
-tracklengths "0 1"
-
-//BOT SUPPORTS
-botsupport "Very bad"
-
-//TEAMS
-teams "All"
+	map "q3r_sk1"
+	longname "Canyon Cruise"
+	author "SystemKrash & insellium"
+	type "q3r_racing q3r_team_racing q3r_elimination"
+	bots "Zack Emma Carla Dean Jennifer Minori Carter"
+	starts "12"
+	laptime "0:34"
+	checkpoints "16"
+	observerspots "0"
+	weapons "None"
+	powerups "None"
+	reversable "0"
+	tracklengths "0 1"
+	botsupport "Very bad"
+	teams "2"
 }

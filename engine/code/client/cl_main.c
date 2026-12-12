@@ -929,6 +929,8 @@ void CL_DemoCompleted( void )
 {
 	char buffer[ MAX_STRING_CHARS ];
 
+	CL_BenchmarkCompleted();	// Q3Rally: report a benchmark run (turns timedemo off)
+
 	if( cl_timedemo && cl_timedemo->integer )
 	{
 		int	time;
@@ -1242,6 +1244,7 @@ void CL_PlayDemo_f( void ) {
 		return;
 	}
 	Q_strncpyz( clc.demoName, arg, sizeof( clc.demoName ) );
+	CL_BenchmarkStart( arg );	// Q3Rally: a pending "benchmark" run begins
 
 	Con_Close();
     if ( embedded ) Key_SetCatcher( KEYCATCH_UI );
@@ -1491,6 +1494,7 @@ This is also called on Com_Error and Com_Quit, so it shouldn't cause any errors
 =====================
 */
 void CL_Disconnect( qboolean showMainMenu ) {
+	CL_BenchmarkAbort();	// Q3Rally: a benchmark run that did not reach the end
     Cvar_Set( "cl_demoPlayer", "0" );
     Cvar_Set("cl_demoSeeking", "0");
     Cvar_Set("cl_demoTime", "0");
@@ -3319,7 +3323,9 @@ void CL_InitRenderer( void ) {
 	cls.charSetShader = re.RegisterShader( "gfx/2d/bigchars" );
 	cls.whiteShader = re.RegisterShader( "white" );
 	cls.consoleShader = re.RegisterShader( "console" );
-	g_console_field_width = cls.glconfig.vidWidth / SMALLCHAR_WIDTH - 2;
+    Com_Memset( &cls.consoleFont, 0, sizeof( cls.consoleFont ) );
+    re.RegisterFont( "fonts/console.ttf", 17, &cls.consoleFont );
+	g_console_field_width = cls.glconfig.vidWidth / SMALLCHAR_WIDTH - 4;
 	g_consoleField.widthInChars = g_console_field_width;
 }
 
@@ -3375,8 +3381,44 @@ void CL_StartHunkUsers( qboolean rendererOnly ) {
 CL_RefMalloc
 ============
 */
+/* Q3Rally: the renderer's big blocks come from the C heap, the small ones
+ * from the zone. A decoded image is width x height x 4: a 2048 x 2048 one
+ * (the end screen's big font) 16 MB in one piece, which the 48 MB zone may
+ * not have once a large map's AAS is in it (Z_Malloc failed on 16777256
+ * bytes at the end of a sprint on Timber Run). The pointers are kept, so
+ * CL_RefFree knows where a block came from. */
+#define REF_HEAP_MIN	( 512 * 1024 )
+#define REF_HEAP_MAX	64
+static void *refHeap[REF_HEAP_MAX];
+
 void *CL_RefMalloc( int size ) {
+	if ( size >= REF_HEAP_MIN ) {
+		int i;
+		for ( i = 0; i < REF_HEAP_MAX; i++ ) {
+			if ( !refHeap[i] ) {
+				refHeap[i] = calloc( 1, size );	/* zeroed, as the zone's */
+				if ( !refHeap[i] ) {
+					Com_Error( ERR_FATAL, "CL_RefMalloc: failed on allocation of %i bytes", size );
+				}
+				return refHeap[i];
+			}
+		}
+	}
 	return Z_TagMalloc( size, TAG_RENDERER );
+}
+
+static void CL_RefFree( void *ptr ) {
+	int i;
+	if ( ptr ) {
+		for ( i = 0; i < REF_HEAP_MAX; i++ ) {
+			if ( refHeap[i] == ptr ) {
+				free( ptr );
+				refHeap[i] = NULL;
+				return;
+			}
+		}
+	}
+	Z_Free( ptr );
 }
 
 int CL_ScaledMilliseconds(void) {
@@ -3434,7 +3476,7 @@ void CL_InitRef( void ) {
 	ri.Error = Com_Error;
 	ri.Milliseconds = CL_ScaledMilliseconds;
 	ri.Malloc = CL_RefMalloc;
-	ri.Free = Z_Free;
+	ri.Free = CL_RefFree;
 #ifdef HUNK_DEBUG
 	ri.Hunk_AllocDebug = Hunk_AllocDebug;
 #else
@@ -3870,6 +3912,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("record", CL_Record_f);
 	Cmd_AddCommand ("demo", CL_PlayDemo_f);
+	CL_BenchmarkInit();
     Cvar_Get( "cl_demoPlayer", "0", CVAR_ROM );
     Cvar_Get("cl_demoSeeking", "0", CVAR_ROM);
     Cvar_Get("cl_demoTime", "0", CVAR_ROM);

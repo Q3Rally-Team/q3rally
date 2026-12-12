@@ -65,6 +65,7 @@ once; when a changed cvar needs a renderer restart, the pages show "Apply"
 
 #define GFX_MAX_PAGES			3
 #define GFX_MAX_ROWS			16
+#define GFX_MAX_NAV				5
 
 #define ID_GFX_ROW				100
 #define ID_GFX_NAV				200
@@ -82,7 +83,7 @@ typedef struct {
 	menuframework_s		menu;		// first, menu items point back to it
 	const gfxPageDef_t	*def;
 	menulist_s			rows[GFX_MAX_ROWS];
-	menutext_s			nav[4];		// gfxNav
+	menutext_s			nav[GFX_MAX_NAV];	// gfxNav
 	menutext_s			back;
 	menutext_s			apply;
 } gfxPage_t;
@@ -101,10 +102,12 @@ static const gfxNav_t gfxNav[] = {
 	{ "Graphics", UI_GraphicsOptionsMenu, qtrue },
 	{ "Effects", UI_GfxEffects_Open, qtrue },
 	{ "Lighting & shadows", UI_GfxLighting_Open, qtrue },
-	{ "Driver info", UI_DriverInfoMenu, qfalse }
+	{ "Driver info", UI_DriverInfoMenu, qfalse },
+	{ "Benchmark", UI_BenchmarkMenu, qfalse }
 };
 
 #define GFX_NUM_NAV		ARRAY_LEN( gfxNav )
+typedef char gfxNavFits[GFX_NUM_NAV <= GFX_MAX_NAV ? 1 : -1];	// page->nav holds them all
 
 static gfxPage_t	gfxPages[GFX_MAX_PAGES];
 static qboolean		gfxRestart;		// a changed cvar needs vid_restart
@@ -154,9 +157,11 @@ static const gfxPresetCvar_t gfxPresetTable[] = {
     { "r_colorLut", { "", "", "", "" } }, // use the map look, not a previous override
     { "cg_tireSmoke", { "1", "1", "1", "1" } },
 	{ "r_carReflections",					{ "0", "1", "1", "2" } },
-	{ "r_carReflectionSize",				{ "128", "256", "256", "512" } },
+	{ "r_carReflectionSize",				{ "128", "256", "512", "512" } },
 	{ "r_water",							{ "0", "1", "1", "1" } },
 	{ "r_wetGround",						{ "0", "1", "1", "2" } },
+	{ "r_carDirt",							{ "0", "1", "1", "1" } },
+	{ "r_carPaintFinish",					{ "0", "1", "1", "1" } },
 	{ "r_softParticles",					{ "0", "24", "24", "24" } },
 	{ "r_ssao",								{ "0", "0", "1", "2" } },
 	{ "r_haze",								{ "0", "1", "1", "1" } },
@@ -716,11 +721,14 @@ static const char *gfx_onoff_fine[] = { "Off", "On", "Fine", NULL };
 static const char *bloom_sets[] = { "r_bloom=0", "r_bloom=1" };
 static const char *motionblur_names[] = { "Off", "Low", "Medium", "High", NULL };
 static const char *motionblur_sets[] = { "r_motionBlur=0", "r_motionBlur=0.3", "r_motionBlur=0.5", "r_motionBlur=0.8" };
-static const char *carrefl_names[] = { "Static", "Live", "Every frame", NULL };
-static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1", "r_carReflections=2" };
+static const char *carrefl_names[] = { "Static", "Live", "Smooth", "Every frame", NULL };
+static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1", "r_carReflections=2", "r_carReflections=3" };
 static const char *water_sets[] = { "r_water=0", "r_water=1" };
 static const char *wet_sets[] = { "r_wetGround=0", "r_wetGround=1", "r_wetGround=2" };
+static const char *cardirt_sets[] = { "r_carDirt=0", "r_carDirt=1" };	/* dirt, rain and snow on the cars */
+static const char *paintfinish_sets[] = { "r_carPaintFinish=0", "r_carPaintFinish=1" };	/* metallic and pearl flakes (Paintshop) */
 static const char *haze_sets[] = { "r_haze=0", "r_haze=1" };
+static const char *lightning_sets[] = { "cg_lightning=0", "cg_lightning=1" };	/* the flashes of a thunderstorm */
 static const char *ssao_sets[] = { "r_ssao=0", "r_ssao=1", "r_ssao=2" };
 static const char *relief_sets[] = { "r_genNormalMaps=0", "r_genNormalMaps=1" };
 static const char *smoke_names[] = { "Off", "Normal", "Thick", NULL };
@@ -744,7 +752,10 @@ static const gfxRow_t gfxEffectsRows[] = {
 	{ "Reflections", carrefl_names, carrefl_sets, GFXROW_GL2 },
 	{ "Water", gfx_onoff, water_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Wet & snow", gfx_onoff_fine, wet_sets, GFXROW_RESTART | GFXROW_GL2 },
+	{ "Car dirt", gfx_onoff, cardirt_sets, GFXROW_GL2 },
+	{ "Paint flakes", gfx_onoff, paintfinish_sets, GFXROW_GL2 },
 	{ "Haze", gfx_onoff, haze_sets, GFXROW_GL2 },
+	{ "Lightning", gfx_onoff, lightning_sets, 0 },
 	{ "Colour look", look_names, look_sets, GFXROW_GL2 },
 	{ "Ambient occl.", gfx_onoff_fine, ssao_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Surface relief", gfx_onoff, relief_sets, GFXROW_RESTART | GFXROW_GL2 },
@@ -798,7 +809,7 @@ static const gfxRow_t gfxLightingRows[] = {
 
 static const gfxPageDef_t gfxEffectsPage = {
 	"Effects", "Reflections, weather, particles and the look of the picture", "Effects",
-	gfxEffectsRows, ARRAY_LEN( gfxEffectsRows ), 7, 1, qtrue
+	gfxEffectsRows, ARRAY_LEN( gfxEffectsRows ), 8, 1, qtrue
 };
 
 static const gfxPageDef_t gfxLightingPage = {
@@ -828,4 +839,16 @@ void UI_AdvancedGraphicsOptionsMenu_Cache( void ) {
 // the old entry point opens the effects page
 void UI_AdvancedGraphicsOptionsMenu( void ) {
 	UI_GfxEffects_Open();
+}
+
+menuframework_s *UI_WebGraphicsMenu( void ) {
+    gfxPage_t *page = Gfx_CurrentPage();
+    if ( !page ) return NULL;
+    Gfx_RefreshPage( page );
+    if ( gfxRestart ) page->apply.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
+    else page->apply.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
+    return &page->menu;
+}
+const char *UI_WebGraphicsTitle( void ) {
+    gfxPage_t *page = Gfx_CurrentPage(); return page ? page->def->title : "Graphics";
 }

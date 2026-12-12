@@ -730,7 +730,7 @@ static void StoreTraceResult( trace_t *trace, float fraction,
 
 extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 	const vec3_t mins, const vec3_t maxs, const vec3_t end,
-	int passEntityNum, int contentMask, trace_t *trace ) {
+	int passEntityNum, int contentMask, qboolean spherical, trace_t *trace ) {
 	btVector3 from, to, offset( 0.0f, 0.0f, 0.0f );
 	int entityNum;
 	qboolean pointTrace = qtrue;
@@ -760,6 +760,9 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 			std::max( 0.001f, ( maxs[0] - mins[0] ) * 0.5f ),
 			std::max( 0.001f, ( maxs[1] - mins[1] ) * 0.5f ),
 			std::max( 0.001f, ( maxs[2] - mins[2] ) * 0.5f ) ) );
+		btSphereShape sphere( shape.getHalfExtentsWithMargin().x() );
+		const btConvexShape *sweep = spherical ?
+			static_cast<const btConvexShape *>( &sphere ) : &shape;
 		btTransform fromTransform, toTransform;
 		centerOffset.setValue( ( maxs[0] + mins[0] ) * 0.5f,
 			( maxs[1] + mins[1] ) * 0.5f,
@@ -772,7 +775,7 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 		fromTransform.setOrigin( from );
 		toTransform.setOrigin( to );
 		rallyConvexTraceCallback_t callback( from, to, passEntityNum, contentMask );
-		rallyWorld->world->convexSweepTest( &shape, fromTransform,
+		rallyWorld->world->convexSweepTest( sweep, fromTransform,
 			toTransform, callback, 0.0f );
 		if ( !callback.hasHit() || !TraceBodyAllowed( callback.m_hitCollisionObject,
 			passEntityNum, contentMask, &entityNum ) )

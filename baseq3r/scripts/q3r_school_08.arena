@@ -1,0 +1,15 @@
+{
+	map "q3r_school_08"
+	author "Q3Rally Team"
+	type "school"
+	longname "Race"
+	lesson "8"
+	place "Dry Lake Proving Ground · the test track"
+	learn "Everything together against two cars: the start, brake points, the line, the hairpin, gravel and NOS."
+	task "Race two bots over a kilometre. The place gives the medal: first for gold, second for silver."
+	medal "place"
+	gold "1"
+	silver "2"
+	bots "Emma Dean"
+	botskill "4"
+}

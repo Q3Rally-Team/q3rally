@@ -3029,7 +3029,9 @@ R_RenderCarReflection
 Q3Rally: the cube map the car paint reflects ($dynamicreflection stages,
 see RB_CarReflectionStage), rendered around the camera of the main view.
 r_carReflections 1 renders one side per frame (the whole cube every six
-frames), 2 all six. It holds the map, the sky and the models further than
+frames), 2 two sides (every three frames), 3 all six. A side costs about as
+much as a small view of the map, whatever its resolution, so the number of
+sides sets the cost. It holds the map, the sky and the models further than
 CAR_REFLECT_EXCLUDE from the camera, without dynamic lights, lamp shadows,
 polys (smoke, marks) or mirror views.
 =================
@@ -3070,7 +3072,7 @@ void R_RenderCarReflection( void ) {
 	tr.refdef.numLampShadows = 0;
 	tr.refdef.numPolys = 0;
 
-	sides = r_carReflections->integer >= 2 ? 6 : 1;
+	sides = r_carReflections->integer >= 3 ? 6 : r_carReflections->integer;
 	for ( n = 0; n < sides; n++ ) {
 		int side = tr.carReflectSide;
 

@@ -1,46 +1,11 @@
 {
-//MAP FILE NAME
-map "test"
-
-//IN-GAME MAP NAME
-longname "Test"
-
-//AUTHOR OF THE MAP
-author "P3rlE"
-
-//GAME TYPE SUPPORTS
-type "q3r_dm"
-
-//CUSTOM BOTS
-bots ""
-
-//PLAYER STARTS
-starts "1"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "RL,PG,SG"
-
-//POWERUPS
-powerups "1"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Good"
-
-//TEAMS
-teams "All"
+	map "test"
+	longname "Test"
+	author "P3rlE"
+	type "q3r_dm"
+	starts "1"
+	weapons "RL,PG,SG"
+	powerups "1"
+	botsupport "Good"
+	testmap "1"
 }

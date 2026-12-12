@@ -242,6 +242,12 @@ struct gentity_s {
 	qboolean	raceObserver;	// go into client?
 	int			spotflags;
 
+	/* the tutorial (g_rally_tutorial.c): a station's card, a trigger's test */
+	int			tutorialStation, tutorialGot, tutorialSince, tutorialLast;
+	float		tutorialMin, tutorialMax;
+	char		*tutorialTitle, *tutorialText, *tutorialWhat, *tutorialStatus, *tutorialSpotName;
+	int			tutorialNextCheckpoint;
+
 	// physics
 	int			pDebug;
 
@@ -477,6 +483,7 @@ typedef struct {
 	int			enterTime;			// level.time the client entered the game
 	playerTeamState_t teamState;	// status in teamplay games
 	int			voteCount;			// to prevent people from constantly calling votes
+	int			lastVoteTime;		// level.time of the last vote this client called (g_voteDelay)
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
 // STONELANCE
@@ -503,6 +510,14 @@ typedef struct {
 	int			autoballShotTime;		// last shot award
 	int			autoballSaveTime;		// last save award
 	int			autoballBestShot;		// hardest ball speed after a touch, km/h
+	/* the tutorial (g_rally_tutorial.c): kept through respawns */
+	int			tutorialStart;			// level.time at the start line
+	int			tutorialPausedMs;		// time spent on the station cards
+	int			tutorialPauseStart;		// a station's card is up: the car stands still
+	int			tutorialDone;			// that card's target_tutorial (entity number), 0: none
+	int			tutorialSpot;			// the next station's start for ClientSpawn, 0: none
+	float		lessonScore;			// a driving school lesson: the measured value (speed, stop)
+	qboolean	lessonScored;
 } clientPersistant_t;
 
 
@@ -535,6 +550,14 @@ struct gclient_s {
 	int derbyDamageZoneDamage;
 	int derbyLastRamTime;
 	int derbyNoRamWarningSecond;
+	/* the hits this driver dealt, sent to him as "derbyHit" (the HUD's
+	 * notification), at most every DERBY_HIT_SEND_MS: hits on the same car in
+	 * between add up */
+	int derbyHitVictim;		/* -1: none pending */
+	int derbyHitZone;
+	int derbyHitDamage;
+	int derbyHitBonus;
+	int derbyHitSentTime;
 
 	// sum up damage over an entire frame, so
 	// shotgun blasts give a single big kick
@@ -591,6 +614,8 @@ struct gclient_s {
 
 	// race variables
 	int			finishRaceTime;
+	int			tutorialSpeed, tutorialNeed;	/* the tutorial: the last speed trap (km/h) and what it wanted */
+	qboolean	tutorialComplete;
 	int			eliminationRound;
 	int			eliminationPlayersRemaining;
 	float		eliminationMetric;
@@ -773,6 +798,15 @@ typedef struct {
         float                   sprintFinishDistance; // final checkpoint-to-finish leg for A2B sprint
         gentity_t               *startEnt;            // separate rally_start for A2B sprint
         qboolean                sprintTrack;          // map has a separate rally_start (A2B layout), any gametype
+        qboolean                tutorial;             // worldspawn "tutorial": the tutorial map (g_rally_tutorial.c)
+        int                     tutorialStations;
+        int                     lesson;               // a driving school lesson (its arena's "lesson"), 0: none
+        int                     lessonKind;           // LESSON_TIME .. LESSON_PLACE: what the medals measure
+        float                   lessonGold, lessonSilver;
+        char                    lessonNext[MAX_QPATH];  // the next lesson's map, "": the last one
+        char                    lessonBots[MAX_STRING_CHARS];   // a race lesson: its bots' names ("bots")
+        int                     lessonBotCount, lessonBotSkill;
+        qboolean                lessonBotsAdded;
         gentity_t               *finishEnt;     // rally_startfinish or rally_finish entity, cached in Think_StartFinish
 
         qtime_t         ladderStartTime;
@@ -815,6 +849,7 @@ extern void SP_team_CTF_yellowflag( gentity_t *ent );
 // g_cmds.c
 //
 void Cmd_Score_f (gentity_t *ent);
+int ClientNumberFromString( gentity_t *to, char *s, qboolean checkNums, qboolean checkNames );
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, const char *s );
@@ -831,6 +866,7 @@ void UseHoldableItem( gentity_t *ent );
 void PrecacheItem (gitem_t *it);
 gentity_t *Drop_Item( gentity_t *ent, gitem_t *item, float angle );
 void G_DropHoldable( gentity_t *ent, gitem_t *item );
+void G_UseTrunkItem( gentity_t *ent, holdable_t tag );
 void G_DropFuelCan( gentity_t *ent );
 gentity_t *LaunchItem( gitem_t *item, vec3_t origin, vec3_t velocity );
 void SetRespawn (gentity_t *ent, float delay);
@@ -861,6 +897,44 @@ gentity_t *G_Find (gentity_t *from, int fieldofs, const char *match);
 gentity_t *G_PickTarget (char *targetname);
 void	G_UseTargets (gentity_t *ent, gentity_t *activator);
 void	G_UseTargets2 (gentity_t *ent, gentity_t *activator);
+
+//
+// g_rally_tutorial.c
+//
+void	G_Tutorial_ReadMap( void );
+qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
+void	G_Tutorial_ClientBegin( gentity_t *player );
+void	G_Tutorial_Next( gentity_t *player );
+const char *G_GetArenaInfoForMap( const char *map );
+int G_NumArenas( void );
+const char *G_GetArenaInfoByNumber( int num );
+
+//
+// g_rally_vote.c
+//
+qboolean G_ArenaHasGametype( const char *info, int gametype );
+void Cmd_CallVote_f( gentity_t *ent );
+void G_UpdateVoteOptions( qboolean force );
+void G_PodiumVoteReset( void );
+void G_PodiumVoteStart( void );
+void Cmd_PodiumVote_f( gentity_t *ent );
+qboolean G_PodiumVoteHolding( void );
+qboolean G_PodiumVoteExit( void );
+void	G_Lesson_Start( gentity_t *player );
+void	G_Lesson_Next( gentity_t *player );
+void	G_Lesson_Again( gentity_t *player );
+void	G_Tutorial_Goto( gentity_t *player, const char *name );
+int	G_Tutorial_StartLine( gentity_t *player );
+#define LESSON_START_WAIT		0
+#define LESSON_START_NOW		1
+#define LESSON_START_COUNTDOWN	2
+int		G_Lesson_Starter( gentity_t *starter );
+void	G_Lesson_RaceStart( void );
+void	G_Lesson_RaceFinish( gentity_t *finish, gentity_t *player );
+void	G_Tutorial_RearFire( gentity_t *player );
+qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );
+void	SP_target_tutorial( gentity_t *ent );
+void	SP_trigger_tutorial( gentity_t *ent );
 void	G_SetMovedir ( vec3_t angles, vec3_t movedir);
 
 void	G_InitGentity( gentity_t *e );
@@ -993,6 +1067,7 @@ void InitBodyQue (void);
 void ClientSpawn( gentity_t *ent );
 void player_die (gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod);
 void AddScore( gentity_t *ent, vec3_t origin, int score );
+qboolean AddScoreWithoutRankUpdate( gentity_t *ent, vec3_t origin, int score );
 void CalculateRanks( void );
 qboolean SpotWouldTelefrag( gentity_t *spot );
 
@@ -1273,6 +1348,8 @@ void Svcmd_AbortPodium_f( void );
 //
 void G_InitBots( qboolean restart );
 char *G_GetBotInfoByNumber( int num );
+const char *G_DragNextRivalName( const char *previous );
+const char *G_DragTourneyBotName( int index );
 char *G_GetBotInfoByName( const char *name );
 void G_CheckBotSpawn( void );
 void G_RemoveQueuedBotBegin( int clientNum );
@@ -1356,6 +1433,11 @@ extern	vmCvar_t	g_warmup;
 extern	vmCvar_t	g_doWarmup;
 extern	vmCvar_t	g_blood;
 extern	vmCvar_t	g_allowVote;
+extern	vmCvar_t	g_voteAllow;
+extern	vmCvar_t	g_voteMaps;
+extern	vmCvar_t	g_voteDelay;
+extern	vmCvar_t	g_podiumVote;
+extern	vmCvar_t	g_podiumVoteTime;
 extern	vmCvar_t	g_teamAutoJoin;
 extern	vmCvar_t	g_teamForceBalance;
 extern	vmCvar_t	g_banIPs;
@@ -1372,6 +1454,7 @@ extern	vmCvar_t	pmove_fixed;
 extern	vmCvar_t	pmove_msec;
 extern	vmCvar_t	g_rankings;
 extern	vmCvar_t	g_enableDust;
+extern	vmCvar_t	g_tutorial;
 extern  vmCvar_t    g_enableSnow;
 extern	vmCvar_t	g_weather;
 extern	vmCvar_t	g_enableBreath;
@@ -1466,6 +1549,9 @@ void	G_WeatherMatchReport( char *condition, int conditionSize, int *mode, int *w
 extern	vmCvar_t	g_carImpactTransfer;
 extern	vmCvar_t	g_carImpactElasticity;
 extern	vmCvar_t	g_slipstream;
+extern	vmCvar_t	g_dragBestOf;
+extern	vmCvar_t	g_dragTournament;
+extern	vmCvar_t	g_dragTournamentSize;
 extern	vmCvar_t	g_slipstreamStrength;
 extern	vmCvar_t	g_slipstreamDistance;
 // END
@@ -1706,3 +1792,5 @@ void	trap_SnapVector( float *v );
 
 gentity_t *findradius (gentity_t *from, vec3_t org, float rad);
 qboolean visible( gentity_t *ent1, gentity_t *ent2 );
+
+#include "g_drag.h"

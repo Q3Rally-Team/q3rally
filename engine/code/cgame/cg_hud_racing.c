@@ -11,19 +11,14 @@ This file is part of q3rally source code.
 ===========================================================================
   cg_hud_racing.c
 
-  All racing-specific HUD elements:
-    - Checkpoint arrow / wrong-way warning
-    - LCS elimination timeline
+  Race state the v0.9 HUD (cg_hud_modern.c) reads:
+    - the checkpoint arrow at the top of the screen, and wrong way
+    - whether a drag tournament's bracket is due
 ===========================================================================
 */
 
 #include "cg_local.h"
 #include "cg_hud_elements.h"
-
-/* LCS timeline layout */
-#define HUD_RIGHT_EDGE          636.0f
-#define HUD_TEXT_INSET            6.0f
-#define HUD_ROW_HEIGHT          ((float)TINYCHAR_HEIGHT + 4.0f)
 
 static qboolean CG_IsMovingAwayFromCheckpoint( const vec3_t velocity,
 	const vec3_t toCheckpoint, float angleDiff ) {
@@ -33,15 +28,17 @@ static qboolean CG_IsMovingAwayFromCheckpoint( const vec3_t velocity,
 
 /* -----------------------------------------------------------------------
    CG_DrawArrowToCheckpoint
-   Draws the 3D arrow model and "WRONG WAY!" flash.
+   cg_checkpointArrowMode 1 draws the 3D arrow at the top of the screen
+   (mode 2 is the one above the car, cg_players.c). Also keeps
+   cg.wrongWayTime / wrongWayStartTime: the car moves away from the next
+   checkpoint; the HUD shows "WRONG WAY" after two seconds of it.
    ----------------------------------------------------------------------- */
-float CG_DrawArrowToCheckpoint( float y ) {
+void CG_DrawArrowToCheckpoint( void ) {
 	centity_t	*cent;
 	vec3_t		forward, origin, angles;
 	int			i;
 	float		angle1, angle2, angleDiff;
 	float		fx, fy, fw, fh;
-	float		*color;
 	refdef_t	refdef;
 	refEntity_t	ent;
 	vec3_t		mins, maxs, v;
@@ -53,7 +50,7 @@ float CG_DrawArrowToCheckpoint( float y ) {
 		cg.time < cg_entities[cg.snap->ps.clientNum].startRaceTime ||
 		cg_entities[cg.snap->ps.clientNum].finishRaceTime ) {
 		cg.wrongWayStartTime = 0;
-		return y;
+		return;
 	}
 
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
@@ -65,7 +62,7 @@ float CG_DrawArrowToCheckpoint( float y ) {
 
 	if ( i == MAX_GENTITIES ) {
 		cg.wrongWayStartTime = 0;
-		return y;
+		return;
 	}
 
 	trap_R_ModelBounds( cgs.inlineDrawModel[cent->currentState.modelindex], mins, maxs );
@@ -131,56 +128,14 @@ float CG_DrawArrowToCheckpoint( float y ) {
 	} else {
 		cg.wrongWayStartTime = 0;
 	}
-
-	if ( !cg.wrongWayStartTime || cg.wrongWayStartTime > cg.time - 2000 )
-		return y;
-
-	color = CG_FadeColor( cg.wrongWayTime, 300 );
-	if ( !color )
-		return y;
-
-	CG_DrawIngameString( (int)( SCREEN_WIDTH * 0.5f ),
-	                      (int)( SCREEN_HEIGHT * 0.30f ), "WRONG WAY!",
-	                      UI_CENTER | UI_DROPSHADOW, 0.9f, color );
-
-	return y;
 }
-/* -----------------------------------------------------------------------
-   CG_DrawEliminationTimeline
-   ----------------------------------------------------------------------- */
-float CG_DrawEliminationTimeline( float y ) {
-	int			i;
-	float		x;
-	char		line[64];
-	const float	columnWidth = CG_GetEliminationColumnWidth();
-	const float	rowHeight   = HUD_ROW_HEIGHT;
 
-	if ( !cg_elimTimeline.integer )                                       return y;
-	if ( cgs.gametype != GT_LCS )                                        return y;
-	if ( cg.elimTimelineCount <= 0 )                                      return y;
-
-	x = HUD_RIGHT_EDGE - columnWidth;
-
-	for ( i = cg.elimTimelineCount - 1; i >= 0; --i ) {
-		const cgElimTimelineEvent_t *event = &cg.elimTimelineEvents[i];
-		const char *name;
-		int elapsedSeconds = 0;
-
-		if ( event->clientNum < 0 || event->clientNum >= MAX_CLIENTS ) continue;
-
-		name = cgs.clientinfo[event->clientNum].name;
-		if ( !name || !name[0] ) name = va("#%d", event->clientNum);
-
-		if ( event->timestamp > 0 && cg.time > event->timestamp )
-			elapsedSeconds = ( cg.time - event->timestamp ) / 1000;
-
-		Com_sprintf( line, sizeof(line), "R%02d LEFT%02d %s (%is)",
-		             event->round, event->remaining, name, elapsedSeconds );
-
-		CG_FillRect( x, y, columnWidth, rowHeight, bgColor );
-		CG_DrawIngameSmallString( (int)( x + HUD_TEXT_INSET ), (int)y + 1, line, colorWhite );
-		y += rowHeight;
-	}
-
-	return y;
+/* A drag tournament's bracket is due: the match's result had its five
+ * seconds, and TAB is not held. */
+qboolean CG_DragTourneyDue( void ) {
+	static int since, lastSeen;
+	if ( cgs.gametype != GT_DRAG || !cgs.dragTourney.size || !cg.snap ) return qfalse;
+	if ( cg.time - lastSeen > 1000 || cg.time < lastSeen ) since = cg.time;
+	lastSeen = cg.time;
+	return cg.time - since >= 5000 && !cg.showScores;
 }

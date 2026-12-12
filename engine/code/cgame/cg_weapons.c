@@ -1213,7 +1213,7 @@ static void CG_FlameThrowerStream( centity_t *cent, vec3_t origin ) {
 #undef FLAME_STREAM_FILL_PUFFS
 
 #define FLAME_SIDE_BURST_RANGE	150.0f
-#define FLAME_SIDE_BURST_PUFFS	16
+#define FLAME_SIDE_BURST_PUFFS	24
 
 static void CG_FlameThrowerSideBurstStream( centity_t *cent, const vec3_t carForward,
 		const vec3_t right, const vec3_t up, float side ) {
@@ -1228,26 +1228,48 @@ static void CG_FlameThrowerSideBurstStream( centity_t *cent, const vec3_t carFor
 	float jitter;
 	float radius;
 
+	centity_t *owner;
+	vec3_t sideOrigin;
+	float range;
+
 	VectorCopy( cent->lerpOrigin, origin );
 	if ( cent->currentState.number == cg.predictedPlayerState.clientNum ) {
 		VectorCopy( cg.predictedPlayerEntity.lerpOrigin, origin );
 	}
 
-	VectorMA( origin, CAR_HEIGHT / 2, up, origin );
-	VectorMA( origin, 8, carForward, origin );
-	VectorMA( origin, side * ( CAR_WIDTH / 2 + 4 ), right, origin );
+	// where the server's cone starts: beside the car, half way up
+	VectorMA( origin, CAR_HEIGHT / 2, up, sideOrigin );
+	VectorMA( sideOrigin, 8, carForward, sideOrigin );
+	VectorMA( sideOrigin, side * ( CAR_WIDTH / 2 + 4 ), right, sideOrigin );
+
+	// the flames leave the roof weapon's nozzle and end where the cone
+	// ends, so they reach as far as the damage does
+	owner = &cg_entities[cent->currentState.number];
+	if ( cent->pe.muzzleTime && cg.time - cent->pe.muzzleTime < 250 ) {
+		VectorMA( cent->pe.muzzleOrigin, -2, carForward, origin );
+	} else if ( owner->pe.muzzleTime && cg.time - owner->pe.muzzleTime < 250 ) {
+		VectorMA( owner->pe.muzzleOrigin, -2, carForward, origin );
+	} else {
+		VectorCopy( sideOrigin, origin );
+	}
 
 	if ( CG_PointContents( origin, cent->currentState.number ) & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) {
 		return;
 	}
 
-	VectorScale( right, side, dir );
-	VectorMA( origin, FLAME_SIDE_BURST_RANGE, dir, end );
+	VectorMA( sideOrigin, FLAME_SIDE_BURST_RANGE * side, right, end );
+	VectorSubtract( end, origin, dir );
+	range = VectorNormalize( dir );
+	if ( range < 1.0f ) {
+		return;
+	}
 	CG_Trace( &trace, origin, NULL, NULL, end, cent->currentState.number, MASK_SHOT );
 
 	for ( i = 0; i < FLAME_SIDE_BURST_PUFFS; i++ ) {
-		frac = ( 0.02f + 0.06f * (float)i ) * trace.fraction;
-		VectorMA( origin, FLAME_SIDE_BURST_RANGE * frac, dir, point );
+		// denser at the nozzle, where the puffs are small
+		frac = (float)i / ( FLAME_SIDE_BURST_PUFFS - 1 );
+		frac = frac * sqrt( frac ) * 0.97f * trace.fraction;
+		VectorMA( origin, range * frac, dir, point );
 
 		jitter = 1.0f + 9.0f * frac;
 		VectorMA( point, crandom() * jitter, carForward, point );
@@ -1257,7 +1279,8 @@ static void CG_FlameThrowerSideBurstStream( centity_t *cent, const vec3_t carFor
 		VectorMA( velocity, crandom() * 10.0f, carForward, velocity );
 		VectorMA( velocity, crandom() * 5.0f, up, velocity );
 
-		radius = 13.0f + 24.0f * frac;
+		// thin at the nozzle, widening outwards
+		radius = 6.0f + 31.0f * frac;
 		CG_SmokePuff( point, velocity, radius,
 			1.0f, 0.74f + random() * 0.22f, 0.10f, 0.86f,
 			170, cg.time, 0, LEF_PUFF_DONT_SCALE, cgs.media.flameBallShader );
@@ -1483,6 +1506,19 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	// go ahead and use the cent
 	if( ( nonPredictedCent - cg_entities ) != cent->currentState.clientNum ) {
 		nonPredictedCent = cent;
+	}
+
+	// remember the muzzle for event effects (side burst of the Nitro Flamer)
+	if ( weaponNum == WP_FLAME_THROWER ) {
+		refEntity_t	muzzle;
+
+		memset( &muzzle, 0, sizeof( muzzle ) );
+		AxisClear( muzzle.axis );
+		CG_PositionRotatedEntityOnTag( &muzzle, &gun, weapon->weaponModel, "tag_flash" );
+		VectorCopy( muzzle.origin, cent->pe.muzzleOrigin );
+		cent->pe.muzzleTime = cg.time;
+		VectorCopy( muzzle.origin, nonPredictedCent->pe.muzzleOrigin );
+		nonPredictedCent->pe.muzzleTime = cg.time;
 	}
 
 	// add the flash
@@ -1857,6 +1893,10 @@ void CG_Weapon_f( void ) {
 	if ( !cg.snap ) {
 		return;
 	}
+	/* on the podium the weapon keys pick the next map */
+	if ( CG_PodiumVoteKey( atoi( CG_Argv( 1 ) ) ) ) {
+		return;
+	}
 	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
 		return;
 	}
@@ -2055,8 +2095,6 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	qboolean		alphaFade;
 	qboolean		isSprite;
 	int				duration;
-	vec3_t			sprOrg;
-	vec3_t			sprVel;
 
 	mod = 0;
 	shader = 0;
@@ -2132,13 +2170,6 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		lightColor[0] = 1;
 		lightColor[1] = 0.75;
 		lightColor[2] = 0.0;
-		if (cg_oldRocket.integer == 0) {
-			// explosion sprite animation
-			VectorMA( origin, 24, dir, sprOrg );
-			VectorScale( dir, 64, sprVel );
-
-			CG_ParticleExplosion( "explode1", sprOrg, sprVel, 1400, 20, 30 );
-		}
 		break;
 	case WP_RAILGUN:
 		mod = cgs.media.ringFlashModel;

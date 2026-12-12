@@ -2563,6 +2563,78 @@ most world construction surfaces.
 */
 #include "../qcommon/rally_plate_path.h"
 
+/*
+===============
+R_FindShaderSubstitute
+
+A skin line "base|from|to[|from|to...]": the script shader base with every
+stage image from replaced by to (Q3Rally Paintshop: glass shaders that map
+the stock paint get the design's paint). base without a script is loaded
+as usual. Up to four pairs.
+===============
+*/
+shader_t *R_FindShaderSubstitute( const char *spec ) {
+	char base[MAX_QPATH], from[4][MAX_QPATH], to[4][MAX_QPATH], name[MAX_QPATH], part[MAX_QPATH];
+	const char *p = spec;
+	char *shaderText;
+	unsigned checksum = 2166136261u;
+	int pairs = 0, i, b, k, length;
+	long hash;
+	shader_t *sh;
+
+	for ( i = 0; spec[i]; i++ ) checksum = ( checksum ^ (unsigned char)tolower( spec[i] ) ) * 16777619u;
+	for ( k = 0; *p && k < 1 + 2 * 4; k++ ) {
+		const char *bar = strchr( p, '|' );
+		length = bar ? bar - p : (int)strlen( p );
+		if ( length >= MAX_QPATH ) length = MAX_QPATH - 1;
+		Q_strncpyz( part, p, length + 1 );
+		/* the new image as named (a generated one is found by its full name) */
+		if ( k && !( k & 1 ) ) {
+			Q_strncpyz( to[pairs++], part, sizeof( to[0] ) );
+			p = bar ? bar + 1 : p + strlen( p );
+			continue;
+		}
+		COM_StripExtension( part, part, sizeof( part ) );
+		if ( !k ) Q_strncpyz( base, part, sizeof( base ) );
+		else Q_strncpyz( from[pairs], part, sizeof( from[0] ) );
+		p = bar ? bar + 1 : p + strlen( p );
+	}
+	if ( !k ) return tr.defaultShader;
+
+	Com_sprintf( name, sizeof( name ), "paintshop/substitute_%08x", checksum );
+	hash = generateHashValue( name, FILE_HASH_SIZE );
+	for ( sh = hashTable[hash]; sh; sh = sh->next ) {
+		if ( !Q_stricmp( sh->name, name ) ) return sh;
+	}
+	shaderText = FindShaderInShaderText( base );
+	if ( !shaderText || !pairs ) {
+		/* a plain image: the one it is swapped for, if any */
+		for ( k = 0; k < pairs; k++ ) {
+			if ( !Q_stricmp( base, from[k] ) ) return R_FindShader( to[k], LIGHTMAP_NONE, qtrue );
+		}
+		return R_FindShader( base, LIGHTMAP_NONE, qtrue );
+	}
+
+	InitShader( name, LIGHTMAP_NONE );
+	if ( !ParseShader( &shaderText ) ) return R_FindShader( base, LIGHTMAP_NONE, qtrue );
+	for ( i = 0; i < MAX_SHADER_STAGES; i++ ) {
+		if ( !stages[i].active ) continue;
+		for ( b = 0; b < NUM_TEXTURE_BUNDLES; b++ ) {
+			image_t *image = stages[i].bundle[b].image[0];
+			char stripped[MAX_QPATH];
+			if ( !image || stages[i].bundle[b].numImageAnimations > 1 ) continue;
+			COM_StripExtension( image->imgName, stripped, sizeof( stripped ) );
+			for ( k = 0; k < pairs; k++ ) {
+				if ( Q_stricmp( stripped, from[k] ) ) continue;
+				image = R_FindImageFile( to[k], image->type, image->flags );
+				if ( image ) stages[i].bundle[b].image[0] = image;
+				break;
+			}
+		}
+	}
+	return FinishShader();
+}
+
 shader_t *R_FindShader( const char *name, int lightmapIndex, qboolean mipRawImage ) {
 	char		strippedName[MAX_QPATH];
 	int			hash;

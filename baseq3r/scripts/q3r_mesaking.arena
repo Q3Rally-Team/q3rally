@@ -3,10 +3,11 @@
 	longname "Mesa King"
 	author "Q3Rally Team"
 	type "q3r_koth"
+	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
 	starts "8"
 	observerspots "0"
 	weapons "SG,RL"
 	powerups "2"
-	botsupport "None"
+	botsupport "Very bad"
 	teams "2"
 }

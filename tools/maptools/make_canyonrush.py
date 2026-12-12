@@ -560,12 +560,13 @@ def arch(i):
 def dressing():
     L = length()
     i0, i1 = at(s=START_AT), at(s=L - FINISH_AT)
-    # start grid (2 x 2 behind the line), deathmatch fallback
+    # start grid (two rows of four behind the line, room for eight drivers on
+    # the wide start straight), deathmatch fallback
     for row, back in enumerate((170, 360)):
-        for lat in (-120, 120):
+        for lat in (-270, -90, 90, 270):
             j = at(s=START_AT - back)
             (px, py), n = PATH[j], NOR[j]
-            entity("info_player_start", px + n[0] * lat, py + n[1] * lat, floor_z(S[j]) + 48,
+            entity("info_player_start", px + n[0] * lat, py + n[1] * lat, floor_z(S[j]) + bank(j) * lat + 48,
                    angle=f"{heading_deg(j):.0f}")
     j = at(s=START_AT - 540)
     entity("info_player_deathmatch", PATH[j][0], PATH[j][1], floor_z(S[j]) + 48, angle=f"{heading_deg(j):.0f}")
@@ -875,7 +876,7 @@ def write_map():
         '\tlongname "Canyon Rush"\n'
         '\tauthor "Q3Rally Team"\n'
         '\ttype "q3r_sprint"\n'
-        '\tstarts "4"\n'
+        '\tstarts "8"\n'
         '\tlaps "1"\n'
         '\tcheckpoints "6"\n'
         '\tobserverspots "0"\n'

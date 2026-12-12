@@ -217,6 +217,7 @@ typedef struct {
 	float	netMoment;
 
 	vec3_t	normals[3];
+	vec3_t	roadContact; // World-space tyre contact on the supporting plane.
 						 
 	float	mass;
 	float	elasticity;
@@ -224,14 +225,17 @@ typedef struct {
 
 	float	kcof;
 	float	scof;
+	int		surfaceFlags;
 
 	float	fluidDensity;
 
 	int		onGroundTime;
 	int		offGroundTime;
 
-	qboolean	onGround;
+	qboolean	onGround; // Supporting road contact for wheels, any contact for body points.
 	qboolean	slipping;
+	qboolean	skidding; // Skid marks and tyre sounds.
+	int		skidStartTime;
 } carPoint_t;
 
 
@@ -366,6 +370,7 @@ typedef struct {
 void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec);
 void PM_CalculateNetForce( carPoint_t *point, int pointIndex );
 void PM_DriveMove( car_t *car, float time, qboolean includeBodies );
+void PM_DragEngineUpdate( car_t *car, int msec );
 
 // used externally
 void PM_ApplyForce( carBody_t *body, vec3_t force, vec3_t at );

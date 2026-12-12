@@ -1,0 +1,13 @@
+{
+	map "q3r_timberrun"
+	longname "Timber Run"
+	author "Q3Rally Team"
+	type "q3r_sprint"
+	bots "Minori Carter Bee Tanya Paul Josh Alexandra"
+	starts "8"
+	checkpoints "24"
+	observerspots "6"
+	weapons "None"
+	powerups "None"
+	botsupport "Ok"
+}

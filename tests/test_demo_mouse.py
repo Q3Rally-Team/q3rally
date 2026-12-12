@@ -16,22 +16,21 @@ def test_preview_mouse_coordinates():
 #define UI_MOUSE_POSITION 99
 static int uivm=1, catcher=2, calls, lastX, lastY;
 static struct { struct { int vidWidth, vidHeight; } glconfig; } cls;
-static struct { int demoPlayer; } clc;
 static int Key_GetCatcher(void) { return catcher; }
 static void VM_Call(int vm,int command,int x,int y) { assert(command==99); calls++; lastX=x; lastY=y; }
 '''
     harness += source[start:end]
     harness += r'''
 int main(void) {
-    clc.demoPlayer=1;
     cls.glconfig.vidWidth=1920; cls.glconfig.vidHeight=1080;
     CL_MousePositionEvent(960,540); assert(lastX==320 && lastY==240);
     CL_MousePositionEvent(1320,855); assert(lastX==480 && lastY==380);
     cls.glconfig.vidWidth=1280; cls.glconfig.vidHeight=1024;
     CL_MousePositionEvent(640,512); assert(lastX==320 && lastY==240);
-    clc.demoPlayer=0; CL_MousePositionEvent(0,0); assert(calls==3);
-    clc.demoPlayer=1; catcher=0; CL_MousePositionEvent(0,0); assert(calls==3);
-    catcher=2; uivm=0; CL_MousePositionEvent(0,0); assert(calls==3);
+    /* the menus follow the pointer, with or without a demo playing */
+    CL_MousePositionEvent(0,0); assert(calls==4);
+    catcher=0; CL_MousePositionEvent(0,0); assert(calls==4);
+    catcher=2; uivm=0; CL_MousePositionEvent(0,0); assert(calls==4);
 }
 '''
     compiler = shutil.which("gcc") or "C:/msys64/mingw64/bin/gcc.exe"

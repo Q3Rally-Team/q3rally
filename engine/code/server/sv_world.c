@@ -603,6 +603,7 @@ passEntityNum and entities owned by passEntityNum are explicitly not checked.
 void SV_Trace( trace_t *results, const vec3_t start, vec3_t mins, vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, int capsule ) {
 	moveclip_t	clip;
 	trace_t		bulletTrace;
+	vec3_t		extents;
 	int			i;
 	qboolean	hasBulletTrace;
 
@@ -651,8 +652,10 @@ void SV_Trace( trace_t *results, const vec3_t start, vec3_t mins, vec3_t maxs, c
 
 	/* Scripted props use their live Bullet convex hull for weapon/player traces;
 	 * map geometry and ordinary entities continue through the stock trace path. */
+	VectorSubtract( maxs, mins, extents );
 	hasBulletTrace = SV_RallyPhysics_Trace( start, mins, maxs, end,
-		passEntityNum, contentmask, &bulletTrace );
+		passEntityNum, contentmask,
+		capsule && extents[0] == extents[1] && extents[0] == extents[2], &bulletTrace );
 	if ( hasBulletTrace && ( bulletTrace.fraction < clip.trace.fraction ||
 		( bulletTrace.startsolid && !clip.trace.startsolid ) ) ) {
 		clip.trace = bulletTrace;
@@ -725,7 +728,7 @@ void SV_TraceConvex( trace_t *results, const vec3_t start, const vec3_t end,
 	}
 	SV_ClipMoveToEntities( &clip );
 	hasBulletTrace = SV_RallyPhysics_Trace( start, worldMins, worldMaxs, end,
-		passEntityNum, contentmask, &bulletTrace );
+		passEntityNum, contentmask, qfalse, &bulletTrace );
 	if ( hasBulletTrace && ( bulletTrace.fraction < clip.trace.fraction ||
 		( bulletTrace.startsolid && !clip.trace.startsolid ) ) ) {
 		clip.trace = bulletTrace;

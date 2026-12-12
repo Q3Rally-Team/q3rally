@@ -773,7 +773,7 @@ void CL_InitCGame( void ) {
 	// init for this gamestate
 	// use the lastExecutedServerCommand instead of the serverCommandSequence
 	// otherwise server commands sent just before a gamestate are dropped
-	VM_Call( cgvm, CG_INIT, clc.serverMessageSequence, clc.lastExecutedServerCommand, clc.clientNum );
+	VM_Call( cgvm, CG_INIT, clc.serverMessageSequence, clc.lastExecutedServerCommand, clc.clientNum, clc.demoplaying );
 
 	// reset any CVAR_CHEAT cvars registered by cgame
 	if ( !clc.demoplaying && !cl_connectedToCheatServer )
@@ -1123,8 +1123,9 @@ void CL_SetCGameTime( void ) {
 				MAX_TIMEDEMO_DURATIONS ] = frameDuration;
 		}
 
+		CL_BenchmarkFrame();
 		clc.timeDemoFrames++;
-		cl.serverTime = clc.timeDemoBaseTime + clc.timeDemoFrames * 50;
+		cl.serverTime = clc.timeDemoBaseTime + CL_BenchmarkDemoTime( clc.timeDemoFrames );
 	}
 
 	while ( cl.serverTime >= cl.snap.serverTime ) {

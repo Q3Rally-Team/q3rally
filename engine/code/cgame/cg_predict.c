@@ -176,7 +176,7 @@ CG_ClipMoveToEntities
 ====================
 */
 static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
-							int skipNumber, int mask, trace_t *tr ) {
+							int skipNumber, int mask, trace_t *tr, qboolean capsule ) {
 	int			i, x, zd, zu;
 	trace_t		trace;
 	entityState_t	*ent;
@@ -215,8 +215,11 @@ static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const
 		}
 
 
-		trap_CM_TransformedBoxTrace ( &trace, start, end,
-			mins, maxs, cmodel,  mask, origin, angles);
+		if ( capsule ) {
+			trap_CM_TransformedCapsuleTrace( &trace, start, end, mins, maxs, cmodel, mask, origin, angles );
+		} else {
+			trap_CM_TransformedBoxTrace( &trace, start, end, mins, maxs, cmodel, mask, origin, angles );
+		}
 
 		if (trace.allsolid || trace.fraction < tr->fraction) {
 			trace.entityNum = ent->number;
@@ -235,16 +238,30 @@ static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const
 CG_Trace
 ================
 */
-void	CG_Trace( trace_t *result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, 
-					 int skipNumber, int mask ) {
+static void CG_TraceShape( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask, qboolean capsule ) {
 	trace_t	t;
 
-	trap_CM_BoxTrace ( &t, start, end, mins, maxs, 0, mask);
+	if ( capsule ) {
+		trap_CM_CapsuleTrace( &t, start, end, mins, maxs, 0, mask );
+	} else {
+		trap_CM_BoxTrace( &t, start, end, mins, maxs, 0, mask );
+	}
 	t.entityNum = t.fraction != 1.0 ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 	// check all other solid models
-	CG_ClipMoveToEntities (start, mins, maxs, end, skipNumber, mask, &t);
+	CG_ClipMoveToEntities( start, mins, maxs, end, skipNumber, mask, &t, capsule );
 
 	*result = t;
+}
+
+void CG_Trace( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask ) {
+	CG_TraceShape( result, start, mins, maxs, end, skipNumber, mask, qfalse );
+}
+
+static void CG_TraceWheel( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask ) {
+	CG_TraceShape( result, start, mins, maxs, end, skipNumber, mask, qtrue );
 }
 
 /*
@@ -679,6 +696,76 @@ to ease the jerk.
 // Q3Rally Code Start
 extern char *eventnames[];
 // END
+
+typedef struct {
+	int clientNum;
+	int greenTime;
+	int launchTime;
+} cgDragPrediction_t;
+
+static cgDragPrediction_t cg_dragPrediction;
+
+void CG_DragPredictFirstGear( const centity_t *car, const playerState_t *ps,
+	int clientNum, int commandTime ) {
+	if ( cg_dragPrediction.clientNum != clientNum ||
+		cg_dragPrediction.greenTime != car->dragGreenTime ) {
+		cg_dragPrediction.clientNum = clientNum;
+		cg_dragPrediction.greenTime = car->dragGreenTime;
+		cg_dragPrediction.launchTime = 0;
+	}
+	if ( car->dragPhase == DRAG_COUNTDOWN && ps->stats[STAT_GEAR] == 0 &&
+		!cg_dragPrediction.launchTime ) {
+		/* Match the timestamp sent with gearUp; early requests stay invalid. */
+		cg_dragPrediction.launchTime = commandTime;
+	}
+}
+
+static void CG_DragFilterPredictedCommand( usercmd_t *cmd, playerState_t *ps,
+	const centity_t *car, int clientNum, int renderTime ) {
+	qboolean freeze;
+	if ( cg_dragPrediction.clientNum != clientNum ||
+		cg_dragPrediction.greenTime != car->dragGreenTime ) {
+		cg_dragPrediction.clientNum = clientNum;
+		cg_dragPrediction.greenTime = car->dragGreenTime;
+		cg_dragPrediction.launchTime = 0;
+	}
+	if ( car->dragLaunchTime > 0 ) {
+		/* Authoritative gear engagement replaces the prediction, including a
+		 * correction after a delayed packet. Keep one timestamp on replays. */
+		cg_dragPrediction.launchTime = car->dragLaunchTime;
+	}
+	cmd->weapon = ps->weapon = WP_NONE;
+	cmd->upmove = 0;
+	cmd->buttons &= ~( BUTTON_ATTACK | BUTTON_USE_HOLDABLE );
+	ps->stats[STAT_WEAPONS] = ps->stats[STAT_HOLDABLE_ITEM] = ps->stats[STAT_SLIPSTREAM] = 0;
+	memset( ps->powerups, 0, sizeof( ps->powerups ) );
+	freeze = car->dragPhase >= DRAG_FINISHED || car->dragPhase < DRAG_COUNTDOWN ||
+		!car->dragGreenTime || !cg_dragPrediction.launchTime ||
+		cg_dragPrediction.launchTime < car->dragGreenTime + DRAG_MIN_REACTION_MS ||
+		cmd->serverTime < cg_dragPrediction.launchTime || renderTime < car->dragGreenTime;
+	if ( freeze ) {
+		cmd->buttons = BUTTON_HANDBRAKE;
+		cmd->rightmove = 0;
+		if ( car->dragPhase >= DRAG_FINISHED ) {
+			cmd->forwardmove = 0;
+			ps->stats[STAT_GEAR] = 0;
+		} else {
+			/* Neutral disconnects the drivetrain, while gas still drives RPM. */
+			ps->stats[STAT_GEAR] = 0;
+			if ( cmd->forwardmove < 0 ) cmd->forwardmove = 0;
+		}
+		return;
+	}
+	/* Integrate a launch command only from its first-gear timestamp. Subsequent
+	 * render frames reuse this timestamp while RUNNING is still in flight. */
+	if ( car->dragPhase == DRAG_COUNTDOWN || ps->commandTime < cg_dragPrediction.launchTime ) {
+		ps->stats[STAT_GEAR] = 1;
+	}
+	if ( ps->commandTime < cg_dragPrediction.launchTime ) {
+		ps->commandTime = cg_dragPrediction.launchTime;
+	}
+}
+
 void CG_PredictPlayerState( void ) {
 	int			cmdNum, current;
 	playerState_t	oldPlayerState;
@@ -744,6 +831,7 @@ void CG_PredictPlayerState( void ) {
 	// prepare for pmove
 	cg_pmove.ps = &cg.predictedPlayerState;
 	cg_pmove.trace = CG_Trace;
+	cg_pmove.traceWheel = CG_TraceWheel;
 	cg_pmove.pointcontents = CG_PointContents;
 	cg_pmove.frictionFunc = CG_FrictionCalc;
 	cg_pmove.weatherWetFunc = CG_AtmosphericPointWet;
@@ -921,6 +1009,11 @@ void CG_PredictPlayerState( void ) {
 	cg_pmove.controlMode = cgs.clientinfo[cg.predictedPlayerState.clientNum].controlMode;
 	cg_pmove.manualShift = cgs.clientinfo[cg.predictedPlayerState.clientNum].manualShift;
 	cg_pmove.transmissionMode = cgs.clientinfo[cg.predictedPlayerState.clientNum].transmissionMode;
+	cg_pmove.dragRace = cgs.gametype == GT_DRAG;
+	if ( cgs.gametype == GT_DRAG ) {
+		cg_pmove.transmissionMode = TR_MANUAL;
+		cg_pmove.manualShift = qtrue;
+	}
 
 	cg_pmove.car_spring = cgs.car_spring > 0.0f ? cgs.car_spring : 120.0f;
 	cg_pmove.car_shock_up = cgs.car_shock_up > 0.0f ? cgs.car_shock_up : 12.0f;
@@ -938,7 +1031,7 @@ void CG_PredictPlayerState( void ) {
 	cg_pmove.car_air_cof = cgs.car_air_cof > 0.0f ? cgs.car_air_cof : CP_AIR_COF;
 	cg_pmove.car_air_frac_to_df = cgs.car_air_frac_to_df > 0.0f ? cgs.car_air_frac_to_df : CP_FRAC_TO_DF;
 	cg_pmove.car_friction_scale = cgs.car_friction_scale > 0.0f ? cgs.car_friction_scale : 1.1f;
-	cg_pmove.useFuel = cg_useFuel.integer ? qtrue : qfalse;
+	cg_pmove.useFuel = ( cg_useFuel.integer && cgs.gametype != GT_DRAG ) ? qtrue : qfalse;
 
 //	for ( cmdNum = current - CMD_BACKUP + 1 ; cmdNum <= current ; cmdNum++ ) {
 	count = 0;
@@ -960,7 +1053,8 @@ void CG_PredictPlayerState( void ) {
 
 // Q3Rally Code Start
 		// only skip 10 times (this might be the source of the infinite loop)
-		if( cmdNum != current /*&& skipcount < 10*/ )
+		if( cmdNum != current && ( cgs.gametype != GT_DRAG ||
+			cg_entities[cg.snap->ps.clientNum].dragPhase >= DRAG_RUNNING ) /*&& skipcount < 10*/ )
 		{
 			trap_GetUserCmd( cmdNum+1, &nextCmd );
 			
@@ -997,7 +1091,7 @@ void CG_PredictPlayerState( void ) {
 
 
 // Q3Rally Code Start
-		if ((isRallyRace() || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS) && !cg_entities[cg.snap->ps.clientNum].startRaceTime){
+		if (cgs.gametype != GT_DRAG && (isRallyRace() || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS) && !cg_entities[cg.snap->ps.clientNum].startRaceTime){
 			cg_pmove.cmd.buttons = BUTTON_HANDBRAKE;
 
 			cg_pmove.cmd.forwardmove = 0;
@@ -1006,6 +1100,12 @@ void CG_PredictPlayerState( void ) {
 		}
 
 		CG_Autoball_FreezeCommand( &cg_pmove.cmd );
+
+		if ( cgs.gametype == GT_DRAG ) {
+			CG_DragFilterPredictedCommand( &cg_pmove.cmd, &cg.predictedPlayerState,
+				&cg_entities[cg.snap->ps.clientNum], cg.snap->ps.clientNum, cg.time );
+			cg.car.gear = cg.predictedPlayerState.stats[STAT_GEAR];
+		}
 
 		if (cg_entities[cg.snap->ps.clientNum].finishRaceTime &&
 			cg_entities[cg.snap->ps.clientNum].finishRaceTime + 500 < cg.time &&
@@ -1133,7 +1233,7 @@ void CG_PredictPlayerState( void ) {
 	cent->steeringAngle = cg_pmove.car->wheelAngle;
 	for (i = 0; i < FIRST_FRAME_POINT; i++){
 		cent->wheelSpeeds[i] = cg_pmove.car->sPoints[i].w;
-		cent->wheelSkidding[i] = cg_pmove.car->sPoints[i].slipping;
+		cent->wheelSkidding[i] = cg_pmove.car->sPoints[i].skidding;
 	}
 // END
 

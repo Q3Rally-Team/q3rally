@@ -1,46 +1,13 @@
 {
-//MAP FILE NAME
-map "q3r_mk"
-
-//IN-GAME MAP NAME
-longname "Warehouse Playground"
-
-//AUTHOR OF THE MAP
-author "insellium"
-
-//GAME TYPE SUPPORTS
-type "q3r_dm q3r_team_dm q3r_dom"
-
-//CUSTOM BOTS
-bots "Tony Steve Tanya Zack Jennifer Ivan Tobias"
-
-//PLAYER STARTS
-starts "12"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots "8"
-
-//WEAPONS
-weapons "All"
-
-//POWERUPS
-powerups "All"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Good"
-
-//TEAMS
-teams "All"
+	map "q3r_mk"
+	longname "Warehouse Playground"
+	author "insellium"
+	type "q3r_dm q3r_team_dm q3r_dom"
+	bots "Janine Kuro Tanya Jim Tobias Ivan Tony"
+	starts "12"
+	observerspots "8"
+	weapons "All"
+	powerups "All"
+	botsupport "Good"
+	teams "2"
 }

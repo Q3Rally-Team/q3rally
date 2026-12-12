@@ -153,7 +153,7 @@ int main( void ) {
 	assert( strstr( s_lastData, "map q3r_testtrack\n" ) );
 	assert( strstr( s_lastData, "vehicle evo\n" ) );
 	assert( strstr( s_lastData, "track_length 1\ntrack_reversed 1\nbest_time_ms 60000\n" ) );
-	assert( strstr( s_lastData, "physics_version 1\nmap_checksum 4242\n" ) );
+	assert( strstr( s_lastData, "physics_version " XSTRING( BG_PHYSICS_VERSION ) "\nmap_checksum 4242\n" ) );
 	frames = CountFrameLines( s_lastData, &lastTime );
 	assert( frames == s_lastMeta.frameCount );
 	assert( frames > 100 && frames < GHOST_REC_MAX_FRAMES );

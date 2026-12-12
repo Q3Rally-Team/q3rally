@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "cg_local.h"
 #include "cg_hud_elements.h"
+#include "../client/keycodes.h"
 
 /* Keep the three compact notices aligned just above the telemetry strip. */
 #define RALLY_HUD_OVERLAY_BOTTOM 410
@@ -47,7 +48,6 @@ char systemChat[256];
 char teamChat1[256];
 char teamChat2[256];
 
-static float CG_DrawRallyPowerups( float y );
 
 #ifdef MISSIONPACK
 
@@ -208,63 +208,6 @@ CG_DrawField - Draws large numbers for status bar and powerups
 ==============================================================
 */
 #ifndef MISSIONPACK
-static void CG_DrawField (int x, int y, int width, int value) {
-	char	num[16], *ptr;
-	int		l;
-	int		frame;
-
-	if ( width < 1 ) {
-		return;
-	}
-
-	// draw number string
-	if ( width > 5 ) {
-		width = 5;
-	}
-
-	switch ( width ) {
-	case 1:
-		value = value > 9 ? 9 : value;
-		value = value < 0 ? 0 : value;
-		break;
-	case 2:
-		value = value > 99 ? 99 : value;
-		value = value < -9 ? -9 : value;
-		break;
-	case 3:
-		value = value > 999 ? 999 : value;
-		value = value < -99 ? -99 : value;
-		break;
-	case 4:
-		value = value > 9999 ? 9999 : value;
-		value = value < -999 ? -999 : value;
-		break;
-	}
-
-	Com_sprintf (num, sizeof(num), "%i", value);
-	l = strlen(num);
-	if (l > width)
-		l = width;
-	x += 2 + CHAR_WIDTH*(width - l);
-
-	// center x, move y to bottom.
-	x += (1.0f-cg_statusScale.value)*l*CHAR_WIDTH*0.5f;
-	y += (1.0f-cg_statusScale.value)*CHAR_HEIGHT;
-
-	ptr = num;
-	while (*ptr && l)
-	{
-		if (*ptr == '-')
-			frame = STAT_MINUS;
-		else
-			frame = *ptr -'0';
-
-		CG_DrawPic( x,y, CHAR_WIDTH*cg_statusScale.value, CHAR_HEIGHT*cg_statusScale.value, cgs.media.numberShaders[frame] );
-		x += CHAR_WIDTH*cg_statusScale.value;
-		ptr++;
-		l--;
-	}
-}
 #endif // MISSIONPACK
 
 /*
@@ -470,115 +413,6 @@ void CG_DrawTeamBackground( int x, int y, int w, int h, float alpha, int team )
 }
 
 // Q3Rally Code Start - KOTH
-/*
-===================
-CG_DrawKOTH_HillStatus
-
-Draws the KOTH hill status panel:
-  - Owner name / Neutral / Contested
-  - Capture progress bar
-Called from cg_hud_core.c GT_KOTH case.
-===================
-*/
-void CG_DrawKOTH_HillStatus( void ) {
-	float		x, y, w, h, barW;
-	const char	*statusText;
-	vec4_t		statusColor;
-	vec4_t		barBgColor;
-	char		captureText[24];
-	int		capturePct;
-
-	if ( cgs.gametype != GT_KOTH ) return;
-
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_BOTTOM );
-	x = 190.0f;
-	y = 431.0f;
-	w = 104.0f;
-	h = 4.0f;
-	capturePct = cgs.kothCapturePct;
-	if ( capturePct < 0 ) capturePct = 0;
-	if ( capturePct > 100 ) capturePct = 100;
-	Q_strncpyz( captureText, "HILL NEUTRAL", sizeof( captureText ) );
-
-	if ( cgs.kothContested ) {
-		statusText = "CONTESTED";
-		Vector4Copy( colorYellow, statusColor );
-	} else if ( capturePct > 0 && capturePct < 100 ) {
-		Com_sprintf( captureText, sizeof( captureText ), "CAPTURING %d%%", capturePct );
-		statusText = captureText;
-		Vector4Copy( colorYellow, statusColor );
-	} else if ( cgs.kothOwner == TEAM_RED ) {
-		statusText = "RED HOLDS HILL";
-		Vector4Copy( colorRed, statusColor );
-	} else if ( cgs.kothOwner == TEAM_BLUE ) {
-		statusText = "BLUE HOLDS HILL";
-		Vector4Copy( colorBlue, statusColor );
-	} else {
-		statusText = "HILL NEUTRAL";
-		Vector4Copy( colorWhite, statusColor );
-	}
-
-	CG_DrawIngameString( (int)x, (int)y, statusText,
-	                      UI_SMALLFONT, 0.43f, statusColor );
-
-	barBgColor[0] = 0.075f;
-	barBgColor[1] = 0.095f;
-	barBgColor[2] = 0.105f;
-	barBgColor[3] = 0.92f;
-	CG_FillRect( x, y + 13.0f, w, h, barBgColor );
-	if ( !cgs.kothContested && capturePct > 0 ) {
-		barW = w * ( capturePct / 100.0f );
-		CG_FillRect( x, y + 13.0f, barW, h, statusColor );
-	}
-
-	CG_PopScreenPlacement();
-}
-static void CG_DrawKOTH_RespawnWave_Internal( void ) {
-	int waveMs;
-	int respawnAt;
-	int remainingMs;
-	char msg[32];
-	vec4_t panelColor = { 0.008f, 0.012f, 0.016f, 0.78f };
-	vec4_t lineColor = { 0.24f, 0.34f, 0.36f, 0.85f };
-	vec4_t accentColor = Q3RALLY_ACCENT_COLOR;
-
-	if ( cgs.gametype != GT_KOTH ) return;
-	if ( !cg_hudShowKothRespawnWave.integer ) return;
-	if ( cg.snap->ps.stats[STAT_HEALTH] > 0 ) return;
-	if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) return;
-
-	waveMs = cg_kothRespawnWave.integer;
-	if ( waveMs <= 0 ) return;
-	if ( waveMs < 1000 ) {
-		waveMs *= 1000;
-	}
-
-	respawnAt = cg.kothRespawnAt;
-	if ( respawnAt <= 0 ) {
-		int deathBase = cg.kothDeathTime;
-		if ( deathBase <= 0 ) {
-			deathBase = cg.snap->serverTime;
-			cg.kothDeathTime = deathBase;
-		}
-
-		// Server gates KOTH respawn by: respawnTime = deathTime + 1700, then align to wave
-		respawnAt = ( ( deathBase + 1700 + waveMs - 1 ) / waveMs ) * waveMs;
-		cg.kothRespawnAt = respawnAt;
-	}
-
-	remainingMs = respawnAt - cg.time;
-	if ( remainingMs < 0 ) remainingMs = 0;
-
-	Com_sprintf( msg, sizeof(msg), "RESPAWN IN %.1fS", remainingMs / 1000.0f );
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_TOP );
-	CG_FillRect( 238, 382, 164, 24, panelColor );
-	CG_FillRect( 238, 382, 164, 2, accentColor );
-	CG_DrawRect( 238, 382, 164, 24, 1.0f, lineColor );
-	CG_DrawIngameString( 320, 390, msg, UI_CENTER | UI_SMALLFONT,
-	                      0.70f, colorWhite );
-	CG_PopScreenPlacement();
-}
-
 static void CG_DrawKOTH_LossFlash( void ) {
 	vec4_t flashColor;
 	float remain;
@@ -634,8 +468,7 @@ static cgHudToast_t *CG_AddHudToastEntry( cgHudToastType_t type, int duration ) 
 	int previousEnd;
 	int previousDuration;
 
-	if ( !cg_drawStatus.integer ||
-	     ( cgs.gametype == GT_DERBY && !cg_hudShowDerbyVehicle.integer ) ) {
+	if ( !cg_drawStatus.integer ) {
 		return NULL;
 	}
 	while ( cg.hudToastQueueCount > 0 ) {
@@ -767,6 +600,56 @@ void CG_QueueMessageToast( const char *message ) {
 	}
 }
 
+/* drag: a new heat of a match, "title\nsub" like a message */
+void CG_QueueHeatToast( const char *title, const char *sub ) {
+	cgHudToast_t *toast = CG_AddHudToastEntry( CG_HUD_TOAST_HEAT, HUD_TOAST_DISPLAY_TIME + 300 );
+	if ( toast ) Com_sprintf( toast->message, sizeof( toast->message ), "%s\n%s", title, sub );
+}
+
+/* "Rear hit on Josh": the zone of his car, the damage dealt. Hits on the
+ * same car while its card is still up add up on that card. */
+void CG_QueueDerbyHitToast( int client, int zone, int damage, qboolean bonus ) {
+	cgHudToast_t *toast;
+	int shown;
+
+	if ( client < 0 || client >= MAX_CLIENTS || damage <= 0 ) {
+		return;
+	}
+	if ( cg.hudToastQueueCount > 0 ) {
+		toast = &cg.hudToastQueue[cg.hudToastQueueCount - 1];
+		if ( toast->type == CG_HUD_TOAST_DERBY_HIT && toast->hitClient == client &&
+		     cg.time < toast->startTime + toast->duration - HUD_TOAST_FADE_TIME ) {
+			toast->hitZone = zone;
+			toast->hitDamage += damage;
+			if ( bonus ) toast->hitBonus = qtrue;
+			/* the card showing: stays up a while from this hit on */
+			shown = cg.time - toast->startTime;
+			if ( shown > 0 ) toast->duration = shown + HUD_TOAST_DISPLAY_TIME + 300;
+			return;
+		}
+	}
+	toast = CG_AddHudToastEntry( CG_HUD_TOAST_DERBY_HIT, HUD_TOAST_DISPLAY_TIME + 300 );
+	if ( !toast ) {
+		return;
+	}
+	toast->hitClient = client;
+	toast->hitZone = zone;
+	toast->hitDamage = damage;
+	toast->hitBonus = bonus;
+}
+
+static const char *CG_DerbyHitZoneWord( int zone ) {
+	switch ( zone ) {
+	case CAR_HIT_ZONE_FRONT: return "Front hit";
+	case CAR_HIT_ZONE_REAR: return "Rear hit";
+	case CAR_HIT_ZONE_LEFT: return "Left side hit";
+	case CAR_HIT_ZONE_RIGHT: return "Right side hit";
+	case CAR_HIT_ZONE_ROOF: return "Roof hit";
+	case CAR_HIT_ZONE_UNDERBODY: return "Underbody hit";
+	default: return "Hit";
+	}
+}
+
 static const char *CG_GetRewardToastLabel( qhandle_t icon ) {
 	if ( icon == cgs.media.medalImpressive ) return "IMPRESSIVE";
 	if ( icon == cgs.media.medalImpressiveTelefrag ) return "TELEFRAG";
@@ -807,61 +690,48 @@ moves up out of the gauge slot while the gauge is shown.
 */
 #define CG_SLIPSTREAM_GAUGE_FULL    0.25f
 #define CG_SLIPSTREAM_GAUGE_W       96.0f
-#define CG_HUD_GAUGE_SLOT_H         16		/* gauge slot above the telemetry strip */
-
-static float CG_SlipstreamGaugeFactor( float *alpha ) {
-	playerState_t *ps;
-	float factor;
-
-	*alpha = 0.0f;
-	if ( !cg_drawStatus.integer || !cg_hudShowSlipstream.integer || !cg.snap
-		|| cgs.gametype == GT_DERBY ) {
-		return 0.0f;
+/* "EXCELLENT" -> "Excellent" */
+static void CG_HudToastTitleCase( const char *in, char *out, int size ) {
+	int i;
+	qboolean start = qtrue;
+	for ( i = 0; in[i] && i < size - 1; i++ ) {
+		char c = in[i];
+		if ( start && c >= 'a' && c <= 'z' ) c -= 32;
+		else if ( !start && c >= 'A' && c <= 'Z' ) c += 32;
+		start = ( c == ' ' );
+		out[i] = c;
 	}
-	ps = &cg.predictedPlayerState;
-	if ( ps->stats[STAT_HEALTH] <= 0 || ps->pm_type != PM_NORMAL ) {
-		return 0.0f;
-	}
-	factor = BG_SlipstreamFactor( ps );
-	if ( factor <= 0.0f ) {
-		return 0.0f;
-	}
-
-	/* fade in over the first few percent so the gauge does not pop */
-	*alpha = factor / 0.03f;
-	if ( *alpha > 1.0f ) {
-		*alpha = 1.0f;
-	}
-	return factor;
+	out[i] = '\0';
 }
 
-static void CG_DrawHudToast( void ) {
+static void CG_HudToastStripColors( char *text ) {
+	char *out = text;
+	for ( ; *text; text++ ) {
+		if ( Q_IsColorString( text ) ) {
+			text++;
+			continue;
+		}
+		*out++ = *text;
+	}
+	*out = '\0';
+}
+
+/*
+=================
+CG_HudToastView
+
+The notification lane's current card for the v0.9 HUD: the same queue,
+sound and timing as CG_DrawHudToast, told as a tag, a title and a line.
+=================
+*/
+qboolean CG_HudToastView( cgHudToastView_t *view ) {
 	cgHudToast_t *toast;
 	gitem_t *item;
 	const bgAchievementCategoryDef_t *category;
 	const bgAchievementTierDef_t *tier;
-	int elapsed;
-	int duration;
-	int itemNum;
-	int textWidth;
-	int panelWidth;
-	int panelX;
-	int panelY;
-	int textX;
-	int i;
-	float alpha;
-	float gaugeAlpha;
-	float textScale;
-	qhandle_t icon;
-	qboolean hasIcon;
-	char message[128];
-	vec4_t panelColor = { 0.008f, 0.012f, 0.016f, 0.76f };
-	vec4_t borderColor = { 0.24f, 0.34f, 0.36f, 0.78f };
-	vec4_t accentColor = { Q3RALLY_ACCENT_RED, Q3RALLY_ACCENT_GREEN,
-	                        Q3RALLY_ACCENT_BLUE, 0.78f };
-	vec4_t textColor = { 0.88f, 0.95f, 0.97f, 1.00f };
-	vec4_t iconColor = { 1.00f, 1.00f, 1.00f, 1.00f };
+	int elapsed, duration, itemNum;
 
+	memset( view, 0, sizeof( *view ) );
 	while ( cg.hudToastQueueCount > 0 ) {
 		toast = &cg.hudToastQueue[0];
 		duration = toast->duration > 0 ? toast->duration : HUD_TOAST_DISPLAY_TIME;
@@ -873,1202 +743,132 @@ static void CG_DrawHudToast( void ) {
 		CG_ShiftHudToastQueue();
 	}
 	if ( cg.hudToastQueueCount <= 0 ) {
-		return;
+		return qfalse;
 	}
 	toast = &cg.hudToastQueue[0];
 	duration = toast->duration > 0 ? toast->duration : HUD_TOAST_DISPLAY_TIME;
 	elapsed = cg.time - toast->startTime;
 	if ( elapsed < 0 ) {
-		return;
+		return qfalse;
 	}
 	if ( toast->sound && !toast->soundPlayed ) {
 		trap_S_StartLocalSound( toast->sound, CHAN_ANNOUNCER );
 		toast->soundPlayed = qtrue;
 	}
-
-	alpha = 1.0f;
+	view->alpha = 1.0f;
 	if ( elapsed > duration - HUD_TOAST_FADE_TIME ) {
-		alpha = (float)( duration - elapsed ) / HUD_TOAST_FADE_TIME;
+		view->alpha = (float)( duration - elapsed ) / HUD_TOAST_FADE_TIME;
 	}
-	if ( alpha < 0.0f ) alpha = 0.0f;
-	icon = 0;
+	if ( view->alpha < 0.0f ) view->alpha = 0.0f;
 	itemNum = toast->itemNum;
-	hasIcon = qtrue;
-	Q_strncpyz( message, "NOTICE", sizeof( message ) );
 
 	switch ( toast->type ) {
 	case CG_HUD_TOAST_CLEAN_SECTOR:
-		Q_strncpyz( message, "CLEAN SECTOR +0.5S NOS", sizeof( message ) );
+		Q_strncpyz( view->tag, "Clean sector", sizeof( view->tag ) );
+		Q_strncpyz( view->title, "+0.5 s NOS", sizeof( view->title ) );
 		item = BG_FindItemForPowerup( PW_TURBO );
 		if ( item ) itemNum = item - bg_itemlist;
 		break;
 	case CG_HUD_TOAST_PICKUP:
 		if ( itemNum < 1 || itemNum >= bg_numItems ) {
 			CG_ShiftHudToastQueue();
-			return;
+			return qfalse;
 		}
 		item = &bg_itemlist[itemNum];
-		Q_strncpyz( message, item->pickup_name ? item->pickup_name : "PICKUP",
-		            sizeof( message ) );
+		Q_strncpyz( view->tag, "Pickup", sizeof( view->tag ) );
+		Q_strncpyz( view->title, item->pickup_name ? item->pickup_name : "Pickup", sizeof( view->title ) );
 		break;
 	case CG_HUD_TOAST_REWARD:
+		Q_strncpyz( view->tag, "Reward", sizeof( view->tag ) );
+		CG_HudToastTitleCase( CG_GetRewardToastLabel( toast->iconShader ), view->title, sizeof( view->title ) );
 		if ( toast->rewardCount > 1 ) {
-			Com_sprintf( message, sizeof( message ), "%s  %d",
-			             CG_GetRewardToastLabel( toast->iconShader ), toast->rewardCount );
-		} else {
-			Q_strncpyz( message, CG_GetRewardToastLabel( toast->iconShader ),
-			            sizeof( message ) );
+			Com_sprintf( view->sub, sizeof( view->sub ), "X%d", toast->rewardCount );
 		}
-		icon = toast->iconShader;
+		view->icon = toast->iconShader;
 		break;
 	case CG_HUD_TOAST_ACHIEVEMENT:
 		category = BG_AchievementGetCategory( toast->achievementCategory );
 		tier = BG_AchievementGetTier( toast->achievementCategory, toast->achievementTier );
 		if ( !category || !tier ) {
 			CG_ShiftHudToastQueue();
-			return;
+			return qfalse;
 		}
-		Com_sprintf( message, sizeof( message ), "ACHIEVEMENT: %s", tier->name );
+		Q_strncpyz( view->tag, "Achievement", sizeof( view->tag ) );
+		Q_strncpyz( view->title, tier->name, sizeof( view->title ) );
+		if ( category->title ) Q_strncpyz( view->sub, category->title, sizeof( view->sub ) );
 		if ( category->icon >= 0 && category->icon < BG_ACHIEVEMENT_ICON_COUNT ) {
-			icon = ( elapsed < ACHIEVEMENT_LOCKED_TIME ) ?
-			       cgs.media.achievementMedalLocked[category->icon] :
-			       CG_GetAchievementTierMedal( category->icon, toast->achievementTier );
-			if ( !icon ) {
-				icon = cgs.media.achievementMedalUnlocked[category->icon];
+			view->icon = ( elapsed < ACHIEVEMENT_LOCKED_TIME ) ?
+			             cgs.media.achievementMedalLocked[category->icon] :
+			             CG_GetAchievementTierMedal( category->icon, toast->achievementTier );
+			if ( !view->icon ) {
+				view->icon = cgs.media.achievementMedalUnlocked[category->icon];
 			}
 		}
 		break;
 	case CG_HUD_TOAST_RANK:
-		Com_sprintf( message, sizeof( message ), "%s: %s",
-		             toast->rankUp ? "RANK UP" : "RANK DOWN", toast->name );
-		hasIcon = qfalse;
+		Q_strncpyz( view->tag, toast->rankUp ? "Rank up" : "Rank down", sizeof( view->tag ) );
+		Q_strncpyz( view->title, toast->name, sizeof( view->title ) );
+		view->tone = toast->rankUp ? 1 : 0;
 		break;
 	case CG_HUD_TOAST_MESSAGE:
-		Q_strncpyz( message, toast->message, sizeof( message ) );
-		hasIcon = qfalse;
+	case CG_HUD_TOAST_HEAT:
+		Q_strncpyz( view->tag, toast->type == CG_HUD_TOAST_HEAT ? "Heat" : "Message", sizeof( view->tag ) );
+		Q_strncpyz( view->title, toast->message, sizeof( view->title ) );
+		/* "You fragged X\n2nd place with 3": the second line below */
+		{
+			char *line = strchr( view->title, '\n' );
+			if ( line ) {
+				*line++ = '\0';
+				Q_strncpyz( view->sub, line, sizeof( view->sub ) );
+				line = strchr( view->sub, '\n' );
+				if ( line ) *line = '\0';
+			}
+		}
+		view->tone = toast->type == CG_HUD_TOAST_HEAT ? 3 : 2;	/* 3: the message icon in blue */
+		break;
+	case CG_HUD_TOAST_DERBY_HIT:
+		Q_strncpyz( view->tag, "Hit", sizeof( view->tag ) );
+		if ( cgs.clientinfo[toast->hitClient].infoValid )
+			Com_sprintf( view->title, sizeof( view->title ), "%s on %s", CG_DerbyHitZoneWord( toast->hitZone ),
+			             cgs.clientinfo[toast->hitClient].name );
+		else
+			Q_strncpyz( view->title, CG_DerbyHitZoneWord( toast->hitZone ), sizeof( view->title ) );
+		Com_sprintf( view->sub, sizeof( view->sub ), "%d DAMAGE%s", toast->hitDamage, toast->hitBonus ? " \xb7 RAM BONUS" : "" );
 		break;
 	default:
 		CG_ShiftHudToastQueue();
-		return;
+		return qfalse;
 	}
-
-	if ( !icon && itemNum > 0 && itemNum < bg_numItems &&
-	     ( toast->type == CG_HUD_TOAST_PICKUP ||
-	       toast->type == CG_HUD_TOAST_CLEAN_SECTOR ) ) {
+	if ( !view->icon && itemNum > 0 && itemNum < bg_numItems &&
+	     ( toast->type == CG_HUD_TOAST_PICKUP || toast->type == CG_HUD_TOAST_CLEAN_SECTOR ) ) {
 		CG_RegisterItemVisuals( itemNum );
-		icon = cg_items[itemNum].icon;
+		view->icon = cg_items[itemNum].icon;
 	}
-
-	textScale = 0.75f;
-	textWidth = CG_IngameStringWidth( message, UI_SMALLFONT, textScale );
-	if ( textWidth > 278 ) {
-		textScale = 0.75f * 278.0f / textWidth;
-	}
-	if ( textScale < 0.42f ) textScale = 0.42f;
-	while ( CG_IngameStringWidth( message, UI_SMALLFONT, textScale ) > 278 ) {
-		i = strlen( message );
-		if ( i <= 1 ) break;
-		message[i - 1] = '\0';
-	}
-	textWidth = CG_IngameStringWidth( message, UI_SMALLFONT, textScale );
-	panelWidth = textWidth + ( hasIcon && icon ? 34 : 20 );
-	panelX = ( 640 - panelWidth ) / 2;
-	textX = panelX + ( hasIcon && icon ? 28 : 10 );
-	panelColor[3] *= alpha;
-	borderColor[3] *= alpha;
-	accentColor[3] *= alpha;
-	textColor[3] *= alpha;
-	iconColor[3] *= alpha;
-
-	/* sits on the telemetry strip; moves up while a gauge uses that slot */
-	CG_SlipstreamGaugeFactor( &gaugeAlpha );
-	panelY = RALLY_HUD_OVERLAY_BOTTOM - 24 - (int)( CG_HUD_GAUGE_SLOT_H * gaugeAlpha + 0.5f );
-	CG_FillRect( panelX, panelY, panelWidth, 24, panelColor );
-	CG_DrawRect( panelX, panelY, panelWidth, 24, 1.0f, borderColor );
-	CG_FillRect( panelX, panelY, panelWidth, 1, accentColor );
-	if ( hasIcon && icon ) {
-		trap_R_SetColor( iconColor );
-		CG_DrawPic( panelX + 7, panelY + 4, 16, 16, icon );
-		trap_R_SetColor( NULL );
-	}
-	CG_DrawIngameString( textX, panelY + 7, message, UI_SMALLFONT, textScale, textColor );
-}
-
-static int CG_RallyTelemetryX( float x, float spreadFactor ) {
-	/* Spread anchors into the pillarboxed side margins without stretching
-	 * glyphs or icons; their own draw sizes remain aspect-correct. */
-	return (int)( ( SCREEN_WIDTH * 0.5f ) +
-	               ( x - SCREEN_WIDTH * 0.5f ) * spreadFactor + 0.5f );
-}
-
-static void CG_DrawRallyTelemetryHud( void ) {
-	playerState_t *ps;
-	centity_t *cent;
-	vec4_t panelColor = { 0.008f, 0.012f, 0.016f, 0.50f };
-	vec4_t lineColor = { 0.300f, 0.390f, 0.430f, 0.78f };
-	vec4_t healthDividerColor = { 0.300f, 0.390f, 0.430f, 0.42f };
-	vec4_t mutedColor = { 0.480f, 0.610f, 0.650f, 1.00f };
-	vec4_t accentColor = Q3RALLY_ACCENT_COLOR;
-	vec4_t blueColor = { 0.380f, 0.650f, 1.000f, 1.00f };
-	vec4_t dangerColor = { 1.000f, 0.150f, 0.080f, 1.00f };
-	vec4_t healthColor;
-	vec4_t darkSegment = { 0.075f, 0.095f, 0.105f, 0.92f };
-	float healthFrac;
-	float fuelFrac;
-	float rpmFrac;
-	float turboFrac;
-	float speed;
-	float raceProgress;
-	float raceDistanceTotal;
-	float barX;
-	float segmentW;
-	float maxHealth;
-	float centerX;
-	float centerY;
-	float zoneColorAlpha;
-	float derbyHitAlpha;
-	float turboBarWidth;
-	float fuelBarWidth;
-	float spreadFactor;
-	int health;
-	int armor;
-	int fuel;
-	int rpm;
-	int turboMs;
-	int turboValue;
-	int speedValue;
-	int speedRight;
-	int vehicleInfoRight;
-	int gearValueWidth;
-	int gearPrefixWidth;
-	int gear;
-	int position;
-	int racers;
-	int lap;
-	int playersRemaining;
-	int team;
-	int teamScore;
-	int lapTime;
-	int totalTime;
-	int raceDistanceRemain;
-	int raceLaps;
-	int i;
-	int derbyHitElapsed;
-	int ramSeconds;
-	int zoneCounts[5];
-	int zoneCount;
-	int zoneIndex;
-	int zoneChip;
-	const char *derbyHitLabel;
-	int frontWeapon, rearWeapon, fallbackRearWeapon, weaponIndex;
-	int frontAmmo, rearAmmo;
-	float zoneChipX;
-	float zoneChipW;
-	qboolean raceMode;
-	qboolean raceCombatMode;
-	qboolean showWeaponTelemetry;
-	qboolean showRaceProgress;
-	qboolean teamMode;
-	qboolean turboActive;
-	screenPlacement_e savedHorizontalPlacement;
-	screenPlacement_e savedVerticalPlacement;
-	char healthText[16];
-	char speedText[16];
-	char gearText[16];
-	char fuelText[16];
-	char raceText[32];
-	char modeTitle[24];
-	char modeValue[32];
-	char modeExtra[32];
-	char timeText[24];
-	char bestText[24];
-	char ammoText[12];
-	char zoneChipText[8];
-	vec4_t zoneTeamColor;
-	vec3_t forward;
-
-#define HUD_X(x) CG_RallyTelemetryX( (float)(x), spreadFactor )
-
-	if ( !cg.snap || !cg_drawStatus.integer ) {
-		return;
-	}
-	if ( cgs.gametype == GT_DERBY && !cg_hudShowDerbyVehicle.integer ) {
-		return;
-	}
-	savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-	savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-
-	ps = &cg.snap->ps;
-	cent = &cg_entities[ps->clientNum];
-	raceMode = BG_GametypeHasRaceFinish( cgs.gametype );
-	raceCombatMode = ( cgs.gametype == GT_RACING_DM ||
-	                   cgs.gametype == GT_TEAM_RACING_DM );
-	showWeaponTelemetry = raceCombatMode || cgs.gametype == GT_LCS ||
-	                      cgs.gametype == GT_DEATHMATCH ||
-	                      cgs.gametype == GT_CTF ||
-	                      cgs.gametype == GT_CTF4 ||
-	                      cgs.gametype == GT_DOMINATION ||
-	                      cgs.gametype == GT_KOTH;
-	spreadFactor = 1.0f;
-	if ( raceCombatMode && !cg_stretch.integer && cgs.screenXScale > 0.0f ) {
-		spreadFactor = cgs.screenXScaleStretch / cgs.screenXScale;
-		if ( spreadFactor < 1.0f )
-			spreadFactor = 1.0f;
-	}
-	health = ps->stats[STAT_HEALTH];
-	armor = ps->stats[STAT_ARMOR];
-	fuel = ps->stats[STAT_FUEL];
-	rpm = ps->stats[STAT_RPM];
-	turboValue = ps->powerups[PW_TURBO];
-	gear = ps->stats[STAT_GEAR];
-	position = cent->currentPosition;
-	racers = cgs.numRacers > 0 ? cgs.numRacers : 1;
-	lap = cent->currentLap;
-
-	maxHealth = (float)ps->stats[STAT_MAX_HEALTH];
-	if ( maxHealth <= 0.0f ) {
-		maxHealth = 100.0f;
-	}
-	healthFrac = health / maxHealth;
-	if ( healthFrac < 0.0f ) healthFrac = 0.0f;
-	if ( healthFrac > 1.0f ) healthFrac = 1.0f;
-	if ( fuel < 0 ) fuel = 0;
-	if ( fuel > 100 ) fuel = 100;
-	fuelFrac = fuel / 100.0f;
-	rpmFrac = rpm / (float)CP_RPM_MAX;
-	if ( rpmFrac < 0.0f ) rpmFrac = 0.0f;
-	if ( rpmFrac > 1.0f ) rpmFrac = 1.0f;
-	turboActive = turboValue > cg.time;
-	if ( turboValue < 0 ) {
-		turboMs = -turboValue;
-	} else if ( turboActive ) {
-		turboMs = turboValue - cg.time;
-	} else {
-		turboMs = 0;
-	}
-	/* Five pickups fill the continuous gauge (25 seconds total). */
-	turboFrac = turboMs / (float)RALLY_TURBO_MAX_MSEC;
-	if ( turboFrac < 0.0f ) turboFrac = 0.0f;
-	if ( turboFrac > 1.0f ) turboFrac = 1.0f;
-
-	AngleVectors( ps->viewangles, forward, NULL, NULL );
-	speed = fabs( Q3VelocityToRL( DotProduct( ps->velocity, forward ) ) );
-	speedValue = (int)speed;
-
-	if ( healthFrac > 0.50f ) {
-		healthColor[0] = 0.90f; healthColor[1] = 0.96f;
-		healthColor[2] = 0.98f; healthColor[3] = 1.00f;
-	} else if ( healthFrac > 0.25f ) {
-		Vector4Copy( accentColor, healthColor );
-	} else {
-		Vector4Copy( dangerColor, healthColor );
-	}
-
-	/* One continuous telemetry strip.  It is deliberately quiet so the
-	   world, mirror and minimap remain the visual focus. */
-	CG_SetScreenPlacement( PLACE_STRETCH, PLACE_BOTTOM );
-	CG_FillRect( 0, 414, 640, 66, panelColor );
-	CG_FillRect( 0, 414, 640, 1, lineColor );
-	CG_FillRect( 0, 479, 640, 1, lineColor );
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_BOTTOM );
-	CG_FillRect( HUD_X(174), 422, 1, 50, lineColor );
-	CG_FillRect( HUD_X(432), 422, 1, 50, lineColor );
-
-	/* Left: give integrity and armor their own aligned, balanced columns. */
-	CG_DrawIngameString( HUD_X(65), 418, "INTEGRITY",
-	                     UI_CENTER | UI_SMALLFONT, 0.62f, mutedColor );
-	CG_DrawIngameString( HUD_X(143), 418, "ARMOR",
-	                     UI_CENTER | UI_SMALLFONT, 0.50f, mutedColor );
-	CG_FillRect( HUD_X(112), 424, 1, 32, healthDividerColor );
-	Com_sprintf( healthText, sizeof(healthText), "%d", health );
-	CG_DrawIngameString( HUD_X(65), 430, healthText, UI_CENTER,
-	                     1.0f, healthColor );
-	if ( health <= 25 && cgs.media.derbyHudWarningShader ) {
-		trap_R_SetColor( dangerColor );
-		CG_DrawPic( HUD_X(102), 435, 9, 9, cgs.media.derbyHudWarningShader );
-		trap_R_SetColor( NULL );
-	}
-	CG_DrawIngameString( HUD_X(143), 434, va("%d", armor),
-	                     UI_CENTER | UI_SMALLFONT, 0.78f, blueColor );
-	barX = 22.0f;
-	CG_FillRect( HUD_X(barX), 466, 130 * spreadFactor, 4, darkSegment );
-	CG_FillRect( HUD_X(barX), 466, 130 * healthFrac * spreadFactor, 4, healthColor );
-	CG_FillRect( HUD_X(barX + 130 * healthFrac), 466, 1, 4, colorWhite );
-
-	/* Centre: use the mode's objective as the primary telemetry. */
-	team = ps->persistant[PERS_TEAM];
-	teamMode = ( cgs.gametype == GT_TEAM || cgs.gametype == GT_CTF ||
-	             cgs.gametype == GT_CTF4 || cgs.gametype == GT_DOMINATION ||
-	             cgs.gametype == GT_AUTOBALL );
-
-	/* STAT_DISTANCE_REMAIN and CS_TRACKLENGTH are both expressed in metres.
-	 * Loop races use full-lap distance; Sprint publishes its open start-finish
-	 * route length so both values describe the same course. */
-	raceProgress = 0.0f;
-	raceDistanceTotal = 0.0f;
-	raceDistanceRemain = ps->stats[STAT_DISTANCE_REMAIN];
-	raceLaps = CG_RaceLapLimit();
-	raceDistanceTotal = cgs.trackLength * raceLaps;
-	showRaceProgress = raceMode && raceDistanceTotal > 0.0f;
-	if ( showRaceProgress ) {
-		if ( cent->finishRaceTime ) {
-			raceProgress = 1.0f;
-		} else if ( raceDistanceRemain > 0 ) {
-			raceProgress = 1.0f - raceDistanceRemain / raceDistanceTotal;
-		}
-		if ( raceProgress < 0.0f ) raceProgress = 0.0f;
-		if ( raceProgress > 1.0f ) raceProgress = 1.0f;
-	}
-
-	if ( cgs.gametype == GT_DERBY ) {
-		CG_DrawIngameString( HUD_X(239), 418, "ZONES",
-			UI_CENTER | UI_SMALLFONT, 0.75f, mutedColor );
-		centerX = 208.0f;
-		centerY = 428.0f;
-		zoneColorAlpha = 0.82f;
-		{
-			vec4_t zoneColor;
-			vec4_t hitLabelColor;
-			Vector4Copy( blueColor, zoneColor );
-			zoneColor[3] = zoneColorAlpha;
-			CG_FillRect( centerX + 11, centerY, 40, 7, zoneColor );
-			CG_FillRect( centerX + 11, centerY + 26, 40, 7, zoneColor );
-			CG_FillRect( centerX, centerY + 7, 8, 19, zoneColor );
-			CG_FillRect( centerX + 54, centerY + 7, 8, 19, zoneColor );
-			CG_FillRect( centerX + 11, centerY + 10, 40, 13, darkSegment );
-			CG_DrawRect( centerX, centerY, 62, 33, 1.0f, lineColor );
-
-			/* Keep directional feedback visible long enough to read; undirected
-			 * world impacts light the whole diagram instead of silently vanishing. */
-			derbyHitElapsed = cg.time - cg.derbyHitFxTime;
-			derbyHitLabel = NULL;
-			if ( cg.derbyHitFxTime > 0 && derbyHitElapsed >= 0 && derbyHitElapsed < 2200 ) {
-				derbyHitAlpha = 0.96f * ( 1.0f - (float)derbyHitElapsed / 2200.0f );
-				zoneColor[0] = 1.0f;
-				zoneColor[1] = 0.36f;
-				zoneColor[2] = 0.08f;
-				zoneColor[3] = derbyHitAlpha;
-				Vector4Copy( zoneColor, hitLabelColor );
-				switch ( cg.derbyHitFxDir ) {
-				case 0:
-					CG_FillRect( centerX + 11, centerY, 40, 7, zoneColor );
-					derbyHitLabel = "RIGHT HIT";
-					break;
-				case 1:
-					CG_FillRect( centerX, centerY + 7, 8, 19, zoneColor );
-					derbyHitLabel = "FRONT HIT";
-					break;
-				case 2:
-					CG_FillRect( centerX + 54, centerY + 7, 8, 19, zoneColor );
-					derbyHitLabel = "REAR HIT";
-					break;
-				case 3:
-					CG_FillRect( centerX + 11, centerY + 26, 40, 7, zoneColor );
-					derbyHitLabel = "LEFT HIT";
-					break;
-				default:
-					CG_FillRect( centerX + 11, centerY, 40, 7, zoneColor );
-					CG_FillRect( centerX + 11, centerY + 26, 40, 7, zoneColor );
-					CG_FillRect( centerX, centerY + 7, 8, 19, zoneColor );
-					CG_FillRect( centerX + 54, centerY + 7, 8, 19, zoneColor );
-					derbyHitLabel = "HIT";
-					break;
-				}
-				CG_DrawIngameString( centerX + 31, 462, derbyHitLabel,
-				                     UI_CENTER | UI_SMALLFONT, 0.36f, hitLabelColor );
-			}
-		}
-		ramSeconds = ps->stats[STAT_DERBY_NORAM];
-		if ( ramSeconds > 0 ) {
-			vec4_t ramTimerColor;
-
-			Vector4Copy( ramSeconds <= 10 ? dangerColor : blueColor,
-				ramTimerColor );
-			CG_DrawIngameSmallString( HUD_X(347), 418, "NO RAM",
-				ramTimerColor );
-			CG_DrawIngameString( HUD_X(347), 435,
-				va( "%d SEC", ramSeconds ), UI_CENTER, 1.0f,
-				ramTimerColor );
-		}
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( raceText, sizeof(raceText), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(347), 459, raceText,
-			                     UI_CENTER | UI_SMALLFONT, 0.75f, accentColor );
-		}
-	} else if ( cgs.gametype == GT_DOMINATION ) {
-		static const char *zoneCodes[5] = { "R", "B", "G", "Y", "N" };
-		zoneCounts[0] = zoneCounts[1] = zoneCounts[2] = 0;
-		zoneCounts[3] = zoneCounts[4] = 0;
-		zoneCount = 0;
-		for ( zoneIndex = 0; zoneIndex < MAX_SIGILS; zoneIndex++ ) {
-			switch ( cgs.sigil[zoneIndex] ) {
-			case SIGIL_ISRED:    zoneCounts[0]++; zoneCount++; break;
-			case SIGIL_ISBLUE:   zoneCounts[1]++; zoneCount++; break;
-			case SIGIL_ISGREEN:  zoneCounts[2]++; zoneCount++; break;
-			case SIGIL_ISYELLOW: zoneCounts[3]++; zoneCount++; break;
-			case SIGIL_ISWHITE:  zoneCounts[4]++; zoneCount++; break;
-			default: break;
-			}
-		}
-		CG_DrawIngameSmallString( HUD_X(190), 418, "DOMINATION", mutedColor );
-		CG_DrawIngameSmallString( HUD_X(190), 432, "ZONES", mutedColor );
-		if ( zoneCount > 0 ) {
-			zoneChipW = 18.0f;
-			for ( zoneChip = 0; zoneChip < 5; zoneChip++ ) {
-				switch ( zoneChip ) {
-				case 0: Vector4Copy( colorRed, zoneTeamColor ); break;
-				case 1: Vector4Copy( colorBlue, zoneTeamColor ); break;
-				case 2: Vector4Copy( colorGreen, zoneTeamColor ); break;
-				case 3: Vector4Copy( colorYellow, zoneTeamColor ); break;
-				default: Vector4Copy( colorWhite, zoneTeamColor ); break;
-				}
-				zoneTeamColor[3] = 0.24f;
-				zoneChipX = HUD_X(190 + zoneChip * 20);
-				CG_FillRect( zoneChipX, 443, zoneChipW, 13, zoneTeamColor );
-				zoneTeamColor[3] = 0.95f;
-				CG_FillRect( zoneChipX, 443, 2, 13, zoneTeamColor );
-				CG_DrawRect( zoneChipX, 443, zoneChipW, 13, 1.0f, lineColor );
-				Com_sprintf( zoneChipText, sizeof(zoneChipText), "%s%d",
-				             zoneCodes[zoneChip], zoneCounts[zoneChip] );
-				CG_DrawIngameString( zoneChipX + zoneChipW * 0.5f, 446,
-				                     zoneChipText, UI_CENTER | UI_SMALLFONT,
-				                     0.32f, colorWhite );
-			}
-		} else {
-			CG_DrawIngameString( HUD_X(294), 443, "NO ZONES",
-			                     UI_RIGHT | UI_SMALLFONT, 0.38f, mutedColor );
-		}
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(216), 461, modeValue,
-			                     UI_CENTER | UI_SMALLFONT, 0.34f, colorWhite );
-			CG_FillRect( HUD_X(242), 460, 1, 12, lineColor );
-			if ( team >= TEAM_RED && team <= TEAM_YELLOW ) {
-				teamScore = cg.teamScores[team - TEAM_RED];
-				Com_sprintf( modeValue, sizeof(modeValue), "TEAM %d", teamScore );
-				CG_DrawIngameString( HUD_X(268), 461, modeValue,
-				                     UI_CENTER | UI_SMALLFONT, 0.34f, accentColor );
-			}
-		}
-	} else if ( cgs.gametype == GT_KOTH ) {
-		CG_DrawIngameString( HUD_X(190), 418, "KING OF THE HILL",
-		                     UI_SMALLFONT, 0.42f, mutedColor );
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(216), 461, modeValue,
-			                     UI_CENTER | UI_SMALLFONT, 0.34f, colorWhite );
-			CG_FillRect( HUD_X(242), 460, 1, 12, lineColor );
-			if ( team >= TEAM_RED && team <= TEAM_YELLOW ) {
-				teamScore = cg.teamScores[team - TEAM_RED];
-				Com_sprintf( modeValue, sizeof(modeValue), "TEAM %d", teamScore );
-				CG_DrawIngameString( HUD_X(268), 461, modeValue,
-				                     UI_CENTER | UI_SMALLFONT, 0.34f, accentColor );
-			}
-		}
-	} else if ( cgs.gametype == GT_LCS ) {
-		playersRemaining = CG_GetPlayersRemaining( NULL );
-		CG_DrawIngameSmallString( HUD_X(190), 418, "LCS MATCH", mutedColor );
-		if ( playersRemaining > 0 )
-			Com_sprintf( modeValue, sizeof(modeValue), "LEFT %d", playersRemaining );
-		else
-			Q_strncpyz( modeValue, "LEFT --", sizeof(modeValue) );
-		CG_DrawIngameString( HUD_X(190), 432, modeValue,
-		                     UI_SMALLFONT, 0.52f, accentColor );
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeExtra, sizeof(modeExtra), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(294), 432, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.42f, accentColor );
-		}
-		if ( cent->finishRaceTime )
-			totalTime = cent->finishRaceTime - cent->startRaceTime;
-		else if ( cent->startRaceTime )
-			totalTime = cg.time - cent->startRaceTime;
-		else
-			totalTime = 0;
-		if ( totalTime < 0 ) totalTime = 0;
-		Q_strncpyz( timeText, getStringForTime( totalTime ), sizeof(timeText) );
-		if ( cg_hudShowTimes.integer ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "MATCH %s", timeText );
-			CG_DrawIngameString( HUD_X(190), 450, modeValue,
-			                     UI_SMALLFONT, 0.42f, colorWhite );
-		}
-	} else if ( cgs.gametype == GT_ELIMINATION ) {
-		playersRemaining = CG_GetPlayersRemaining( NULL );
-		Q_strncpyz( modeTitle, "ELIMINATION", sizeof(modeTitle) );
-		CG_DrawIngameSmallString( HUD_X(190), 418, modeTitle, mutedColor );
-		if ( cg_hudShowPosition.integer && position > 0 ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "POS %d/%d", position, racers );
-		} else if ( cg_hudShowPosition.integer ) {
-			Q_strncpyz( modeValue, "POS --", sizeof(modeValue) );
-		} else {
-			Com_sprintf( modeValue, sizeof(modeValue), "PLAYERS %d", playersRemaining );
-		}
-		if ( cg_hudShowPosition.integer && playersRemaining > 0 ) {
-			Com_sprintf( modeExtra, sizeof(modeExtra), "LEFT %d", playersRemaining );
-		} else if ( cg_hudShowPosition.integer ) {
-			Q_strncpyz( modeExtra, "LEFT --", sizeof(modeExtra) );
-		}
-		CG_DrawIngameSmallString( HUD_X(190), 432, modeValue, colorWhite );
-		if ( cg_hudShowPosition.integer ) {
-			CG_DrawIngameString( HUD_X(410), 432, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.75f, accentColor );
-		}
-		if ( cent->finishRaceTime ) {
-			lapTime = cent->finishRaceTime - cent->startLapTime;
-			totalTime = cent->finishRaceTime - cent->startRaceTime;
-		} else if ( cent->startRaceTime ) {
-			lapTime = cg.time - cent->startLapTime;
-			totalTime = cg.time - cent->startRaceTime;
-		} else {
-			lapTime = totalTime = 0;
-		}
-		Q_strncpyz( timeText, getStringForTime( totalTime ), sizeof(timeText) );
-		if ( cg_hudShowTimes.integer ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "TIME %s", timeText );
-			CG_DrawIngameSmallString( HUD_X(190), 450, modeValue, colorWhite );
-		}
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeExtra, sizeof(modeExtra), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(410), 450, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.55f, accentColor );
-		}
-	} else if ( raceCombatMode ) {
-		if ( cent->finishRaceTime ) {
-			lapTime = cent->finishRaceTime - cent->startLapTime;
-			totalTime = cent->finishRaceTime - cent->startRaceTime;
-		} else if ( cent->startRaceTime ) {
-			lapTime = cg.time - cent->startLapTime;
-			totalTime = cg.time - cent->startRaceTime;
-		} else {
-			lapTime = totalTime = 0;
-		}
-		CG_DrawIngameSmallString( HUD_X(190), 418, "RACE COMBAT", mutedColor );
-		if ( cg_hudShowLaps.integer ) {
-			if ( cgs.laplimit > 1 )
-				Com_sprintf( modeValue, sizeof(modeValue), "LAP %d/%d", lap, cgs.laplimit );
-			else
-				Com_sprintf( modeValue, sizeof(modeValue), "LAP %d", lap );
-			CG_DrawIngameString( HUD_X(190), 432, modeValue,
-			                     UI_SMALLFONT, 0.48f, colorWhite );
-		}
-		if ( cg_hudShowPosition.integer ) {
-			if ( position > 0 )
-				Com_sprintf( modeExtra, sizeof(modeExtra), "POS %d/%d", position, racers );
-			else
-				Q_strncpyz( modeExtra, "POS --", sizeof(modeExtra) );
-			CG_DrawIngameString( HUD_X(294), 432, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.48f, accentColor );
-		}
-		if ( cg_hudShowTimes.integer ) {
-			Q_strncpyz( timeText, getStringForTime( lapTime ), sizeof(timeText) );
-			Com_sprintf( modeValue, sizeof(modeValue), "TIME %s", timeText );
-			CG_DrawIngameString( HUD_X(190), 450, modeValue,
-			                     UI_SMALLFONT, 0.42f, colorWhite );
-		}
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeExtra, sizeof(modeExtra), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameString( HUD_X(294), 450, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.42f, accentColor );
-		}
-	} else if ( raceMode ) {
-		if ( cent->finishRaceTime ) {
-			lapTime = cent->finishRaceTime - cent->startLapTime;
-			totalTime = cent->finishRaceTime - cent->startRaceTime;
-		} else if ( cent->startRaceTime ) {
-			lapTime = cg.time - cent->startLapTime;
-			totalTime = cg.time - cent->startRaceTime;
-		} else {
-			lapTime = totalTime = 0;
-		}
-		if ( CG_IsSprintTrack() ) {
-			Q_strncpyz( modeTitle, cgs.gametype == GT_GHOST ? "GHOST SPRINT" : "SPRINT", sizeof(modeTitle) );
-			Com_sprintf( modeValue, sizeof(modeValue), "DIST %dM",
-			             (int)ps->stats[STAT_DISTANCE_REMAIN] );
-		} else {
-			Q_strncpyz( modeTitle,
-			            ( cgs.gametype == GT_RACING_DM || cgs.gametype == GT_TEAM_RACING_DM )
-			            ? "RACE COMBAT"
-			            : ( cgs.gametype == GT_GHOST ? "GHOST RACE" : "RACE STATUS" ), sizeof(modeTitle) );
-			if ( cgs.laplimit > 1 )
-				Com_sprintf( modeValue, sizeof(modeValue), "LAP %d/%d", lap, cgs.laplimit );
-			else
-				Com_sprintf( modeValue, sizeof(modeValue), "LAP %d", lap );
-		}
-		CG_DrawIngameSmallString( 190, 418, modeTitle, mutedColor );
-		if ( CG_GhostPlaybackMode() ) {
-			const char *ghostStatus;
-			vec4_t ghostStatusColor;
-
-			Vector4Copy( mutedColor, ghostStatusColor );
-			if ( CG_GhostPlaybackMode() == 1 ) {
-				CG_LoadPersonalGhost();
-				if ( cg.personalGhostAvailable ) {
-					ghostStatus = "PERSONAL GHOST";
-					Vector4Copy( blueColor, ghostStatusColor );
-				} else if ( cg.personalGhostSearchValid && !cg.personalGhostSearchFound ) {
-					ghostStatus = "NO GHOST FOR CAR";
-					Vector4Copy( dangerColor, ghostStatusColor );
-				} else {
-					ghostStatus = "SEARCHING GHOST";
-				}
-			} else if ( CG_GhostPlaybackMode() == 2 ) {
-				if ( cg.baseGhostAvailable ) {
-					ghostStatus = "SERVER BASE";
-					Vector4Copy( blueColor, ghostStatusColor );
-				} else if ( cg.baseGhostTransferFailed ) {
-					ghostStatus = "BASE TRANSFER FAILED";
-					Vector4Copy( dangerColor, ghostStatusColor );
-				} else if ( cg.baseGhostTransferPending ) {
-					ghostStatus = "RECEIVING BASE";
-				} else if ( cg.baseGhostStatusKnown ) {
-					ghostStatus = "NO BASE GHOST";
-					Vector4Copy( dangerColor, ghostStatusColor );
-				} else {
-					ghostStatus = "WAITING FOR BASE";
-				}
-			} else if ( CG_GhostPlaybackMode() == 3 ) {
-				qboolean ladderError;
-
-				ghostStatus = CG_LadderGhost_StatusText( &ladderError );
-				Vector4Copy( ladderError ? dangerColor : blueColor, ghostStatusColor );
-				if ( !ladderError && !cg.ladderGhostAvailable ) {
-					Vector4Copy( mutedColor, ghostStatusColor );
-				}
-			} else {
-				ghostStatus = "GHOST OFF";
-			}
-
-			CG_DrawIngameString( HUD_X(410), 418, ghostStatus,
-			                     UI_RIGHT | UI_SMALLFONT, 0.42f, ghostStatusColor );
-		}
-		if ( position > 0 )
-			Com_sprintf( modeExtra, sizeof(modeExtra), "POS %d/%d", position, racers );
-		else
-			Q_strncpyz( modeExtra, "POS --", sizeof(modeExtra) );
-		if ( CG_IsSprintTrack() ? cg_hudShowDistToFinish.integer
-		                               : cg_hudShowLaps.integer ) {
-			CG_DrawIngameSmallString( 190, 432, modeValue, colorWhite );
-		}
-		if ( cgs.gametype == GT_GHOST && CG_GhostPlaybackMode() && cg.ghostSplitDeltaValid ) {
-			/* Ghost Race: gap to the ghost at the last checkpoint instead of
-			 * the (always 1/1) position. Negative = ahead of the ghost. */
-			static vec4_t aheadColor = { 0.35f, 0.85f, 0.45f, 1.00f };
-			int gap = cg.ghostSplitDeltaMs;
-			int absGap = gap < 0 ? -gap : gap;
-
-			Com_sprintf( modeExtra, sizeof(modeExtra), "GAP %c%d.%02d", gap < 0 ? '-' : '+',
-			             absGap / 1000, ( absGap % 1000 ) / 10 );
-			CG_DrawIngameString( 410, 432, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.75f, gap < 0 ? aheadColor : dangerColor );
-		} else if ( cg_hudShowPosition.integer ) {
-			CG_DrawIngameString( 410, 432, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.75f, accentColor );
-		}
-		if ( CG_IsSprintTrack() ) {
-			Q_strncpyz( timeText, getStringForTime( totalTime ), sizeof(timeText) );
-			Q_strncpyz( bestText, getStringForTime( cent->bestLapTime ), sizeof(bestText) );
-			Com_sprintf( modeValue, sizeof(modeValue), "TIME %s", timeText );
-			Com_sprintf( modeExtra, sizeof(modeExtra), "BEST %s", bestText );
-		} else {
-			Q_strncpyz( timeText, getStringForTime( lapTime ), sizeof(timeText) );
-			Com_sprintf( modeValue, sizeof(modeValue), "LAP %s", timeText );
-			if ( cgs.gametype == GT_RACING_DM || cgs.gametype == GT_TEAM_RACING_DM ) {
-				Com_sprintf( modeExtra, sizeof(modeExtra), "SCORE %d", ps->persistant[PERS_SCORE] );
-			} else {
-				Q_strncpyz( bestText, getStringForTime( cent->bestLapTime ), sizeof(bestText) );
-				Com_sprintf( modeExtra, sizeof(modeExtra), "BEST %s", bestText );
-			}
-		}
-		if ( cg_hudShowTimes.integer ) {
-			CG_DrawIngameSmallString( 190, 450, modeValue, colorWhite );
-		}
-		if ( ( cgs.gametype == GT_RACING_DM || cgs.gametype == GT_TEAM_RACING_DM )
-		     ? cg_hudShowScores.integer : cg_hudShowTimes.integer ) {
-			CG_DrawIngameString( 410, 450, modeExtra,
-			                     UI_RIGHT | UI_SMALLFONT, 0.55f, accentColor );
-		}
-	} else {
-		switch ( cgs.gametype ) {
-		case GT_CTF:
-			Q_strncpyz( modeTitle, "CAPTURE THE FLAG", sizeof(modeTitle) );
-			break;
-		case GT_CTF4:
-			Q_strncpyz( modeTitle, "FOUR TEAM CTF", sizeof(modeTitle) );
-			break;
-		case GT_DOMINATION:
-			Q_strncpyz( modeTitle, "DOMINATION", sizeof(modeTitle) );
-			break;
-		case GT_TEAM:
-			Q_strncpyz( modeTitle, "TEAM COMBAT", sizeof(modeTitle) );
-			break;
-		case GT_AUTOBALL:
-			Q_strncpyz( modeTitle, "AUTOBALL", sizeof(modeTitle) );
-			break;
-		default:
-			Q_strncpyz( modeTitle, "DEATHMATCH", sizeof(modeTitle) );
-			break;
-		}
-		CG_DrawIngameSmallString( 190, 418, modeTitle, mutedColor );
-		if ( cg_hudShowScores.integer ) {
-			Com_sprintf( modeValue, sizeof(modeValue), "SCORE %d", ps->persistant[PERS_SCORE] );
-			CG_DrawIngameSmallString( 190, 432, modeValue, colorWhite );
-			if ( teamMode && cgs.gametype != GT_CTF &&
-			     cgs.gametype != GT_CTF4 &&
-			     team >= TEAM_RED && team <= TEAM_YELLOW ) {
-				teamScore = cg.teamScores[team - TEAM_RED];
-				Com_sprintf( modeExtra, sizeof(modeExtra), "TEAM %d", teamScore );
-				CG_DrawIngameString( 410, 432, modeExtra,
-				                     UI_RIGHT | UI_SMALLFONT, 0.55f, accentColor );
-			}
-		}
-		Com_sprintf( modeExtra, sizeof(modeExtra), "PLAYERS %d", cgs.numRacers );
-		CG_DrawIngameSmallString( 190, 450, modeExtra, mutedColor );
-	}
-
-	/* Compact race progress ruler at the bottom of the Race Status segment. */
-	if ( showRaceProgress ) {
-		float progressX;
-		float progressWidth;
-		vec4_t progressColor;
-		vec4_t markerColor;
-		int marker;
-
-		progressX = HUD_X(190);
-		progressWidth = ( raceCombatMode ? 100.0f : 220.0f ) * spreadFactor;
-		Vector4Copy( accentColor, progressColor );
-		progressColor[3] = 0.82f;
-		Vector4Copy( lineColor, markerColor );
-		markerColor[3] = 0.72f;
-		CG_FillRect( progressX, 469, progressWidth, 4, darkSegment );
-		if ( raceProgress > 0.0f ) {
-			CG_FillRect( progressX, 469, progressWidth * raceProgress,
-			             4, progressColor );
-		}
-		for ( marker = 1; marker < 4; marker++ ) {
-			CG_FillRect( HUD_X(190 + ( raceCombatMode ? 100 : 220 ) * marker * 0.25f),
-			             468, 1, 6, markerColor );
-		}
-	}
-
-	/* Combat modes, CTF and LCS use a dedicated loadout area in the telemetry
-	 * strip. The selection preview lives here instead of in the old carousel. */
-	if ( showWeaponTelemetry ) {
-		vec4_t weaponColor;
-		qhandle_t weaponIcon;
-		qboolean previewingWeapon;
-
-		CG_FillRect( HUD_X(302), 422, 1, 50, lineColor );
-		CG_DrawIngameSmallString( HUD_X(310), 418, "WEAPONS", mutedColor );
-		Vector4Copy( colorWhite, weaponColor );
-
-		frontWeapon = ps->weapon;
-		previewingWeapon = ( cg.weaponSelectTime > 0 &&
-		                     cg.time >= cg.weaponSelectTime &&
-		                     cg.time - cg.weaponSelectTime < WEAPON_SELECT_TIME );
-		if ( previewingWeapon && cg.weaponSelect > WP_NONE &&
-		     cg.weaponSelect < RWP_SMOKE &&
-		     ( ps->stats[STAT_WEAPONS] & ( 1u << cg.weaponSelect ) ) ) {
-			frontWeapon = cg.weaponSelect;
-			Vector4Copy( accentColor, weaponColor );
-		}
-		if ( frontWeapon <= WP_NONE || frontWeapon >= RWP_SMOKE ) {
-			frontWeapon = 0;
-		}
-
-		CG_DrawIngameString( HUD_X(310), 434, "FRONT",
-		                     UI_SMALLFONT, 0.40f, mutedColor );
-		weaponIcon = 0;
-		frontAmmo = -1;
-		if ( frontWeapon > WP_NONE ) {
-			CG_RegisterWeapon( frontWeapon );
-			weaponIcon = cg_weapons[frontWeapon].weaponIcon;
-			frontAmmo = ps->ammo[frontWeapon];
-		}
-		if ( weaponIcon ) {
-			trap_R_SetColor( weaponColor );
-			/* Keep the smaller icon centered in the existing 16px row slot. */
-			CG_DrawPic( HUD_X(352), 432, 12, 12, weaponIcon );
-			trap_R_SetColor( NULL );
-		}
-		if ( frontAmmo >= 0 )
-			Com_sprintf( ammoText, sizeof(ammoText), "%d", frontAmmo );
-		else
-			Q_strncpyz( ammoText, "--", sizeof(ammoText) );
-		CG_DrawIngameString( HUD_X(424), 434, ammoText,
-		                     UI_RIGHT | UI_SMALLFONT, 0.62f, weaponColor );
-
-		rearWeapon = 0;
-		fallbackRearWeapon = 0;
-		for ( weaponIndex = RWP_SMOKE; weaponIndex < WP_NUM_WEAPONS; weaponIndex++ ) {
-			if ( ps->stats[STAT_WEAPONS] & ( 1u << weaponIndex ) ) {
-				if ( !fallbackRearWeapon )
-					fallbackRearWeapon = weaponIndex;
-				if ( ps->ammo[weaponIndex] > 0 ) {
-					rearWeapon = weaponIndex;
-					break;
-				}
-			}
-		}
-		if ( !rearWeapon )
-			rearWeapon = fallbackRearWeapon;
-
-		CG_DrawIngameString( HUD_X(310), 450, "REAR",
-		                     UI_SMALLFONT, 0.40f, mutedColor );
-		weaponIcon = 0;
-		rearAmmo = -1;
-		if ( rearWeapon > 0 ) {
-			CG_RegisterWeapon( rearWeapon );
-			weaponIcon = cg_weapons[rearWeapon].weaponIcon;
-			rearAmmo = ps->ammo[rearWeapon];
-		}
-		if ( weaponIcon ) {
-			trap_R_SetColor( colorWhite );
-			CG_DrawPic( HUD_X(352), 448, 12, 12, weaponIcon );
-			trap_R_SetColor( NULL );
-		}
-		if ( rearWeapon > 0 && rearAmmo >= 0 )
-			Com_sprintf( ammoText, sizeof(ammoText), "%d", rearAmmo );
-		else
-			Q_strncpyz( ammoText, "--", sizeof(ammoText) );
-		CG_DrawIngameString( HUD_X(424), 450, ammoText,
-		                     UI_RIGHT | UI_SMALLFONT, 0.62f, colorWhite );
-
-		CG_DrawIngameString( HUD_X(310), 466, "PWRUP",
-		                     UI_SMALLFONT, 0.40f, mutedColor );
-	}
-
-	/* Serialize pickups and clean-sector rewards in one toast lane. */
-	CG_DrawHudToast();
-
-	/* Right: speed, a right-aligned unit/gear pair, and RPM. */
-	if ( gear < 0 ) Q_strncpyz( gearText, "R", sizeof(gearText) );
-	else if ( gear == 0 ) Q_strncpyz( gearText, "N", sizeof(gearText) );
-	else Com_sprintf( gearText, sizeof(gearText), "%d", gear );
-	Com_sprintf( fuelText, sizeof(fuelText), "FUEL %d%%", fuel );
-	Com_sprintf( speedText, sizeof(speedText), "%d", speedValue );
-	/* Fit three-digit speeds beside the NOS bar with a small visual gap. */
-	speedRight = HUD_X(604);
-	vehicleInfoRight = HUD_X(630);
-	CG_DrawIngameString( speedRight, 421, speedText, UI_RIGHT,
-	                     1.0f, colorWhite );
-	CG_DrawIngameString( vehicleInfoRight, 433,
-	                     cg_metricUnits.integer ? "KPH" : "MPH",
-	                     UI_RIGHT | UI_SMALLFONT, 0.75f, blueColor );
-	gearValueWidth = CG_IngameStringWidth( gearText, UI_SMALLFONT, 0.75f );
-	gearPrefixWidth = CG_IngameStringWidth( "GEAR ", UI_SMALLFONT, 0.75f );
-	CG_DrawIngameString( vehicleInfoRight - gearValueWidth - gearPrefixWidth,
-	                     451, "GEAR", UI_SMALLFONT, 0.75f, mutedColor );
-	CG_DrawIngameString( vehicleInfoRight, 451, gearText,
-	                     UI_RIGHT | UI_SMALLFONT, 0.75f, blueColor );
-	CG_DrawIngameSmallString( HUD_X(450), 418, "NOS",
-	                          turboActive ? accentColor : mutedColor );
-	turboBarWidth = 72.0f;
-	CG_FillRect( HUD_X(450), 431, turboBarWidth * spreadFactor, 5, darkSegment );
-	if ( turboFrac > 0.0f ) {
-		CG_FillRect( HUD_X(450), 431, turboBarWidth * turboFrac * spreadFactor, 5,
-		             turboActive ? accentColor : blueColor );
-	}
-	CG_DrawIngameString( HUD_X(450), 441, fuelText, UI_SMALLFONT, 0.75f, mutedColor );
-	fuelBarWidth = 72.0f;
-	CG_FillRect( HUD_X(450), 454, fuelBarWidth * spreadFactor, 5, darkSegment );
-	if ( fuelFrac > 0.0f ) {
-		CG_FillRect( HUD_X(450), 454, fuelBarWidth * fuelFrac * spreadFactor, 5, blueColor );
-	}
-	CG_DrawIngameString( HUD_X(450), 466, "RPM", UI_SMALLFONT,
-	                     0.75f, mutedColor );
-	segmentW = 8.0f * spreadFactor;
-	for ( i = 0; i < 15; i++ ) {
-		vec4_t segmentColor;
-		if ( i < rpmFrac * 15.0f ) {
-			Vector4Copy( i >= 12 ? dangerColor : colorWhite, segmentColor );
-		} else {
-			Vector4Copy( darkSegment, segmentColor );
-		}
-		CG_FillRect( HUD_X(484 + i * 10), 469,
-		             segmentW, 5, segmentColor );
-	}
-
-	/* Keep active powerups above the strip rather than under its background. */
-	CG_DrawRallyPowerups( 399 );
-	CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
-#undef HUD_X
-}
-
-/*
-=================
-CG_DrawSlipstreamGauge
-
-Small gauge centred above the telemetry strip while the car is drafting.
-Reads the predicted player state, so it ramps in step with the physics.
-The bar is full at CG_SLIPSTREAM_GAUGE_FULL (the server default strength);
-the text shows the actual share of air drag that is currently removed.
-=================
-*/
-static void CG_DrawSlipstreamGauge( void ) {
-	vec4_t labelColor = { 0.480f, 0.610f, 0.650f, 1.00f };
-	vec4_t trackColor = { 0.075f, 0.095f, 0.105f, 0.92f };
-	vec4_t fillColor = { 0.380f, 0.820f, 1.000f, 1.00f };
-	float factor;
-	float frac;
-	float alpha;
-	screenPlacement_e savedHorizontalPlacement;
-	screenPlacement_e savedVerticalPlacement;
-
-	factor = CG_SlipstreamGaugeFactor( &alpha );
-	if ( alpha <= 0.0f ) {
-		return;
-	}
-
-	frac = factor / CG_SLIPSTREAM_GAUGE_FULL;
-	if ( frac > 1.0f ) {
-		frac = 1.0f;
-	}
-	labelColor[3] *= alpha;
-	trackColor[3] *= alpha;
-	fillColor[3] *= alpha;
-
-	savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-	savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_BOTTOM );
-
-	CG_DrawIngameString( 320, 398, va( "SLIPSTREAM -%d%% DRAG", (int)( factor * 100.0f + 0.5f ) ),
-	                     UI_CENTER | UI_SMALLFONT, 0.42f, labelColor );
-	CG_FillRect( 320.0f - CG_SLIPSTREAM_GAUGE_W * 0.5f, 408.0f, CG_SLIPSTREAM_GAUGE_W, 3.0f, trackColor );
-	CG_FillRect( 320.0f - CG_SLIPSTREAM_GAUGE_W * 0.5f, 408.0f, CG_SLIPSTREAM_GAUGE_W * frac, 3.0f, fillColor );
-
-	CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
+	/* the v0.9 type draws plain text: no ^7 or ^4 out of player names */
+	CG_HudToastStripColors( view->title );
+	CG_HudToastStripColors( view->sub );
+	return qtrue;
 }
 
 static void CG_DrawRallyStatusBar( void ) {
-	if ( !cg_drawStatus.integer ) {
-		return;
+	if ( cg_drawStatus.integer ) {
+		CG_ModernHUD_Draw();
 	}
-
-	CG_DrawRallyTelemetryHud();
-	CG_DrawSlipstreamGauge();
-
 }
 #endif
 
+/* Q3Rally: lightning (CG_LightningFlash), a cold white over the 3D views */
+static void CG_DrawLightningFlash( void ) {
+	float a = CG_LightningFlash();
+	vec4_t c = { 0.82f, 0.88f, 1.0f, 0.0f };
 
-/*
-====================
-CG_DrawRallyPowerups
-====================
-*/
-static float CG_DrawRallyPowerups( float y ) {
-	int		sorted[MAX_POWERUPS];
-	int		sortedTime[MAX_POWERUPS];
-	int		i, j, k;
-	int		displayPowerupIndex;
-	int		active;
-	int		telemetryRows;
-	playerState_t	*ps;
-	int		t;
-	gitem_t	*item;
-	int		color;
-	float	size;
-	float	f;
-	float	powerupY;
-	float	powerupX;
-	qboolean raceTelemetryMode;
-	qboolean loadoutTelemetryMode;
-	float	spreadFactor;
-    float	x;
-	char	powerupTimeText[8];
-	vec3_t	origin;
-	vec3_t	angles;
-	vec4_t	bg_color;
-
-	static float colors[2][4] = { 
-		{ 0.2f, 1.0f, 0.2f, 1.0f } ,
-		{ 1.0f, 0.2f, 0.2f, 1.0f }
-	};
-
-	ps = &cg.snap->ps;
-
-	if ( ps->stats[STAT_HEALTH] <= 0 ) {
-		return y;
-	}
-
-	switch (cgs.clientinfo[cg.snap->ps.clientNum].team){
-	case TEAM_RED:
-		Vector4Copy(colorRed, bg_color);
-		bg_color[3] = 0.5f;
-		break;
-
-	case TEAM_BLUE:
-		Vector4Copy(colorBlue, bg_color);
-		bg_color[3] = 0.5f;
-		break;
-
-	case TEAM_GREEN:
-		Vector4Copy(colorGreen, bg_color);
-		bg_color[3] = 0.5f;
-		break;
-
-	case TEAM_YELLOW:
-		Vector4Copy(colorYellow, bg_color);
-		bg_color[3] = 0.5f;
-		break;
-	
-	default:
-		Vector4Copy(bgColor, bg_color);
-	}
-
-	// sort the list by time remaining
-	active = 0;
-	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
-		if ( !ps->powerups[ i ] ) {
-			continue;
-		}
-		t = ps->powerups[ i ] - cg.time;
-
-		if (i == PW_TURBO && ps->powerups[ i ] < 0)
-			t = -ps->powerups[ i ];
-
-		// ZOID--don't draw if the power up has unlimited time (999 seconds)
-		// This is true of the CTF flags
-		if ( t < 0 || t > 999000 ) {
-			continue;
-		}
-
-		// insert into the list
-		for ( j = 0 ; j < active ; j++ ) {
-			if ( sortedTime[j] <= t ) {
-				for ( k = active - 1 ; k >= j ; k-- ) {
-					sorted[k+1] = sorted[k];
-					sortedTime[k+1] = sortedTime[k];
-				}
-				break;
-			}
-		}
-		sorted[j] = i;
-		sortedTime[j] = t;
-		active++;
-	}
-
-	// draw the icons and timers
-	raceTelemetryMode = BG_GametypeHasRaceFinish( cgs.gametype );
-	loadoutTelemetryMode = ( cgs.gametype == GT_DEATHMATCH ||
-		cgs.gametype == GT_RACING_DM ||
-		cgs.gametype == GT_TEAM_RACING_DM ||
-		cgs.gametype == GT_CTF ||
-		cgs.gametype == GT_CTF4 ||
-		cgs.gametype == GT_DOMINATION ||
-		cgs.gametype == GT_KOTH );
-	spreadFactor = 1.0f;
-	if ( ( cgs.gametype == GT_RACING_DM || cgs.gametype == GT_TEAM_RACING_DM ) &&
-	     !cg_stretch.integer && cgs.screenXScale > 0.0f ) {
-		spreadFactor = cgs.screenXScaleStretch / cgs.screenXScale;
-		if ( spreadFactor < 1.0f )
-			spreadFactor = 1.0f;
-	}
-	telemetryRows = 0;
-	displayPowerupIndex = -1;
-	if ( loadoutTelemetryMode ) {
-		/* The compact HUD has one powerup slot; prioritize the effect nearest
-		 * expiration so the most time-sensitive active powerup stays visible. */
-		for ( i = active - 1; i >= 0; i-- ) {
-			if ( sorted[i] == PW_TURBO )
-				continue;
-			item = BG_FindItemForPowerup( sorted[i] );
-			if ( item && item->icon ) {
-				displayPowerupIndex = i;
-				break;
-			}
-		}
-	}
-    x = 402;  // Start X position for horizontal layout
-	for ( i = 0 ; i < active ; i++ ) {
-		/* Turbo is represented by the telemetry gauge; don't draw the legacy
-		 * powerup icon and timer a second time. */
-		if ( sorted[i] == PW_TURBO ) {
-			continue;
-		}
-		item = BG_FindItemForPowerup( sorted[i] );
-		if ( loadoutTelemetryMode ) {
-			/* Render the selected effect in the dedicated weapon/loadout row. */
-			if ( i != displayPowerupIndex || !item || !item->icon ) {
-				continue;
-			}
-			powerupX = CG_RallyTelemetryX( 352.0f, spreadFactor );
-			powerupY = 460.0f;
-			trap_R_SetColor( NULL );
-			CG_DrawPic( powerupX, powerupY, 12.0f, 12.0f,
-					trap_R_RegisterShader( item->icon ) );
-			Com_sprintf( powerupTimeText, sizeof( powerupTimeText ), "%dS",
-							( sortedTime[i] + 999 ) / 1000 );
-			CG_DrawIngameString( CG_RallyTelemetryX( 424.0f, spreadFactor ),
-					462.0f, powerupTimeText, UI_RIGHT | UI_SMALLFONT,
-					0.62f, colorWhite );
-			telemetryRows++;
-			continue;
-		}
-		if ( raceTelemetryMode ) {
-			/* Non-combat racing rotations include Quad and Auto Repair.
-			 * Keep their compact indicators beneath Armor in the new HUD. */
-			if ( sorted[i] < PW_QUAD || sorted[i] > PW_SHIELD ||
-			     telemetryRows >= 2 || !item || !item->icon ) {
-				continue;
-			}
-			powerupY = 448.0f + telemetryRows * 11.0f;
-			trap_R_SetColor( NULL );
-			CG_DrawPic( CG_RallyTelemetryX( 114, spreadFactor ), powerupY, 8, 8,
-			            trap_R_RegisterShader( item->icon ) );
-			Com_sprintf( powerupTimeText, sizeof(powerupTimeText), "%dS",
-			             ( sortedTime[i] + 999 ) / 1000 );
-			CG_DrawIngameString( CG_RallyTelemetryX( 166, spreadFactor ), powerupY, powerupTimeText,
-			                     UI_RIGHT | UI_SMALLFONT, 0.55f, colorWhite );
-			telemetryRows++;
-			continue;
-		}
-
-		color = 1;
-
-		CG_FillRect( x, y - 30, 90, 24, bg_color );
-
-		trap_R_SetColor( colors[color] );
-		CG_DrawField( x + 22 + CHAR_WIDTH, y - 28, 2, sortedTime[ i ] / 1000 );
-
-		t = ps->powerups[ sorted[i] ];
-		if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
-			trap_R_SetColor( NULL );
-		}
-		// dont blink turbo when not on
-		else if (item->giTag == PW_TURBO && ps->powerups[ item->giTag ] < 0){
-			trap_R_SetColor( NULL );
-		}
-		else {
-			vec4_t	modulate;
-
-			f = (float)( t - cg.time ) / POWERUP_BLINK_TIME;
-			f -= (int)f;
-			modulate[0] = modulate[1] = modulate[2] = modulate[3] = f;
-			trap_R_SetColor( modulate );
-		}
-
-		if ( cg.powerupActive == sorted[i] && 
-			cg.time - cg.powerupTime < PULSE_TIME ) {
-			f = 1.0 - ( ( (float)cg.time - cg.powerupTime ) / PULSE_TIME );
-			size = 19 * ( 1.0 + ( PULSE_SCALE - 1.0 ) * f );
-		} else {
-			size = 19;
-		}
-
-		// Setup 3D model positioning and rotation
-		origin[0] = 68;
-		origin[1] = 0;
-		origin[2] = 0;
-		VectorClear( angles );
-		angles[YAW] = 270 * sin( cg.time / 1000.0 );
-		
-		CG_Draw3DModel( x + 6, y - 27, size, size, trap_R_RegisterModel( item->world_model[0] ), 0, origin, angles );
-		x += 96;  // Move to next horizontal position (90 width + 6 spacing)
-	}
+	if ( a <= 0.0f ) return;
+	c[3] = 0.45f * a;
+	trap_R_SetColor( c );
+	trap_R_DrawStretchPic( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, 0, 0, 1, 1, cgs.media.whiteShader );
 	trap_R_SetColor( NULL );
-    return y;
 }
+
 
 
 /*
@@ -2160,16 +960,12 @@ CG_DrawFPS
 */
 #define	FPS_FRAMES	4
 static float CG_DrawFPS( float y ) {
-	char		*s;
 	static int	previousTimes[FPS_FRAMES];
 	static int	index;
 	int		i, total;
 	int		fps;
 	static	int	previous;
 	int		t, frameTime;
-	screenPlacement_e savedHorizontalPlacement;
-	screenPlacement_e savedVerticalPlacement;
-	vec4_t fpsColor = { 0.480f, 0.610f, 0.650f, 0.90f };
 
 	// don't use serverTime, because that will be drifting to
 	// correct for internet lag changes, timescales, timedemos, etc
@@ -2190,15 +986,9 @@ static float CG_DrawFPS( float y ) {
 		}
 		fps = 1000 * FPS_FRAMES / total;
 
-		s = va( "FPS %i", fps );
-		savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-		savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-		/* Keep the small readout in the upper-right margin, above the driver
-		 * order panel, and clear of the bottom telemetry strip. */
-		CG_SetScreenPlacement( PLACE_RIGHT, PLACE_TOP );
-		CG_DrawIngameString( 632, 0, s, UI_SMALLFONT | UI_RIGHT,
-		                     0.42f, fpsColor );
-		CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
+		/* a dark chip in the top margin over the driver order panel: plain
+		 * text was lost on bright skies */
+		CG_ModernHUD_DrawFPS( fps );
 	}
 
 	return y + BIGCHAR_HEIGHT + 4;
@@ -2421,8 +1211,6 @@ static void CG_DrawUpperRight(stereoFrame_t stereoFrame)
     
     CG_SetScreenPlacement(PLACE_RIGHT, PLACE_TOP);
 
-	y = CG_DrawUpperRightHUD( y );
-
 	if ( cgs.gametype != GT_CTF && cgs.gametype != GT_CTF4 &&
 	     cgs.gametype != GT_DOMINATION &&
 	     cgs.gametype != GT_KOTH &&
@@ -2455,283 +1243,6 @@ static void CG_DrawUpperRight(stereoFrame_t stereoFrame)
 */
 
 /*
-================================================
-CG_DrawScores - Draw the small two score display
-================================================
-*/
-#ifndef MISSIONPACK
-
-float CG_DrawScores( float x, float y ) {
-
-	const char	*s;
-	int			s1, s2, score;
-	int			s3, s4, w;
-	int			v;
-	vec4_t		color;
-	float		y1;
-	gitem_t		*item;
-
-	if ( !cg_drawScores.integer ) {
-		return y;
-	}
-
-	s1 = cgs.scores1;
-	s2 = cgs.scores2;
-	s3 = cgs.scores3;
-	s4 = cgs.scores4;
-
-	y1 = y + 18;
-
-	if ( cgs.gametype == GT_SINGLE_PLAYER ) {
-		const char	*totalString;
-		const char	*bestLapString;
-		int		finishTime;
-		int		runningTime;
-		centity_t	*cent;
-
-		cent = &cg_entities[cg.clientNum];
-		finishTime = cent->finishRaceTime ? cent->finishRaceTime : cg.time;
-		runningTime = ( cent->startRaceTime && finishTime > cent->startRaceTime ) ? finishTime - cent->startRaceTime : 0;
-
-		CG_FillRect( x - 80, y, 96, 18, bgColor );
-
-		totalString = runningTime > 0 ? getStringForTimePrecise( runningTime ) : "--:--.--";
-		bestLapString = cent->bestLapTime > 0 ? getStringForTimePrecise( cent->bestLapTime ) : "--:--.--";
-
-		s = va( "TIME %s", totalString );
-		w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-		x -= w;
-		CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		s = va( "BEST %s", bestLapString );
-		w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-		x -= w;
-		CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		return y;
-	}
-
-	// draw from the right side to left
-	if ( cgs.gametype >= GT_TEAM ) {
-
-		CG_FillRect( x - 80, y, 96, 18, bgColor );
-
-        if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_KOTH ) {
-			// draw yellow
-			color[0] = 1.0f;
-			color[1] = 1.0f;
-			color[2] = 0.0f;
-			color[3] = 0.33f;
-			s = va( "%2i", s4 );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-			CG_FillRect( x+1, y+1, w-2, 16, color );
-			if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_YELLOW ) {
-				CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-			}
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-			if( cgs.gametype == GT_CTF4 ) {
-				if (cgs.yellowflag >= 0 && cgs.yellowflag <= 2) {
-					item = BG_FindItemForPowerup(PW_YELLOWFLAG);
-					if (item) {
-						y1 = y + TINYCHAR_HEIGHT + 8;
-						CG_DrawPic( x+1, y1+1, w-2, 16, cgs.media.yellowFlagShader[cgs.yellowflag] );
-					}
-				}
-			}
-
-			// draw green
-			color[0] = 0.0f;
-			color[1] = 1.0f;
-			color[2] = 0.0f;
-			color[3] = 0.33f;
-			s = va( "%2i", s3 );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-			CG_FillRect( x+1, y+1, w-2, 16, color );
-			if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_GREEN ) {
-				CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-			}
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-			if( cgs.gametype == GT_CTF4 ) {
-				if (cgs.greenflag >= 0 && cgs.greenflag <= 2) {
-					item = BG_FindItemForPowerup(PW_GREENFLAG);
-					if (item) {
-						y1 = y + TINYCHAR_HEIGHT + 8;
-						CG_DrawPic( x+1, y1+1, w-2, 16, cgs.media.greenFlagShader[cgs.greenflag] );
-					}
-				}
-			}
-		}
-
-		color[0] = 0.0f;
-		color[1] = 0.0f;
-		color[2] = 1.0f;
-		color[3] = 0.33f;
-		s = va( "%2i", s2 );
-		w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-		x -= w;
-        
-		CG_FillRect( x+1, y+1, w-2, 16, color );
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE ) {
-			CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-
-		}
-
-		CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTF4 ) {
-			if (cgs.blueflag >= 0 && cgs.blueflag <= 2) {
-				item = BG_FindItemForPowerup(PW_BLUEFLAG);
-				if (item) {
-					y1 = y + TINYCHAR_HEIGHT + 8;
-					CG_DrawPic( x+1, y1+1, w-2, 16, cgs.media.blueFlagShader[cgs.blueflag] );
-				}
-			}
-		}
-
-		color[0] = 1.0f;
-		color[1] = 0.0f;
-		color[2] = 0.0f;
-		color[3] = 0.33f;
-		s = va( "%2i", s1 );
-		w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-		x -= w;
-
-		CG_FillRect( x+1, y+1, w-2, 16, color );
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
-
-			CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-
-		}
-
-		CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTF4 ) {
-			if (cgs.redflag >= 0 && cgs.redflag <= 2) {
-				item = BG_FindItemForPowerup(PW_REDFLAG);
-				if (item) {
-					y1 = y + TINYCHAR_HEIGHT + 8;
-					CG_DrawPic( x+1, y1+1, w-2, 16, cgs.media.redFlagShader[cgs.redflag] );
-				}
-			}
-		}
-
-#ifdef MISSIONPACK
-		if ( cgs.gametype == GT_1FCTF ) {
-			// Display flag status
-			item = BG_FindItemForPowerup( PW_NEUTRALFLAG );
-
-			if (item) {
-				y1 = y - BIGCHAR_HEIGHT - 8;
-				if( cgs.flagStatus >= 0 && cgs.flagStatus <= 3 ) {
-					CG_DrawPic( x, y1-4, w, BIGCHAR_HEIGHT+8, cgs.media.flagShader[cgs.flagStatus] );
-				}
-			}
-		}
-#endif
-		if ( cgs.gametype >= GT_CTF ) {
-			v = cgs.capturelimit;
-		} else {
-			v = cgs.fraglimit;
-		}
-
-		if ( v && !isRallyRace()) {
-
-			s = va( "%2i", v );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		}
-
-	} else {
-		qboolean	spectator;
-
-		CG_FillRect( x - 80, y, 96, 18, bgColor );
-
-		score = cg.snap->ps.persistant[PERS_SCORE];
-		spectator = ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR );
-
-		// always show your score in the second box if not in first place
-		if ( s1 != score ) {
-			s2 = score;
-		}
-		if ( s2 != SCORE_NOT_PRESENT ) {
-			s = va( "%2i", s2 );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-			if ( !spectator && score == s2 && score != s1 ) {
-				color[0] = 1.0f;
-				color[1] = 0.0f;
-				color[2] = 0.0f;
-				color[3] = 0.33f;
-
-				CG_FillRect( x+1, y+1, w-2, 16, color );
-				CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-
-			} else {
-				color[0] = 0.5f;
-				color[1] = 0.5f;
-				color[2] = 0.5f;
-				color[3] = 0.33f;
-
-				CG_FillRect( x+1, y+1, w-2, 16, color );
-
-			}	
-
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		}
-
-		// first place
-		if ( s1 != SCORE_NOT_PRESENT ) {
-			s = va( "%2i", s1 );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-			if ( !spectator && score == s1 ) {
-				color[0] = 0.0f;
-				color[1] = 0.0f;
-				color[2] = 1.0f;
-				color[3] = 0.33f;
-
-				CG_FillRect( x+1, y+1, w-2, 16, color );
-				CG_DrawPic( x+1, y+1, w-2, 16, cgs.media.selectShader );
-
-			} else {
-				color[0] = 0.5f;
-				color[1] = 0.5f;
-				color[2] = 0.5f;
-				color[3] = 0.33f;
-
-				CG_FillRect( x+1, y+1, w-2, 16, color );
-
-			}	
-
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		}
-
-		if ( cgs.fraglimit ) {
-			s = va( "%2i", cgs.fraglimit );
-			w = CG_DrawStrlen( s ) * TINYCHAR_WIDTH + 8;
-			x -= w;
-
-			CG_DrawTinyDigitalString( x + 4, y+4, s, 1.0F);
-
-		}
-
-	}
-
-	return y1;
-
-}
-#endif // MISSIONPACK
-
-/*
 =================
 CG_DrawLowerRight
 =================
@@ -2755,52 +1266,6 @@ static void CG_DrawLowerRight( void ) {
 #endif // MISSIONPACK
 
 /*
-=================
-CG_DrawPickupItem
-=================
-*/
-#ifndef MISSIONPACK
-static int CG_DrawPickupItem( int y ) {
-	int		value;
-	float	*fadeColor;
-    float	iconSize, charWidth, charHeight;
-
-	if ( cg_drawPickups.value <= 0 ) {
-		return y;
-	}
-	/* The telemetry HUD owns the centered, queued pickup toast. */
-	if ( cg_drawStatus.integer &&
-	     ( cgs.gametype != GT_DERBY || cg_hudShowDerbyVehicle.integer ) ) {
-		return y;
-	}
-
-	if ( cg.snap->ps.stats[STAT_HEALTH] <= 0 ) {
-		return y;
-	}
-
-	iconSize = ICON_SIZE*cg_drawPickups.value;
-	charWidth = BIGCHAR_WIDTH*cg_drawPickups.value;
-	charHeight = BIGCHAR_HEIGHT*cg_drawPickups.value;
-
-	y -= iconSize;
-
-	value = cg.itemPickup;
-	if ( value ) {
-		fadeColor = CG_FadeColor( cg.itemPickupTime, 3000 );
-		if ( fadeColor ) {
-			CG_RegisterItemVisuals( value );
-			trap_R_SetColor( fadeColor );
-			CG_DrawPic( 8, y, iconSize, iconSize, cg_items[ value ].icon );
-			CG_DrawStringExt( iconSize + 16, y + (iconSize/2 - charHeight/2), bg_itemlist[ value ].pickup_name, fadeColor, qfalse, qtrue, charWidth, charHeight, 0 );
-			trap_R_SetColor( NULL );
-		}
-	}
-	
-	return y;
-}
-#endif // MISSIONPACK
-
-/*
 ================
 CG_DrawLowerLeft
 ================
@@ -2816,19 +1281,9 @@ static void CG_DrawLowerLeft( void ) {
 	if (y > 404)
 		y = 404;
 
-	y = CG_DrawLowerLeftHUD( y );
-
 	if ( cgs.gametype >= GT_TEAM && cg_drawTeamOverlay.integer == 3 ) {
-		y = CG_DrawTeamOverlay( y, qfalse, qfalse );
-	} 
-
-	/* Derby: vehicle state panel sits at bottom-left (y=376);
-	   move pickup overlay above it so they don't overlap. */
-	if ( cgs.gametype == GT_DERBY && y > 376 ) {
-		y = 376;
+		CG_DrawTeamOverlay( y, qfalse, qfalse );
 	}
-
-	CG_DrawPickupItem( y );
 }
 #endif // MISSIONPACK
 
@@ -2906,43 +1361,169 @@ CG_DrawHoldableItem
 ===================
 */
 #ifndef MISSIONPACK
-static void CG_DrawHoldableItem( void ) { 
-	int		value;
-	screenPlacement_e savedHorizontalPlacement;
-	screenPlacement_e savedVerticalPlacement;
-	vec4_t panelColor = { 0.008f, 0.012f, 0.016f, 0.50f };
+/* Stable positions match the numbered keyboard shortcuts. */
+static const float trunkDirection[TRUNK_ITEM_COUNT][2] = {
+	{ 0, -1 }, { 0.866f, 0.5f }, { -0.866f, 0.5f }
+};
+static const char *const trunkLabel[TRUNK_ITEM_COUNT] = { "FUEL CAN", "TELEPORTER", "REPAIR KIT" };
+
+qboolean CG_TrunkKeyEvent( int key ) {
+	int mask, slot, step, i;
+	if ( !cg.trunkOpen ) return qfalse;
+	if ( key == K_ESCAPE ) {
+		cg.trunkOpen = qfalse;
+		return qtrue;
+	}
+	if ( key != K_MWHEELUP && key != K_MWHEELDOWN ) return qfalse;
+	mask = cg.snap ? BG_TrunkMask( cg.snap->ps.stats[STAT_HOLDABLE_ITEM] ) : 0;
+	slot = cg.trunkSelected;
+	step = key == K_MWHEELUP ? TRUNK_ITEM_COUNT - 1 : 1;
+	for ( i = 0; i < TRUNK_ITEM_COUNT; i++ ) {
+		slot = ( slot + step ) % TRUNK_ITEM_COUNT;
+		if ( mask & ( 1 << slot ) ) {
+			cg.trunkSelected = slot;
+			break;
+		}
+	}
+	return qtrue;
+}
+
+/*
+ * The wheel uses the telemetry HUD language: dark translucent panels, a thin
+ * cool-grey outline and a bright rim on the active slot.  The round shapes come
+ * from anti-aliased masks (tools/generate_trunk_wheel.py) that are tinted here;
+ * every mask covers the whole TRUNK_WHEEL_BOX square around the centre.
+ */
+#define TRUNK_WHEEL_X			590.0f
+#define TRUNK_WHEEL_Y			( RALLY_HUD_OVERLAY_BOTTOM - 68.0f )
+#define TRUNK_WHEEL_BOX			72.0f
+#define TRUNK_WHEEL_ICON_RADIUS	22.5f
+#define TRUNK_WHEEL_FADE_TIME	100
+
+static void CG_DrawTrunkMask( qhandle_t mask, const float *color ) {
+	if ( !mask ) return;
+	trap_R_SetColor( color );
+	CG_DrawPic( TRUNK_WHEEL_X - TRUNK_WHEEL_BOX * 0.5f, TRUNK_WHEEL_Y - TRUNK_WHEEL_BOX * 0.5f,
+		TRUNK_WHEEL_BOX, TRUNK_WHEEL_BOX, mask );
+}
+
+static void CG_DrawTrunkWheel( int mask ) {
+	vec4_t fillColor = { 0.008f, 0.012f, 0.016f, 0.74f };
+	vec4_t emptyColor = { 0.008f, 0.012f, 0.016f, 0.36f };
+	vec4_t selectedColor = { 0.070f, 0.120f, 0.160f, 0.90f };
+	vec4_t outlineColor = { 0.240f, 0.340f, 0.360f, 0.78f };
+	vec4_t edgeColor = { 0.380f, 0.820f, 1.000f, 1.00f };
+	vec4_t iconColor = { 1.00f, 1.00f, 1.00f, 0.80f };
+	vec4_t iconSelectedColor = { 1.00f, 1.00f, 1.00f, 1.00f };
+	vec4_t iconEmptyColor = { 0.480f, 0.610f, 0.650f, 0.30f };
+	vec4_t labelPanelColor = { 0.008f, 0.012f, 0.016f, 0.76f };
 	vec4_t accentColor = { Q3RALLY_ACCENT_RED, Q3RALLY_ACCENT_GREEN,
 	                        Q3RALLY_ACCENT_BLUE, 0.78f };
-	vec4_t useColor = { 0.650f, 0.780f, 0.810f, 0.90f };
+	vec4_t textColor = { 0.88f, 0.95f, 0.97f, 1.00f };
+	const char *label;
+	float alpha, size, x, y;
+	int i, width;
 
-	value = cg.snap->ps.stats[STAT_HOLDABLE_ITEM];
-	if ( !value ) {
-		return;
+	alpha = (float)( cg.time - cg.trunkOpenTime ) / TRUNK_WHEEL_FADE_TIME;
+	if ( alpha > 1.0f ) alpha = 1.0f;
+	if ( alpha < 0.0f ) alpha = 0.0f;
+	fillColor[3] *= alpha;
+	emptyColor[3] *= alpha;
+	selectedColor[3] *= alpha;
+	outlineColor[3] *= alpha;
+	edgeColor[3] *= alpha;
+	iconColor[3] *= alpha;
+	iconSelectedColor[3] *= alpha;
+	iconEmptyColor[3] *= alpha;
+	labelPanelColor[3] *= alpha;
+	accentColor[3] *= alpha;
+	textColor[3] *= alpha;
+
+	for ( i = 0; i < TRUNK_ITEM_COUNT; i++ ) {
+		qboolean owned = ( mask & ( 1 << i ) ) != 0;
+		CG_DrawTrunkMask( cgs.media.trunkSectorShader[i],
+			!owned ? emptyColor : ( i == cg.trunkSelected ? selectedColor : fillColor ) );
 	}
-	CG_RegisterItemVisuals( value );
+	CG_DrawTrunkMask( cgs.media.trunkOutlineShader, outlineColor );
+	CG_DrawTrunkMask( cgs.media.trunkEdgeShader[cg.trunkSelected], edgeColor );
 
-	/* Keep the legacy placement as a fallback when the telemetry strip is off. */
-	if ( !cg_drawStatus.integer ||
-	     ( cgs.gametype == GT_DERBY && !cg_hudShowDerbyVehicle.integer ) ) {
-		CG_SetScreenPlacement( PLACE_RIGHT, PLACE_CENTER );
-		CG_DrawPic( 640 - ICON_SIZE, ( SCREEN_HEIGHT - ICON_SIZE ) / 2,
-		            ICON_SIZE, ICON_SIZE, cg_items[value].icon );
-		return;
+	for ( i = 0; i < TRUNK_ITEM_COUNT; i++ ) {
+		gitem_t *item = BG_FindItemForHoldable( bg_trunkItems[i] );
+		int index = item - bg_itemlist;
+		qboolean owned = ( mask & ( 1 << i ) ) != 0;
+		size = owned && i == cg.trunkSelected ? 16.0f : 13.0f;
+		x = TRUNK_WHEEL_X + trunkDirection[i][0] * TRUNK_WHEEL_ICON_RADIUS;
+		y = TRUNK_WHEEL_Y + trunkDirection[i][1] * TRUNK_WHEEL_ICON_RADIUS;
+		CG_RegisterItemVisuals( index );
+		trap_R_SetColor( !owned ? iconEmptyColor :
+			( i == cg.trunkSelected ? iconSelectedColor : iconColor ) );
+		CG_DrawPic( x - size * 0.5f, y - size * 0.5f, size, size, cg_items[index].icon );
 	}
-
-	savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-	savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_BOTTOM );
-	CG_FillRect( 570, RALLY_HUD_OVERLAY_BOTTOM - 18, 60, 18, panelColor );
-	CG_FillRect( 570, RALLY_HUD_OVERLAY_BOTTOM - 18, 60, 1,
-	             accentColor );
 	trap_R_SetColor( NULL );
-	CG_DrawPic( 576, RALLY_HUD_OVERLAY_BOTTOM - 15, 12, 12, cg_items[value].icon );
-	CG_DrawIngameString( 625, RALLY_HUD_OVERLAY_BOTTOM - 14, "USE",
-	                     UI_RIGHT | UI_SMALLFONT, 0.46f, useColor );
-	CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
 
+	/* Name tag in the toast style, between the wheel and the trunk strip. */
+	label = trunkLabel[cg.trunkSelected];
+	width = CG_IngameStringWidth( label, UI_SMALLFONT, 0.46f ) + 12;
+	x = TRUNK_WHEEL_X - width * 0.5f;
+	y = RALLY_HUD_OVERLAY_BOTTOM - 33.0f;
+	CG_FillRect( x, y, width, 12, labelPanelColor );
+	CG_FillRect( x, y, width, 1, accentColor );
+	CG_DrawIngameString( (int)TRUNK_WHEEL_X, (int)y + 3, label,
+		UI_CENTER | UI_SMALLFONT, 0.46f, textColor );
 }
+
+static void CG_TrunkFrame( void ) {
+	usercmd_t cmd;
+	qboolean held = qfalse, pressed, available;
+	int mask, i, catcher;
+	screenPlacement_e horizontal, vertical;
+
+	if ( trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) ) {
+		held = ( cmd.buttons & BUTTON_USE_HOLDABLE ) != 0;
+	}
+	pressed = held && !cg.trunkUseHeld;
+	cg.trunkUseHeld = held;
+	catcher = trap_Key_GetCatcher();
+	mask = BG_TrunkMask( cg.snap->ps.stats[STAT_HOLDABLE_ITEM] );
+	available = mask && cg_draw2D.integer && !cg.levelShot && !cg.demoPlayback &&
+		!cg.showScores && cg.snap->ps.pm_type == PM_NORMAL && cg.snap->ps.stats[STAT_HEALTH] > 0 &&
+		cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) &&
+		!isRaceObserver( cg.snap->ps.clientNum ) && !CG_IntroCam_IsActive() && !CG_Autoball_IntroActive();
+	if ( available && ( isRallyRace() || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS ) &&
+	     !cg_entities[cg.snap->ps.clientNum].startRaceTime ) {
+		available = qfalse;
+	}
+	if ( !available || catcher ) {
+		cg.trunkOpen = qfalse;
+		return;
+	}
+	if ( pressed && cg.trunkOpen ) {
+		if ( mask & ( 1 << cg.trunkSelected ) ) {
+			trap_SendClientCommand( va( "trunkuse %d", cg.trunkSelected + 1 ) );
+		}
+		cg.trunkOpen = qfalse;
+		return;
+	}
+	if ( pressed ) {
+		cg.trunkOpen = qtrue;
+		cg.trunkOpenTime = cg.time;
+	}
+	if ( !cg.trunkOpen ) return;
+	if ( !( mask & ( 1 << cg.trunkSelected ) ) ) {
+		for ( i = 0; i < TRUNK_ITEM_COUNT; i++ ) {
+			if ( mask & ( 1 << i ) ) break;
+		}
+		cg.trunkSelected = i;
+	}
+
+	horizontal = CG_GetScreenHorizontalPlacement();
+	vertical = CG_GetScreenVerticalPlacement();
+	/* Same placement as the trunk strip below, so both line up on widescreen. */
+	CG_SetScreenPlacement( PLACE_CENTER, PLACE_BOTTOM );
+	CG_DrawTrunkWheel( mask );
+	CG_SetScreenPlacement( horizontal, vertical );
+}
+
 #endif // MISSIONPACK
 
 
@@ -3524,19 +2105,8 @@ CG_DrawSpectator
 =================
 */
 static void CG_DrawSpectator(void) {
-    CG_SetScreenPlacement(PLACE_CENTER, PLACE_BOTTOM);
-	CG_DrawIngameString(320, 440, "Spectator", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 1.0f, colorWhite);
-// Q3Rally Code Start - removed gametype
-/*
-	if ( cgs.gametype == GT_TOURNAMENT ) {
-		CG_DrawIngameString(320, 460, "Waiting to play", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 0.8f, colorWhite);
-	}
-	else
-*/
-// Q3Rally Code END
-	if ( cgs.gametype >= GT_TEAM ) {
-		CG_DrawIngameString(320, 460, "Press ESC and use the START menu to play", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 0.8f, colorWhite);
-	}
+	/* following a driver: CG_DrawFollow has it */
+	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) CG_ModernHUD_DrawSpectator();
 }
 
 /*
@@ -3545,8 +2115,6 @@ CG_DrawVote
 ===========
 */
 static void CG_DrawVote(void) {
-	char	*s;
-	int		sec;
 
 	if ( !cgs.voteTime ) {
 		return;
@@ -3560,19 +2128,8 @@ static void CG_DrawVote(void) {
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 	}
 
-	sec = ( VOTE_TIME - ( cg.time - cgs.voteTime ) ) / 1000;
-	if ( sec < 0 ) {
-		sec = 0;
-	}
-#ifdef MISSIONPACK
-	s = va("VOTE(%i):%s yes:%i no:%i", sec, cgs.voteString, cgs.voteYes, cgs.voteNo);
-	CG_DrawSmallString( 0, 58, s, 1.0F );
-	s = "or press ESC then click Vote";
-	CG_DrawSmallString( 0, 58 + SMALLCHAR_HEIGHT + 2, s, 1.0F );
-#else
-	s = va("VOTE(%i):%s yes:%i no:%i", sec, cgs.voteString, cgs.voteYes, cgs.voteNo );
-	CG_DrawSmallString( 0, 58, s, 1.0F );
-#endif
+	CG_ModernHUD_DrawVote( "Vote", cgs.voteString, cgs.voteTime, cgs.voteYes, cgs.voteNo,
+		( cg.snap && ( cg.snap->ps.eFlags & EF_VOTED ) ) ? qtrue : qfalse, "vote yes", "vote no" );
 }
 
 /*
@@ -3581,8 +2138,8 @@ CG_DrawTeamVote
 ===============
 */
 static void CG_DrawTeamVote(void) {
-	char	*s;
-	int		sec, cs_offset;
+	const char	*subject;
+	int			cs_offset;
 
 	if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED )
 		cs_offset = 0;
@@ -3603,13 +2160,17 @@ static void CG_DrawTeamVote(void) {
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 	}
 
-	sec = ( VOTE_TIME - ( cg.time - cgs.teamVoteTime[cs_offset] ) ) / 1000;
-	if ( sec < 0 ) {
-		sec = 0;
+	// "leader 3": who the team wants to lead it
+	subject = cgs.teamVoteString[cs_offset];
+	if ( !Q_stricmpn( subject, "leader ", 7 ) ) {
+		int leader = atoi( subject + 7 );
+		if ( leader >= 0 && leader < MAX_CLIENTS && cgs.clientinfo[leader].infoValid ) {
+			subject = va( "Team leader: %s", cgs.clientinfo[leader].name );
+		}
 	}
-	s = va("TEAMVOTE(%i):%s yes:%i no:%i", sec, cgs.teamVoteString[cs_offset],
-							cgs.teamVoteYes[cs_offset], cgs.teamVoteNo[cs_offset] );
-	CG_DrawSmallString( 0, 90, s, 1.0F );
+	CG_ModernHUD_DrawVote( "Team vote", subject, cgs.teamVoteTime[cs_offset], cgs.teamVoteYes[cs_offset],
+		cgs.teamVoteNo[cs_offset], ( cg.snap && ( cg.snap->ps.eFlags & EF_TEAMVOTED ) ) ? qtrue : qfalse,
+		"teamvote yes", "teamvote no" );
 }
 
 
@@ -3674,7 +2235,8 @@ static qboolean CG_DrawScoreboard( void ) {
 
 	return qtrue;
 #else
-	return CG_DrawOldScoreboard();
+	/* the v0.9 table: only with TAB (not when wrecked), and between maps */
+	return CG_ModernHUD_DrawTab();
 #endif
 }
 
@@ -3697,20 +2259,31 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 #endif
 	cg.scoreFadeTime = cg.time;
 
-// Q3Rally Code Start
-	cg.scoreBoardShowing = CG_DrawHUD();
-	CG_DrawHUDOptionsMenu();
-	CG_LadderGhost_DrawPicker();
-	CG_GhostRace_DrawResultBanner();
-
-	if ( stereoFrame == STEREO_CENTER ) {
-		CG_JukeboxFrame();
-		CG_JukeboxDraw( 8.0f, (float)(RALLY_HUD_OVERLAY_BOTTOM - 42), 252.0f, 42.0f );
+	/* a drag tournament: the bracket (after the final: the podium) once the
+	 * match's own result had its moment */
+	if ( CG_ModernHUD_EndActive() && cgs.gametype == GT_DRAG && CG_DragTourneyDue() ) {
+		CG_ModernHUD_DrawTourney();
+		CG_ModernHUD_DrawPodiumVote( MH_VOTE_CENTRED );
+		cg.scoreBoardShowing = qtrue;
+		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
+		return;
+	}
+	/* the v0.9 end screen; TAB shows the scoreboard */
+	if ( CG_ModernHUD_EndActive() && !cg.showScores ) {
+		CG_ModernHUD_DrawEnd();
+		CG_ModernHUD_DrawPodiumVote( MH_VOTE_END );
+		cg.scoreBoardShowing = qtrue;
+		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
+		return;
 	}
 
-	if (!cg.scoreBoardShowing)
-// Q3Rally Code END
-		cg.scoreBoardShowing = CG_DrawScoreboard();
+	/* TAB, or a mode without an end screen: the table */
+	cg.scoreBoardShowing = CG_DrawScoreboard();
+	CG_ModernHUD_DrawPodiumVote( MH_VOTE_TABLE );
+	CG_DrawHUDOptionsMenu();
+	if ( stereoFrame == STEREO_CENTER ) {
+		CG_JukeboxFrame();
+	}
 }
 
 /*
@@ -3719,9 +2292,6 @@ CG_DrawFollow
 =============
 */
 static qboolean CG_DrawFollow( void ) {
-	vec4_t		color;
-	const char	*name;
-
 	if ( !(cg.snap->ps.pm_flags & PMF_FOLLOW) ) {
 		return qfalse;
 	}
@@ -3730,22 +2300,7 @@ static qboolean CG_DrawFollow( void ) {
 	if ( CG_IntroCam_IsActive() ) {
 		return qfalse;
 	}
-    
-    CG_SetScreenPlacement(PLACE_CENTER, PLACE_TOP);
-    
-	color[0] = 1;
-	color[1] = 1;
-	color[2] = 1;
-	color[3] = 1;
-
-
-	CG_DrawIngameString(320, 24, "Following", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 0.8f, color);
-
-	name = cgs.clientinfo[ cg.snap->ps.clientNum ].name;
-
-
-	CG_DrawIngameString(320, 42, name, UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 1.0f, color);
-
+	CG_ModernHUD_DrawSpectator();
 	return qtrue;
 }
 
@@ -3758,7 +2313,6 @@ CG_DrawAmmoWarning
 */
 static void CG_DrawAmmoWarning( void ) {
 	const char	*s;
-	int			w;
 
 // Q3Rally Code Start
 	if (isRallyNonDMRace() || cgs.gametype == GT_DERBY){
@@ -3778,16 +2332,13 @@ static void CG_DrawAmmoWarning( void ) {
 		return;
 	}
 
-    CG_SetScreenPlacement(PLACE_CENTER, PLACE_TOP);
-
 	if ( cg.lowAmmoWarning == 2 ) {
 		s = "OUT OF AMMO";
 	} else {
 		s = "LOW AMMO WARNING";
 	}
-	w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
-	CG_DrawBigString(320 - w / 2, 98, s, 1.0F);
-	}
+	CG_ModernHUD_DrawAmmoWarning( s, cg.lowAmmoWarning == 2 );
+}
 
 
 #ifdef MISSIONPACK
@@ -3826,103 +2377,6 @@ static void CG_DrawProxWarning( void ) {
 }
 #endif
 
-//========================
-//CG_DrawSigilLocationInfo
-//========================
-
-void CG_DrawSigilLocationInfo( vec3_t origin, vec3_t target, qhandle_t shader, vec4_t color )    {
-
-          int x = 320, y = 240;
-          int w = 320, h = 240;
-          float angle, distance;
-          vec3_t temp, angles;
-          VectorSubtract(origin, target, temp);
-          distance=VectorLength(temp);
-          VectorNormalize(temp);
-          vectoangles(temp,angles);
-          
-          angles[YAW]=AngleSubtract(cg.refdefViewAngles[YAW],angles[YAW]);
-          angle=(angles[YAW] + 180.0f)/360.0f;
-          angle -=0.25;
-          angle *= (2*M_PI);
-          w=sqrt((w*w)+(h*h));
-          x +=cos(angle)*w;
-          y +=sin(angle)*w;
-          
-          if (x<15)
-                  x=15;
-          else {
-        
-          if (x>605)
-                  x=605;
-        }
-        if (y<20)
-                y=20;
-        else 
-          {
-            if (y>440)
-                    y=440;
-        }
-        CG_DrawPic( x, y, 20, 20, shader );
-        CG_DrawStringExt( x-50, y+20, va("%10.2f",distance/100.0), color, qtrue, qfalse, TINYCHAR_WIDTH, TINYCHAR_HEIGHT, 0 );
-    }
-
-//=====================
-//CG_DrawSigilLocations
-//=====================
-
-static void CG_DrawSigilLocations( void ) {
-          snapshot_t *snap;
-          int i;
-          vec3_t origin, end;
-          int redSigil, blueSigil, greenSigil, yellowSigil, whiteSigil;
-
-          if ( cgs.gametype != GT_DOMINATION)
-            return;
-          if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR )
-            return; 
-      
-          if ( cg.nextSnap && (!cg.nextFrameTeleport && !cg.thisFrameTeleport))
-            
-            snap = cg.nextSnap;
-          else
-            snap = cg.snap;
-      
-      VectorCopy(cg.snap->ps.origin,origin);
-      redSigil = ITEM_INDEX( BG_FindItemForPowerup( PW_SIGILRED ) );
-      blueSigil = ITEM_INDEX( BG_FindItemForPowerup( PW_SIGILBLUE ) );
-      greenSigil = ITEM_INDEX( BG_FindItemForPowerup( PW_SIGILGREEN ) );
-      yellowSigil = ITEM_INDEX( BG_FindItemForPowerup( PW_SIGILYELLOW ) );
-      whiteSigil = ITEM_INDEX( BG_FindItemForPowerup( PW_SIGILWHITE ) );
-      
-      for ( i = 0; i < snap->numEntities; i++ )
-    {
-    
-    centity_t *target = &cg_entities[snap->entities[i].number];
-    if (target->currentState.eType != ET_ITEM)
-    continue;
-
-    if ( target->currentState.modelindex != redSigil && target->currentState.modelindex != blueSigil && target->currentState.modelindex != greenSigil && target->currentState.modelindex != yellowSigil && target->currentState.modelindex != whiteSigil )
-    continue;
-    
-    VectorCopy(target->lerpOrigin,end);
-    
-    if (target->currentState.modelindex == redSigil)
-        CG_DrawSigilLocationInfo(origin, end, cgs.media.redsigilShader, colorRed);
-    
-    else if (target->currentState.modelindex == blueSigil)
-        CG_DrawSigilLocationInfo(origin, end, cgs.media.bluesigilShader, colorBlue);
-    
-    else if (target->currentState.modelindex == greenSigil)
-        CG_DrawSigilLocationInfo(origin, end, cgs.media.greensigilShader, colorGreen);
-        
-    else if (target->currentState.modelindex == yellowSigil)
-        CG_DrawSigilLocationInfo(origin, end, cgs.media.yellowsigilShader, colorYellow);
-        
-    else if (target->currentState.modelindex == whiteSigil)
-        CG_DrawSigilLocationInfo(origin, end, cgs.media.sigilShader, colorWhite);
-    }
-  }
 //==================================================================================
 #ifdef MISSIONPACK
 /* 
@@ -3990,6 +2444,10 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 		return;
 	}
 
+	if ( !cg_draw2D.integer || !cg_drawStatus.integer ) {
+		CG_ModernHUD_DrawTutorial();
+	}
+
 	if ( cg_draw2D.integer == 0 ) {
 		return;
 	}
@@ -4052,19 +2510,14 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 			CG_DrawCrosshairNames();
 			CG_DrawWeaponSelect();
 
-#ifndef MISSIONPACK
-                        CG_DrawHoldableItem();
-#else
-
-#endif
                         /* Rewards, achievements and rank changes draw from the
                          * same serialized HUD toast lane as pickups. */
                 }
         }
 
-	CG_DrawKOTH_RespawnWave_Internal();
 	CG_DrawKOTH_LossFlash();
 	CG_Autoball_Draw2D();
+	CG_ModernHUD_DrawChat();	/* the chat under the card */
 
 	if ( cgs.gametype >= GT_TEAM ) {
 #ifndef MISSIONPACK
@@ -4077,12 +2530,8 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 
 	CG_DrawLagometer();
 
-	if (cg_sigilLocator.integer == 1)
-		CG_DrawSigilLocations();
-
 	if ( stereoFrame == STEREO_CENTER ) {
 		CG_JukeboxFrame();
-		CG_JukeboxDraw( 8.0f, (float)(RALLY_HUD_OVERLAY_BOTTOM - 42), 252.0f, 42.0f );
 	}
 
 #ifdef MISSIONPACK
@@ -4101,7 +2550,6 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 	CG_DrawFollow();
 
 	cg.scoreBoardShowing = CG_DrawHUD();
-	CG_DrawHUDOptionsMenu();
 	CG_LadderGhost_DrawPicker();
 	CG_GhostRace_DrawResultBanner();
 
@@ -4112,12 +2560,11 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 		cg.scoreBoardShowing = CG_DrawScoreboard();
 
 	if ( !cg.scoreBoardShowing) {
-		CG_DrawCenterString();
-
-		CG_DrawRaceCountDown();
-
+		CG_ModernHUD_DrawMessages();
 	}
 
+	/* the HUD options over everything, the big messages too */
+	CG_DrawHUDOptionsMenu();
 }
 
 
@@ -4153,16 +2600,15 @@ void CG_DrawActive( stereoFrame_t stereoView ) {
 	trap_R_RenderScene( &cg.refdef );
 
 // Q3Rally Code Start
-	if ( !CG_IntroCam_IsActive() ) {
-		if ( !cg.scoreBoardShowing )
-			CG_DrawRearviewMirror( 170, 10, 300, 75);
+	CG_ModernHUD_DrawViews();	/* the rear view and the minimap */
+	CG_DrawLightningFlash();	/* a thunderstorm lights it all, under the HUD */
 
-		CG_DrawMMap( 0, 0, 160, 120); //TBB draw minimap function
-	}
-		
 // Q3Rally Code END
 
 	// draw status bar and other floating elements
  	CG_Draw2D(stereoView);
+#ifndef MISSIONPACK
+	CG_TrunkFrame();
+#endif
 	CG_DrawIntroCamFade();
 }

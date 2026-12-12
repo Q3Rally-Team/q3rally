@@ -40,7 +40,7 @@ DRIVER INFORMATION MENU
 #define DRIVERINFO_BACK0	"menu/art/back_0"
 #define DRIVERINFO_BACK1	"menu/art/back_1"
 
-static char* driverinfo_artlist[] = 
+static char* driverinfo_artlist[] =
 {
 	DRIVERINFO_FRAMEL,
 	DRIVERINFO_FRAMER,
@@ -366,7 +366,7 @@ static void UI_DriverInfo_Menu( void )
 	s_driverinfo.back.generic.x					= DRIVERINFO_FRAME_X + 24;
 	s_driverinfo.back.generic.y					= DRIVERINFO_ACTION_Y;
 	s_driverinfo.back.generic.id				= ID_DRIVERINFOBACK;
-	s_driverinfo.back.generic.callback			= DriverInfo_Event; 
+	s_driverinfo.back.generic.callback			= DriverInfo_Event;
 	s_driverinfo.back.string					= "Back";
 	s_driverinfo.back.color						= driverInfoTextColor;
 	s_driverinfo.back.style						= UI_LEFT | UI_SMALLFONT;
@@ -749,8 +749,21 @@ void UI_DriverInfoMenu( void )
 
 static const char *renderer_names[] = { "OpenGL 2", "OpenGL 1", NULL };
 static const char *renderer_sets[] = { "cl_renderer=opengl2", "cl_renderer=opengl1" };
-static const char *fullscreen_names[] = { "Off", "On", NULL };
-static const char *fullscreen_sets[] = { "r_fullscreen=0", "r_fullscreen=1" };
+/* Borderless: a window without frame; at the desktop resolution it covers the
+ * screen like fullscreen without the mode switch. r_noborder only matters
+ * while r_fullscreen is 0. */
+static const char *displaymode_names[] = { "Window", "Borderless", "Fullscreen", NULL };
+static const char *displaymode_sets[] = {
+	"r_fullscreen=0;r_noborder=0", "r_fullscreen=0;r_noborder=1", "r_fullscreen=1"
+};
+static const char *vsync_names[] = { "Off", "On", NULL };
+static const char *vsync_sets[] = { "r_swapInterval=0", "r_swapInterval=1" };
+/* com_maxfps 0 = no limit; any other value shows as Custom */
+static const char *fpslimit_names[] = { "30", "60", "75", "120", "144", "165", "240", "Unlimited", NULL };
+static const char *fpslimit_sets[] = {
+	"com_maxfps=30", "com_maxfps=60", "com_maxfps=75", "com_maxfps=120",
+	"com_maxfps=144", "com_maxfps=165", "com_maxfps=240", "com_maxfps=0"
+};
 static const char *aa_names[] = { "Off", "FXAA", "2x + FXAA", "4x + FXAA", "8x + FXAA", NULL };
 static const int aa_samples[] = { 0, 0, 2, 4, 8 };
 
@@ -798,7 +811,9 @@ enum {
 	GRAPHICSROW_RENDERER,
 	GRAPHICSROW_RESOLUTION,
 	GRAPHICSROW_RATIO,
-	GRAPHICSROW_FULLSCREEN,
+	GRAPHICSROW_DISPLAYMODE,
+	GRAPHICSROW_VSYNC,
+	GRAPHICSROW_FPSLIMIT,
 	GRAPHICSROW_AA,
 	GRAPHICSROW_TEXDETAIL,
 	GRAPHICSROW_FILTER,
@@ -812,7 +827,9 @@ static gfxRow_t graphicsRows[NUM_GRAPHICSROWS] = {
 	{ "Renderer", renderer_names, renderer_sets, GFXROW_RESTART },
 	{ "Resolution", NULL, NULL, GFXROW_RESTART, GraphicsOptions_ReadResolution, GraphicsOptions_ApplyResolution },
 	{ "Aspect ratio", NULL, NULL, GFXROW_RESTART, GraphicsOptions_ReadRatio, GraphicsOptions_ApplyRatio },
-	{ "Fullscreen", fullscreen_names, fullscreen_sets, GFXROW_RESTART },
+	{ "Display mode", displaymode_names, displaymode_sets, GFXROW_RESTART },
+	{ "VSync", vsync_names, vsync_sets, GFXROW_RESTART },
+	{ "Frame limit", fpslimit_names, fpslimit_sets, 0 },
 	{ "Anti-aliasing", aa_names, NULL, GFXROW_RESTART, GraphicsOptions_ReadAA, GraphicsOptions_ApplyAA },
 	{ "Texture detail", texdetail_names, texdetail_sets, GFXROW_RESTART },
 	{ "Texture filter", filter_names, filter_sets, GFXROW_RESTART },
@@ -821,7 +838,7 @@ static gfxRow_t graphicsRows[NUM_GRAPHICSROWS] = {
 
 static const gfxPageDef_t graphicsPage = {
 	"Graphics", "Quality preset, display mode and textures", "Display & quality",
-	graphicsRows, NUM_GRAPHICSROWS, 5, 0, qfalse
+	graphicsRows, NUM_GRAPHICSROWS, 6, 0, qfalse
 };
 
 
@@ -847,4 +864,10 @@ void UI_GraphicsOptionsMenu( void ) {
 	graphicsRows[GRAPHICSROW_RATIO].names = ratios;
 
 	UI_GfxPage_Push( &graphicsPage );
+}
+
+menuframework_s *UI_WebDriverInfoMenu( void ) {
+    if ( uis.activemenu != &s_driverinfo.menu ) return NULL;
+
+    return &s_driverinfo.menu;
 }

@@ -11,7 +11,7 @@ Erzeugt von `tools/maptools/make_canyonrush.py` (Python 3 + Pillow).
   Talkessel mit Felsnadeln und trockenem Kiesflussbett, Kuppen, ueberhoehte
   Kurven, Ausfahrt bergauf zum Zielportal. Sechs Checkpoints (`rally_checkpoint`
   1-6 mit `info_notnull`-Respawnpunkten), `rally_start`, `rally_finish`,
-  vier `info_player_start` und ein `info_player_deathmatch`.
+  acht `info_player_start` (zwei Reihen zu vier) und ein `info_player_deathmatch`.
 - Die Canyonwaende sind auf jedem Querschnitt steil genug, dass man nicht
   hinausfahren oder abkuerzen kann; der Generator prueft das.
 

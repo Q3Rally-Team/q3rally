@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 //
+#include "../qcommon/paintshop.h"
 #include "ui_local.h"
 
 // this file is only included when building a dll
@@ -141,6 +142,27 @@ int trap_UI_ImportAvatarPath( const char *profileName, const char *sourcePath,
 /* Latest file dropped onto the game window (consumed), 1 if there was one. */
 int trap_UI_TakeDroppedFile( char *path, int pathSize ) {
 	return syscall( UI_TAKE_DROPPED_FILE, path, pathSize );
+}
+
+int trap_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, char *paint ) {
+	return syscall( UI_PAINTSHOP_MIRROR_RECIPE, action, vehicle, recipe, paint );
+}
+
+qboolean trap_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker ) {
+	return syscall( UI_PAINTSHOP_PICK, vehicle, pick, sticker );
+}
+
+int trap_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker ) {
+	return syscall( UI_PAINTSHOP_COPY_OPPOSITE, vehicle, sticker );
+}
+
+int trap_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                           int index, paintshopStickerFrame_t *frame ) {
+	return syscall( UI_PAINTSHOP_STICKER, query, vehicle, pick, recipe, index, frame );
+}
+
+int trap_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result ) {
+	return syscall( UI_PAINTSHOP_GALLERY, action, index, text, vehicle, recipe, result );
 }
 
 qhandle_t trap_R_RegisterModel( const char *name ) {

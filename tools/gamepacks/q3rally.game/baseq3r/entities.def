@@ -284,7 +284,7 @@ Solid entity that oscillates back and forth in a linear motion. By default, it w
 speed : amount of time in seconds for one complete oscillation cycle (default 4).
 height : sets the amount of travel of the oscillation movement (default 32). 
 phase : sets the start offset of the oscillation cycle. Values must be 0 < phase < 1. Any integer phase value is the same as no offset (default 0).
-noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/drone6.wav - See Notes).
+noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/machinerydrone01.wav - See Notes).
 model2 : path/name of model to include (eg: models/mapobjects/jets/jets01.md3).
 origin : alternate method of setting XYZ origin of sound and .md3 model included with entity (See Notes).
 light : constantLight radius of .md3 model included with entity. Has no effect on the entity's brushes (default 0).
@@ -458,7 +458,7 @@ Solid entity that describes a pendulum back and forth rotation movement. Rotates
 angle : angle offset of axis of rotation from default X axis (default 0).
 speed : angle of swing arc in either direction from initial position (default 30).
 phase : sets the start offset of the swinging cycle. Values must be 0 < phase < 1. Any integer phase value is the same as no offset (default 0).
-noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/drone6.wav).
+noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/machinerydrone01.wav).
 model2 : path/name of model to include (eg: models/mapobjects/jets/jets01.md3).
 origin : alternate method of setting XYZ origin of entity's rotation axis and .md3 model included with entity (default "0 0 0" - See Notes).
 light : constantLight radius of .md3 model included with entity. Has no effect on the entity's brushes (default 0).
@@ -522,7 +522,7 @@ Target this entity with a misc_model to have the model attached to the entity (s
 Solid entity that rotates continuously. Rotates on one or multiple axes and requires an origin brush. It will always start on in the game and is not targetable.
 -------- KEYS --------
 speed : determines how fast entity rotates (default 100).
-noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/drone6.wav).
+noise : path/name of .wav file to play. Use looping sounds only (eg. sound/world/machinerydrone01.wav).
 targetname : activating trigger points to this.
 targetname2 : activating trigger points to this.
 model2 : path/name of model to include (eg: models/mapobjects/bitch/fembotbig.md3).
@@ -1904,6 +1904,26 @@ PRIVATE : only the player that activates the target will see the message.*/
 
 //=============================================================================
 
+/*QUAKED target_tutorial (0 .7 .7) (-8 -8 -8) (8 8 8) DONE RETRY HIDE
+Tutorial maps only (worldspawn "tutorial" "1"): shows a station's card in the HUD to the player who fired it.
+-------- KEYS --------
+station : which station (1 ..) of the worldspawn's "tutorialStations" (default 8).
+title : the card's title, e.g. "Handbrake".
+text : what to do. Keys by their binding in braces become the player's own key caps: "Hold {+button14} ...". On a RETRY card {speed} and {need} are the speed trap's measured and wanted speed, in the player's unit.
+what : with count: what is counted, e.g. "Barrels". Each func_breakable that targets this counts one; the last one fires target.
+count : how many.
+status : a small line under the text, e.g. "Back to the start of the straight". On a DONE card: what is next, e.g. "Handbrake at the water tower".
+spot : DONE: the targetname of a target_position where the car starts after the card (the next station's start); without it the car stays where it is. RETRY: where the car starts again at once (the station's start).
+checkpoint : DONE, RETRY: the number of the gate that comes next from the spot.
+target : fired when the card is RETRY or HIDE, when the count is full, or (DONE) when the player goes on from the card.
+targetname : the activating trigger points to this.
+-------- SPAWNFLAGS --------
+DONE : the station is done: the car stands still and a card in the middle sums it up; the text holds what was learned, lines split by |, each with a tick. Fire goes on (spot, target).
+RETRY : it failed: the label says "Try again".
+HIDE : the card goes away.*/
+
+//=============================================================================
+
 /*QUAKED target_push (.5 .5 .5) (-8 -8 -8) (8 8 8) BOUNCEPAD
 This can be used to create jump pads and launch ramps. The direction of push can be set by the "angles" key or pointing to a target_position or info_notnull entity. Unlike trigger_push, this is NOT client side predicted and must be activated by a trigger.
 -------- KEYS --------
@@ -1996,7 +2016,7 @@ notsingle : when set to 1, entity will not spawn in Single Player mode.*/
 /*QUAKED target_speaker (0 .7 .7) (-8 -8 -8) (8 8 8) LOOPED_ON LOOPED_OFF GLOBAL ACTIVATOR
 Sound generating entity that plays .wav files. Normal non-looping sounds play each time the target_speaker is triggered. Looping sounds can be set to play by themselves (no activating trigger) or be toggled on/off by a trigger.
 -------- KEYS --------
-noise : path/name of .wav file to play (eg. sound/world/growl1.wav - see Notes).
+noise : path/name of .wav file to play (eg. sound/world/wind1.wav - see Notes).
 wait : delay in seconds between each time the sound is played ("random" key must be set - see Notes).
 random : random time variance in seconds added or subtracted from "wait" delay ("wait" key must be set - see Notes).
 targetname : the activating button or trigger points to this.
@@ -2219,6 +2239,21 @@ To make a jump pad or launch ramp, place the target_position/info_notnull entity
 
 //=============================================================================
 
+/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS TURBO
+Tutorial maps only (worldspawn "tutorial" "1"): tests what the player did. Fires target once when it worked, target2 when it did not (at most every two seconds).
+-------- KEYS --------
+minspeed : a speed trap: the km/h the car needs when it drives in.
+maxspeed : STOP: at most this fast (km/h, default 10).
+wait : STOP: for this many seconds (default 0.5).
+target : fired when it worked.
+target2 : fired when it did not (too slow, lights off, NOS inactive).
+-------- SPAWNFLAGS --------
+STOP : the car has to stop in it.
+LIGHTS : the headlights have to be on.
+TURBO : NOS has to be active at the gate, in addition to any minspeed.*/
+
+//=============================================================================
+
 /*QUAKED trigger_teleport (.5 .5 .5) ?
 Touching this will teleport players to the location of the targeted misc_teleporter_dest entity. This entity allows client prediction of events.
 -------- KEYS --------
@@ -2234,7 +2269,7 @@ WEAPON_* ENTITIES
 //=============================================================================
 
 /*QUAKED weapon_bfg (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Big Freaking Gun.
+BFG Blower (BFG10K): a Roots blower with a forward-facing scoop.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2260,7 +2295,7 @@ model="models/weapons2/bfg/bfg.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_gauntlet (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Gauntlet.
+Harvester Saw (chainsaw): a harvester saw head on a hydraulic arm.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2310,7 +2345,7 @@ model="models/weapons2/grapple/grapple.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_grenadelauncher (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Grenade Launcher.
+Drum Launcher (grenade launcher): a brake disc drum and caliper breech.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2336,7 +2371,7 @@ model="models/weapons2/grenadel/grenadel.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_lightning (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Lightning Gun.
+Spark Gun (lightning gun): an ignition coil with two spark plugs.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2362,7 +2397,7 @@ model="models\weapons2\lightning\lightning.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_machinegun (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Machine Gun.
+Spotlight MG (machinegun): a rally spotlight with a three-barrel rotor.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2388,7 +2423,7 @@ model="models\weapons2\machinegun\machinegun.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_plasmagun (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Plasma gun.
+Plasma Cooler (plasma gun): an intercooler with a glowing nozzle.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2414,7 +2449,7 @@ model="models/weapons2/plasma/plasma.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_railgun (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Railgun.
+Turbo Railgun (railgun): a turbocharger and two carbon rails.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2440,7 +2475,7 @@ model="models/weapons2/railgun/railgun.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_rocketlauncher (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Rocket Launcher.
+Quad Launcher (rocket launcher): four exhaust tubes in a carbon box.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2466,7 +2501,7 @@ model="models/weapons2/rocketl/rocketl.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_shotgun (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Shotgun.
+Twin Shotgun (shotgun): a sport exhaust with two slash-cut tips.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2492,7 +2527,7 @@ model="models/weapons2/shotgun/shotgun.md3"*/
 //=============================================================================
 
 /*QUAKED weapon_flamethrower (1 0 .5) (-16 -16 -16) (16 16 16) SUSPENDED
-Flamethrower.
+Nitro Flamer (flame thrower): a pressure bottle and an afterburner nozzle.
 -------- KEYS --------
 wait : time in seconds before item respawns after being picked up (default 5, -1 = never respawn).
 random : random time variance in seconds added or subtracted from "wait" delay (default 0 - see Notes).
@@ -2561,6 +2596,7 @@ weapon/projectile impulses; vehicle impact scale only affects ramming.
 "number"	number of the checkpoint, default is 1
 "origin"	position of the player when they respawn
 "angle"	angle of player when they respawn after death
+"target2"	tutorial maps only: fired when the player passes this checkpoint in order
 
 With no spawnflags, play the checkpoint sound. MESSAGES enables checkpoint gap messages,
 SOUND enables the checkpoint sound, and SILENT explicitly disables the checkpoint sound.
@@ -2626,6 +2662,51 @@ scorer's number blink and show GOAL!, the kick-off shows KICK-OFF.
 "range"	not drawn beyond this view distance (default 9000)
 */
 
+/*QUAKED rally_startlight (1 .2 .1) (-8 -8 -8) (8 8 8)
+Start light that follows the race countdown: one red lamp more at 3, 2
+and 1, the green one at GO!, dark again a few seconds later. Purely client
+side, like rally_fx_spray. Place a misc_model with
+models/mapobjects/startlight/startlight.md3 for the housing and put this
+entity at the same origin and angle (the centre of the lamp row).
+
+-------- KEYS --------
+"angle"	yaw the lamps face, towards the grid (default 0)
+"count"	number of lamps, the last one is green (default 4, the model)
+"spacing"	distance between lamp centres (default 16, the model)
+"radius"	lens radius (default 5.5, the model)
+"range"	not drawn beyond this view distance (default 6000)
+
+To check the lamps in the editor's test map: devmap, then
+cg_startLightPreview 1, 2 or 3 (red lamps) or 4 (green), 0 = off.
+*/
+
+/*QUAKED misc_ferris_wheel (1 .5 .8) (-16 -16 -16) (16 16 16)
+Turning ferris wheel whose gondolas hang straight down from their pivots
+and swing a little (more in the wind of the weather). Purely client side,
+like rally_startlight: drawn from the game time, so every player sees the
+same angle; no collision. Build the frame (legs, axle) with brushes and keep
+the wheel out of the cars' reach.
+Wheel model: turns about its x axis, middle at the origin. Gondola model:
+hangs from its origin, pointing down -z. MD3 only reaches +-512 units: build
+a big wheel smaller and use modelscale.
+
+-------- KEYS --------
+"origin"	middle of the axle
+"angle"	yaw the axle points along (default 0)
+"model"	wheel model
+"model2"	gondola model; a * is replaced by 1..variants round the wheel
+"variants"	number of gondola models for * (default 1)
+"count"	number of gondolas (default 16)
+"radius"	axle to gondola pivot in world units (default 560)
+"modelscale"	scale of the wheel model (default 1)
+"speed"	degrees per second, negative turns the other way (default 5)
+"sway"	gondola swing in degrees, wind adds to it (default 2.5)
+"range"	not drawn beyond this view distance (default 12000)
+
+Funland's wheel: models/mapobjects/q3r_funland/ferris_wheel.md3 (modelscale
+2, radius 560) and ferris_gondola_*.md3 (variants 4).
+*/
+
 /*QUAKED item_armor_green (0 .7 0) (-16 -16 -16) (16 16 16) SUSPENDED
 */
 
@@ -2663,7 +2744,7 @@ Turbo pickup.
 -------- KEYS --------
 "count" turbo given in milliseconds (default 5000)
 "wait" respawn time in seconds (default 120; Autoball arenas use about 10 for big and 4 for small pickups)
-model="models/powerups/turbo/turbo.md3"*/
+model="models/powerups/nos/nos.md3"*/
 
 /*QUAKED rally_item_env (.3 .3 1) (-16 -16 -16) (16 16 16) SUSPENDED
 model="models/powerups/env/atomic.md3"*/
@@ -2772,6 +2853,8 @@ gravity : gravity of level (default is normal gravity: 800).
 haze : Q3Rally: haze of the map (OpenGL2): r g b distance [ground_distance ground_height ground_thickness [sun_glow]], e.g. 0.62 0.68 0.76 6000. Wins over q3r_haze in the sky shader.
 colorlut : Q3Rally: colour grading look of the map (OpenGL2), e.g. gfx/luts/warm; see gfx/luts for the looks. Without it the sky shader's q3r_colorLut or gfx/luts/q3r_default is used.
 wetness : Q3Rally: how wet the ground is without rain, 0 (dry, default) to 1 (soaked). The OpenGL2 renderer makes wet ground darker and adds reflections (puddles on asphalt).
+tutorial : Q3Rally: 1 makes the map the tutorial (a sprint): its stations show cards in the HUD (target_tutorial, trigger_tutorial), the finish shows the end card and does not end the match; no bots, no time limit, weapons allowed.
+tutorialStations : Q3Rally: how many stations the tutorial's cards count (default 8).
 weather : Q3Rally: what weather the map can have: rain, snow, "rain snow" (each shower picks one) or none (default). It falls wherever the sky is above; roofs, bridges and tunnels stay dry. Servers can force it with g_weather (0 dry, 2 rain, 3 snow).
 weatherChance : Q3Rally: share of the time with rain or snow, 0 to 100 (default 40); also the chance that a race starts in the rain.
 weatherCycle : Q3Rally: how long a shower lasts, min and max in seconds (default 90 300). Dry spells last as long times (100 - chance) / chance.

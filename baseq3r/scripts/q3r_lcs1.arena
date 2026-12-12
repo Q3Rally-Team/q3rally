@@ -1,46 +1,11 @@
 {
-//MAP FILE NAME
-map "q3r_lcs1"
-
-//IN-GAME MAP NAME
-longname "Red Rock Basin"
-
-//AUTHOR OF THE MAP
-author "insellium"
-
-//GAME TYPE SUPPORTS
-type "q3r_lcs"
-
-//CUSTOM BOTS
-bots "Chloe Jim Zack Paul Tobias Josh Tony Steve Paul Tanya Kuro"
-
-//PLAYER STARTS
-starts "16"
-
-//LAPTIME
-laptime ""
-
-//CHECKPOINTS
-checkpoints ""
-
-//OBSERVER SPOTS
-observerspots ""
-
-//WEAPONS
-weapons "All"
-
-//POWERUPS
-powerups "NOS"
-
-//REVERSABLE
-reversable ""
-
-//TRACK LENGTHS
-tracklengths ""
-
-//BOT SUPPORTS
-botsupport "Ok"
-
-//TEAMS
-teams "0"
+	map "q3r_lcs1"
+	longname "Red Rock Basin"
+	author "insellium"
+	type "q3r_lcs"
+	bots "Bobby Sam Vlad Josh Steve Janine Kuro Tanya Jim Tobias Ivan"
+	starts "16"
+	weapons "All"
+	powerups "NOS"
+	botsupport "Ok"
 }

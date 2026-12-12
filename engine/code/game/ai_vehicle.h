@@ -30,6 +30,8 @@ typedef struct {
 	int avoidUntil;
 	int progressTime;
 	vec3_t progressOrigin;
+	int movedTime;			/* last time the car really moved (not reset by recovery phases) */
+	vec3_t movedOrigin;
 	int lastLogTime;
 } bot_vehicle_state_t;
 

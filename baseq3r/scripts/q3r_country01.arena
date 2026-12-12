@@ -1,52 +1,17 @@
 {
-//MAP FILE NAME
-map "q3r_country01"
-
-//IN-GAME MAP NAME
-longname "Roll On Down The Line"
-
-//AUTHOR OF THE MAP
-author "Stecki"
-
-//GAME TYPE SUPPORTS
-type "q3r_racing q3r_team_racing q3r_elimination"
-
-//ELIMINATION READY
-elimination "1"
-
-//CUSTOM BOTS
-bots "Bee Dean Minori Zack Tanya"
-
-//PLAYER STARTS
-starts "8"
-
-//LAPS
-laps "3"
-
-//LAPTIME
-laptime "55 sec"
-
-//CHECKPOINTS
-checkpoints "19"
-
-//OBSERVER SPOTS
-observerspots "12"
-
-//WEAPONS
-weapons "0"
-
-//POWERUPS
-powerups "0"
-
-//REVERSABLE
-reversable "0"
-
-//TRACK LENGTHS
-tracklengths "2"
-
-//BOT SUPPORTS
-botsupport "Very Good!"
-
-//TEAMS
-teams "All"
+	map "q3r_country01"
+	longname "Roll On Down The Line"
+	author "Stecki"
+	type "q3r_racing q3r_team_racing q3r_elimination"
+	bots "Carla Dean Jennifer Minori Carter Bee Tanya"
+	starts "8"
+	laptime "0:55"
+	checkpoints "19"
+	observerspots "12"
+	weapons "None"
+	powerups "None"
+	reversable "0"
+	tracklengths "2"
+	botsupport "Very good"
+	teams "2"
 }

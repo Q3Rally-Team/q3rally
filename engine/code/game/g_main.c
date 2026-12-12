@@ -27,6 +27,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "g_profile.h"
 #include "bg_achievements.h"
 
+/* the ladder snapshot keeps a tier count per category (bg_ladder.h) */
+typedef char ladderAchievementCountCheck[ ( LADDER_ACHIEVEMENT_CATEGORY_COUNT == BG_ACHIEVEMENT_CATEGORY_COUNT ) ? 1 : -1 ];
+
 level_locals_t	level;
 
 typedef struct {
@@ -93,6 +96,11 @@ vmCvar_t	g_blood;
 vmCvar_t	g_podiumDist;
 vmCvar_t	g_podiumDrop;
 vmCvar_t	g_allowVote;
+vmCvar_t	g_voteAllow;
+vmCvar_t	g_voteMaps;
+vmCvar_t	g_voteDelay;
+vmCvar_t	g_podiumVote;
+vmCvar_t	g_podiumVoteTime;
 vmCvar_t	g_teamAutoJoin;
 vmCvar_t	g_teamForceBalance;
 vmCvar_t	g_banIPs;
@@ -131,6 +139,7 @@ vmCvar_t	g_enableDust;
 vmCvar_t	g_enableBreath;
 vmCvar_t	g_proxMineTimeout;
 #endif
+vmCvar_t	g_tutorial;
 // STONELANCE
 vmCvar_t	g_forceEngineStart;
 vmCvar_t	g_finishRaceDelay;
@@ -207,6 +216,9 @@ vmCvar_t	car_friction_scale;
 vmCvar_t	g_carImpactTransfer;
 vmCvar_t	g_carImpactElasticity;
 vmCvar_t	g_slipstream;
+vmCvar_t	g_dragBestOf;
+vmCvar_t	g_dragTournament;
+vmCvar_t	g_dragTournamentSize;
 vmCvar_t	g_slipstreamStrength;
 vmCvar_t	g_slipstreamDistance;
 // END
@@ -285,7 +297,12 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_podiumDist, "g_podiumDist", "80", 0, 0, qfalse },
 	{ &g_podiumDrop, "g_podiumDrop", "70", 0, 0, qfalse },
 
-	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qtrue },
+	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit weather", CVAR_ARCHIVE, 0, qtrue },
+	{ &g_voteMaps, "g_voteMaps", "", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_voteDelay, "g_voteDelay", "30", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_podiumVote, "g_podiumVote", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_podiumVoteTime, "g_podiumVoteTime", "15", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_listEntity, "g_listEntity", "0", 0, 0, qfalse },
     { &g_enableSnow, "g_enableSnow", "0", CVAR_SERVERINFO, 0, qtrue, qfalse },
 	// Q3Rally weather: 0 = always dry, 1 = as the map says, 2 = rain, 3 = snow
@@ -307,6 +324,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_enableBreath, "g_enableBreath", "0", CVAR_SERVERINFO, 0, qtrue, qfalse },
 	{ &g_proxMineTimeout, "g_proxMineTimeout", "20000", 0, 0, qfalse },
 #endif
+	{ &g_tutorial, "g_tutorial", "0", CVAR_SERVERINFO, 0, qfalse, qfalse },	/* set from the map's worldspawn */
 	{ &g_smoothClients, "g_smoothClients", "1", 0, 0, qfalse},
 // STONELANCE
 //	{ &pmove_fixed, "pmove_fixed", "0", CVAR_SYSTEMINFO, 0, qfalse},
@@ -372,6 +390,10 @@ static cvarTable_t		gameCvarTable[] = {
 	 * loses right behind another one, distance the wake length in qu
 	 * (1500 qu ~ 42 m). LIVE like the impact cvars; part of the ladder rules. */
 	{ &g_slipstream,           "g_slipstream",           "1",    CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse },
+	/* Drag Race: heats per match (1, 3, 5, 7), read at each match start; tournament */
+	{ &g_dragBestOf,           "g_dragBestOf",           "3",    CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse },
+	{ &g_dragTournament,       "g_dragTournament",       "0",    CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse },
+	{ &g_dragTournamentSize,   "g_dragTournamentSize",   "8",    CVAR_ARCHIVE, 0, qfalse },
 	{ &g_slipstreamStrength,   "g_slipstreamStrength",   "0.25", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_slipstreamDistance,   "g_slipstreamDistance",   "1500", CVAR_ARCHIVE, 0, qfalse },
 
@@ -747,6 +769,7 @@ void G_UpdateCvars( void ) {
 	}
 
         G_ValidateDerbyDamageCvars();
+        G_UpdateVoteOptions( qfalse );
 }
 
 static void G_LadderBuildMatchId( int randomSeed ) {
@@ -820,6 +843,8 @@ static const char *G_LadderModeForGametype( int gametype ) {
                 return "GT_RACING_DM";
         case GT_SPRINT:
                 return "GT_SPRINT";
+        case GT_DRAG:
+                return "GT_DRAG";
         case GT_SINGLE_PLAYER:
                 return "GT_SINGLE_PLAYER";
         case GT_DERBY:
@@ -862,6 +887,7 @@ static qboolean G_LadderGametypeHasRaceFields( int gametype ) {
         return ( gametype == GT_RACING
                 || gametype == GT_RACING_DM
                 || gametype == GT_SPRINT
+                || gametype == GT_DRAG
                 || gametype == GT_TEAM_RACING
                 || gametype == GT_TEAM_RACING_DM
                 || gametype == GT_ELIMINATION
@@ -885,29 +911,44 @@ static qboolean G_LadderGametypeIsTeamMode( int gametype ) {
                 || gametype == GT_AUTOBALL ) ? qtrue : qfalse;
 }
 
+static qboolean G_IsMatchParticipant( int clientNum ) {
+        const gclient_t *client;
+
+        if ( clientNum < 0 || clientNum >= level.maxclients ) {
+                return qfalse;
+        }
+        client = &level.clients[clientNum];
+        return client->pers.connected == CON_CONNECTED &&
+               client->sess.sessionTeam != TEAM_SPECTATOR;
+}
+
+static qboolean G_IsRaceFinisher( int clientNum ) {
+        return G_IsMatchParticipant( clientNum ) && level.startRaceTime > 0 &&
+               level.clients[clientNum].finishRaceTime > level.startRaceTime;
+}
+
 static int G_LadderWinnerForGametype( int gametype ) {
         int wi;
 
         switch ( gametype ) {
+        case GT_RACING:
         case GT_RACING_DM:
+        case GT_SPRINT:
+        case GT_SINGLE_PLAYER:
+                if ( gametype != GT_RACING_DM && G_IsRaceFinisher( level.winnerNumber ) ) {
+                        return level.winnerNumber;
+                }
                 for ( wi = 0; wi < level.numConnectedClients; ++wi ) {
                         int clientNum = level.sortedClients[wi];
-                        gclient_t *wc;
-
-                        if ( clientNum < 0 || clientNum >= level.maxclients ) {
-                                continue;
+                        if ( G_IsRaceFinisher( clientNum ) ) {
+                                return clientNum;
                         }
-
-                        wc = &level.clients[clientNum];
-                        if ( wc->pers.connected != CON_CONNECTED ) {
-                                continue;
-                        }
-                        if ( wc->sess.sessionTeam == TEAM_SPECTATOR ) {
-                                continue;
-                        }
-                        return clientNum;
                 }
-                return level.winnerNumber;
+                return -1;
+
+        case GT_DERBY:
+        case GT_LCS:
+                return G_IsMatchParticipant( level.winnerNumber ) ? level.winnerNumber : -1;
 
         case GT_DEATHMATCH:
                 {
@@ -968,6 +1009,28 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
 
         client = &level.clients[ clientNum ];
         ent = &g_entities[ clientNum ];
+
+        if ( g_gametype.integer == GT_DRAG ) {
+                char uuid[LADDER_MAX_PLAYER_ID];
+                int revision = 0, epoch = 0;
+                if ( payload->playerCount < 0 || payload->playerCount >= MAX_CLIENTS ) return qfalse;
+                player = &payload->players[payload->playerCount];
+                if ( !G_DragPopulateLadderPlayer( clientNum, player ) ) return qfalse;
+                /* Identity belongs to the armed driver, even after a forfeit
+                 * frees the slot for a different spectator. Attach a local
+                 * snapshot only while it still belongs to that identity. */
+                if ( client->pers.connected == CON_CONNECTED && client->pers.localClient
+                        && G_Profile_GetUUID( uuid, sizeof( uuid ) ) && !strcmp( uuid, player->playerId ) ) {
+                        player->profileAttached = qtrue;
+                        if ( G_Profile_GetLadderSnapshot( &player->profile, &revision, &epoch ) ) {
+                                player->profile.valid = qtrue;
+                                player->profile.snapshotRevision = revision;
+                                player->profile.snapshotEpoch = epoch;
+                        }
+                }
+                payload->playerCount++;
+                return qtrue;
+        }
 
         if ( client->pers.connected != CON_CONNECTED ) {
                 return qfalse;
@@ -1093,7 +1156,8 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
         player->captures = client->ps.persistant[PERS_CAPTURES];
 
         player->damageDealt = client->ps.stats[STAT_DAMAGE_DEALT];
-        player->damageTaken = client->ps.stats[STAT_DAMAGE_TAKEN];
+        /* Drag keeps its engine state in this slot; it has no damage. */
+        player->damageTaken = g_gametype.integer == GT_DRAG ? 0 : client->ps.stats[STAT_DAMAGE_TAKEN];
         player->position = client->ps.stats[STAT_POSITION];
 
         killSemantics = qfalse;
@@ -1303,6 +1367,11 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                         snap->sprintWins = G_Profile_ParseIntPublic( statsBuf, "sprintWins", 0 );
                                         snap->sprintCompleted = G_Profile_ParseIntPublic( statsBuf, "sprintCompleted", 0 );
                                         snap->sprintBestMs = G_Profile_ParseIntPublic( statsBuf, "sprintBestMs", 0 );
+                                        snap->dragWins = G_Profile_ParseIntPublic( statsBuf, "dragWins", 0 );
+                                        snap->dragCompleted = G_Profile_ParseIntPublic( statsBuf, "dragCompleted", 0 );
+                                        snap->dragBestMs = G_Profile_ParseIntPublic( statsBuf, "dragBestMs", 0 );
+                                        snap->dragBestReactionMs = G_Profile_ParseIntPublic( statsBuf, "dragBestReactionMs", 0 );
+                                        snap->dragBestElapsedMs = G_Profile_ParseIntPublic( statsBuf, "dragBestElapsedMs", 0 );
                                         snap->eliminationWins = G_Profile_ParseIntPublic( statsBuf, "eliminationWins", 0 );
                                         snap->eliminationCompleted = G_Profile_ParseIntPublic( statsBuf, "eliminationCompleted", 0 );
                                         snap->eliminationTotalRoundsLasted = G_Profile_ParseIntPublic( statsBuf, "eliminationTotalRoundsLasted", 0 );
@@ -1341,22 +1410,46 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                         snap->autoballGoals = G_Profile_ParseIntPublic( statsBuf, "autoballGoals", 0 );
 
                                         {
-                                                double progress_table[BG_ACHIEVEMENT_CATEGORY_COUNT];
-                                                progress_table[BG_ACHIEVEMENT_DISTANCE]      = snap->distanceKm;
-                                                progress_table[BG_ACHIEVEMENT_KILLS]         = (double)snap->kills;
-                                                progress_table[BG_ACHIEVEMENT_WINS]          = (double)snap->wins;
-                                                progress_table[BG_ACHIEVEMENT_SPRINT_WINS]   = (double)snap->sprintWins;
-                                                progress_table[BG_ACHIEVEMENT_FLAG_CAPTURES] = (double)snap->flagCaptures;
-                                                progress_table[BG_ACHIEVEMENT_FLAG_ASSISTS]  = (double)snap->flagAssists;
-                                                progress_table[BG_ACHIEVEMENT_FUEL]          = snap->fuelUsed;
-                                                progress_table[BG_ACHIEVEMENT_ACCURACY]      = (double)snap->accuracyAwards;
-                                                progress_table[BG_ACHIEVEMENT_EXCELLENT]     = (double)snap->excellentAwards;
-                                                progress_table[BG_ACHIEVEMENT_IMPRESSIVE]    = (double)snap->impressiveAwards;
-                                                progress_table[BG_ACHIEVEMENT_PERFECT]       = (double)snap->perfectAwards;
+                                                /* the stats the categories count (BG_AchievementProgress) */
+                                                profile_stats_t ps;
+                                                Com_Memset( &ps, 0, sizeof( ps ) );
+                                                ps.distanceKm = snap->distanceKm;
+                                                ps.kills = snap->kills;
+                                                ps.wins = snap->wins;
+                                                ps.sprintWins = G_Profile_ParseIntPublic( statsBuf, "sprintWins", 0 );
+                                                ps.flagCaptures = snap->flagCaptures;
+                                                ps.flagAssists = snap->flagAssists;
+                                                ps.fuelUsed = snap->fuelUsed;
+                                                ps.accuracyAwards = snap->accuracyAwards;
+                                                ps.excellentAwards = snap->excellentAwards;
+                                                ps.impressiveAwards = snap->impressiveAwards;
+                                                ps.perfectAwards = snap->perfectAwards;
+                                                ps.topSpeedKph = snap->topSpeedKph;
+                                                ps.racingPodiums = snap->racingPodiums;
+                                                ps.racingDmPodiums = snap->racingDmPodiums;
+                                                ps.teamRacingPodiums = snap->teamRacingPodiums;
+                                                ps.teamRacingDmPodiums = snap->teamRacingDmPodiums;
+                                                ps.dragWins = snap->dragWins;
+                                                ps.derbyKills = snap->derbyKills;
+                                                ps.lcsWins = snap->lcsWins;
+                                                ps.eliminationWins = snap->eliminationWins;
+                                                ps.dominationZoneHoldMs = snap->dominationZoneHoldMs;
+                                                ps.kothZoneHoldMs = snap->kothZoneHoldMs;
+                                                ps.autoballGoals = snap->autoballGoals;
+                                                ps.teamWins = snap->teamWins;
+                                                ps.teamRacingWins = snap->teamRacingWins;
+                                                ps.teamRacingDmWins = snap->teamRacingDmWins;
+                                                ps.ctfWins = snap->ctfWins;
+                                                ps.ctf4Wins = snap->ctf4Wins;
+                                                ps.dominationWins = snap->dominationWins;
+                                                ps.autoballWins = snap->autoballWins;
+                                                ps.nosUsedMs = G_Profile_ParseIntPublic( statsBuf, "nosUsedMs", 0 );
+                                                ps.schoolGoldMask = G_Profile_ParseIntPublic( statsBuf, "schoolGoldMask", 0 );
+                                                ps.ghostBeaten = G_Profile_ParseIntPublic( statsBuf, "ghostBeaten", 0 );
 
                                                 for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
                                                         const bgAchievementCategoryDef_t *cat = BG_AchievementGetCategory( i );
-                                                        snap->achievementTiers[i] = BG_AchievementUnlockedTiers( cat, progress_table[i] );
+                                                        snap->achievementTiers[i] = BG_AchievementUnlockedTiers( cat, BG_AchievementProgress( i, &ps ) );
                                                 }
                                         }
                                 } else if ( fh ) {
@@ -1481,6 +1574,12 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
                 payload->finishRaceTime = level.finishRaceTime;
                 payload->numberOfLaps = level.numberOfLaps;
                 payload->trackReversed = g_trackReversed.integer ? qtrue : qfalse;
+                if ( payload->gametype == GT_DRAG ) {
+                        payload->numberOfLaps = 0;
+                        payload->trackReversed = qfalse;
+                        payload->dragDuel = G_DragLadderDuel();
+                        payload->dragBestOf = G_DragMatchBestOf();
+                }
         } else {
                 if ( level.startRaceTime || level.finishRaceTime || level.numberOfLaps || g_trackReversed.integer ) {
                         Com_Printf( "Ladder: warning - race fields set in non-race mode %s; neutralizing payload fields\n",
@@ -1494,6 +1593,7 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
         }
 
         payload->winnerClientNum = G_LadderWinnerForGametype( payload->gametype );
+        if ( payload->gametype == GT_DRAG && !payload->dragDuel ) payload->winnerClientNum = -1;
         if ( payload->winnerClientNum != level.winnerNumber ) {
                 if (g_developer.integer) Com_Printf( "Ladder: info - winnerClientNum adjusted for mode %s (%d -> %d)\n",
                         payload->mode, level.winnerNumber, payload->winnerClientNum );
@@ -1541,6 +1641,16 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
 
         for ( i = 0; i < level.maxclients; ++i ) {
                 G_LadderPopulatePlayer( payload, i );
+        }
+
+        /* No armed driver means this was a cancelled/invalid course setup,
+         * not a completed heat with an invented participant or result. */
+        if ( payload->gametype == GT_DRAG && !payload->playerCount ) return;
+        /* Drag: a match between two bots (tournament) has nothing to rank. */
+        if ( payload->gametype == GT_DRAG ) {
+                for ( i = 0; i < payload->playerCount && payload->players[i].isBot; ++i ) {
+                }
+                if ( i == payload->playerCount ) return;
         }
 
         G_LadderLogSubmitSnapshot( payload );
@@ -1608,16 +1718,13 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	srand( randomSeed );
 
 	G_RegisterCvars();
+	G_UpdateVoteOptions( qtrue );
+	G_PodiumVoteReset();
 
 	if ( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		if ( g_timeTrialLaps.integer > 0 ) {
 			trap_Cvar_Set( "laplimit", va( "%i", g_timeTrialLaps.integer ) );
 			trap_Cvar_Update( &g_laplimit );
-		}
-
-		if ( g_timeTrialFinishDelay.integer > 0 ) {
-			trap_Cvar_Set( "g_finishRaceDelay", va( "%i", g_timeTrialFinishDelay.integer ) );
-			trap_Cvar_Update( &g_finishRaceDelay );
 		}
 	}
 
@@ -1628,6 +1735,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	// set some level globals
 	memset( &level, 0, sizeof( level ) );
+	level.winnerNumber = -1;
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
 		for ( j = 0; j < MAX_CLIENTS; j++ )
 			level.vehicleCollisionImpactFrame[i][j] = -2;
@@ -1719,6 +1827,11 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
         // parse the key/value pairs and spawn gentities
         G_SpawnEntitiesFromString();
+
+        if ( !restart ) {
+                G_DragTourneyReset();	/* a tournament lives across map_restart only */
+        }
+        G_DragInit();
 
         G_InitWeather();
 
@@ -2002,6 +2115,24 @@ static void G_Profile_RecordMatchAchievements( gclient_t *client ) {
         }
 }
 
+static int G_TeamRaceWinner( void ) {
+        int team, bestTime = 0, winner = -1;
+
+        for ( team = TEAM_RED; team <= TEAM_YELLOW; team++ ) {
+                int time = level.teamTimes[team];
+                if ( time <= 0 ) {
+                        continue;
+                }
+                if ( !bestTime || time < bestTime ) {
+                        bestTime = time;
+                        winner = team;
+                } else if ( time == bestTime ) {
+                        winner = -1;
+                }
+        }
+        return winner;
+}
+
 /*
 =======================
 G_RecordMatchOutcome
@@ -2011,6 +2142,7 @@ static void G_RecordMatchOutcome( void ) {
         int                     clientNum;
         int                     winner;
         qboolean                teamGame;
+        qboolean                needsFinish;
 
 	if ( g_gametype.integer == GT_KOTH && level.kothMapInvalid ) {
 		return;
@@ -2024,6 +2156,21 @@ static void G_RecordMatchOutcome( void ) {
 	}
 	level.matchOutcomeRecorded = qtrue;
 
+        if ( g_gametype.integer == GT_DRAG ) {
+                qboolean duel = G_DragLadderDuel();
+                qboolean hasWinner = duel && level.winnerNumber >= 0;
+                for ( clientNum = 0; clientNum < level.maxclients; ++clientNum ) {
+                        ladderPlayerPayload_t result;
+                        gclient_t *client = &level.clients[clientNum];
+                        if ( !G_DragLadderIdentityMatches( clientNum )
+                                || !G_DragPopulateLadderPlayer( clientNum, &result ) ) continue;
+                        G_Profile_RecordDragResult( client, result.reactionMs, result.elapsedMs,
+                                result.position, duel, hasWinner && clientNum == level.winnerNumber, hasWinner );
+                        ClientUserinfoChanged( clientNum );
+                }
+                return;
+        }
+
         if ( level.numPlayingClients <= 0 ) {
                 return;
         }
@@ -2031,9 +2178,11 @@ static void G_RecordMatchOutcome( void ) {
         teamGame = ( g_gametype.integer >= GT_TEAM );
 
         if ( teamGame ) {
-                int winningTeam = GetTeamAtRank( 1 );
+                qboolean teamRace = g_gametype.integer == GT_TEAM_RACING ||
+                                     g_gametype.integer == GT_TEAM_RACING_DM;
+                int winningTeam = teamRace ? G_TeamRaceWinner() : GetTeamAtRank( 1 );
 
-                if ( winningTeam < TEAM_RED || winningTeam >= TEAM_RED + 4 ) {
+                if ( !teamRace && ( winningTeam < TEAM_RED || winningTeam > TEAM_YELLOW ) ) {
                         return;
                 }
 
@@ -2051,7 +2200,7 @@ static void G_RecordMatchOutcome( void ) {
                         if ( client->sess.sessionTeam == winningTeam ) {
                                 client->sess.wins++;
                                 G_Profile_RecordWin( client );
-                        } else {
+                        } else if ( winningTeam >= TEAM_RED ) {
                                 client->sess.losses++;
                                 G_Profile_RecordLoss( client );
                         }
@@ -2072,25 +2221,18 @@ static void G_RecordMatchOutcome( void ) {
                 return;
         }
 
-        winner = -1;
-        for ( clientNum = 0; clientNum < level.numConnectedClients; ++clientNum ) {
-                int sortedClientNum = level.sortedClients[ clientNum ];
-                gclient_t *client = &level.clients[ sortedClientNum ];
-
-                if ( client->pers.connected != CON_CONNECTED ) {
-                        continue;
+        needsFinish = BG_GametypeHasRaceFinish( g_gametype.integer ) && g_gametype.integer != GT_GHOST;
+        if ( needsFinish || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+                winner = G_LadderWinnerForGametype( g_gametype.integer );
+        } else {
+                winner = -1;
+                for ( clientNum = 0; clientNum < level.numConnectedClients; ++clientNum ) {
+                        int sortedClientNum = level.sortedClients[ clientNum ];
+                        if ( G_IsMatchParticipant( sortedClientNum ) ) {
+                                winner = sortedClientNum;
+                                break;
+                        }
                 }
-
-                if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
-                        continue;
-                }
-
-                winner = sortedClientNum;
-                break;
-        }
-
-        if ( winner < 0 ) {
-                return;
         }
 
         for ( clientNum = 0; clientNum < level.maxclients; ++clientNum ) {
@@ -2107,7 +2249,7 @@ static void G_RecordMatchOutcome( void ) {
                 if ( clientNum == winner ) {
                         client->sess.wins++;
                         G_Profile_RecordWin( client );
-                } else {
+                } else if ( winner >= 0 ) {
                         client->sess.losses++;
                         G_Profile_RecordLoss( client );
                 }
@@ -2115,7 +2257,9 @@ static void G_RecordMatchOutcome( void ) {
                 /* Modi-spezifische Lifetime-Stats */
                 {
                         int position = client->ps.persistant[PERS_RANK] + 1; /* 1-basiert */
-                        G_Profile_RecordRacePlacement( client, position );
+                        if ( !needsFinish || G_IsRaceFinisher( clientNum ) ) {
+                                G_Profile_RecordRacePlacement( client, position );
+                        }
 
                         if ( client->finishRaceTime > level.startRaceTime ) {
                                 int totalMs = client->finishRaceTime - level.startRaceTime;
@@ -2509,7 +2653,10 @@ void BeginIntermission( void ) {
 		return;		// already active
 	}
 
-        // update wins / losses for the completed match
+        // Direct entry into intermission can bypass LogExit.
+        if ( !level.matchOutcomeRecorded ) {
+                G_RallyUpdateAllTeamTimes();
+        }
         G_RecordMatchOutcome();
 
         level.intermissiontime = level.time;
@@ -2538,6 +2685,9 @@ void BeginIntermission( void ) {
 #endif
 	// send the current scoring to all clients
 	SendScoreboardMessageToAllClients();
+
+	// the players pick the next map while they look at the podium
+	G_PodiumVoteStart();
 
 // Q3Rally Code Start
 	Team_EndGame();
@@ -2580,10 +2730,15 @@ void ExitLevel (void) {
 */
 // END
 
+	/* Drag: the next bot rival takes over only now, after the results. */
+	G_DragExitLevel();
+
 	trap_Cvar_VariableStringBuffer( "nextmap", nextmap, sizeof(nextmap) );
 	trap_Cvar_VariableStringBuffer( "d1", d1, sizeof(d1) );
 
-	if( !Q_stricmp( nextmap, "map_restart 0" ) && Q_stricmp( d1, "" ) ) {
+	if ( G_PodiumVoteExit() ) {
+		// the map voted on the podium; the rotation goes on after it
+	} else if( !Q_stricmp( nextmap, "map_restart 0" ) && Q_stricmp( d1, "" ) ) {
 		trap_Cvar_Set( "nextmap", "vstr d2" );
 		trap_SendConsoleCommand( EXEC_APPEND, "vstr d1\n" );
 	} else {
@@ -2710,8 +2865,13 @@ void LogExit( const char *string ) {
 	qboolean won = qtrue;
 	team_t team = TEAM_RED;
 #endif
+	if ( level.intermissionQueued || level.intermissiontime ) {
+		return;
+	}
 	G_LogPrintf( "Exit: %s\n", string );
 
+	// Use the race cutoff for DNFs before recording or submitting team results.
+	G_RallyUpdateAllTeamTimes();
         level.intermissionQueued = level.time;
 
 	// this will keep the clients from playing any voice sounds
@@ -2861,6 +3021,11 @@ void CheckIntermissionExit( void ) {
 		return;
 	}
 
+	// nor while the players still pick the next map
+	if ( G_PodiumVoteHolding() ) {
+		return;
+	}
+
 	// only test ready status when there are real players present
 	if ( playerCount > 0 ) {
 		// if nobody wants to go, clear timer
@@ -2957,6 +3122,16 @@ qboolean ScoreIsTied( void ) {
 	return a == b;
 }
 
+static qboolean G_RaceFinishDelayElapsed( void ) {
+	int delay = g_finishRaceDelay.integer;
+
+	if ( g_gametype.integer == GT_SINGLE_PLAYER && g_timeTrialFinishDelay.integer > 0 ) {
+		delay = g_timeTrialFinishDelay.integer;
+	}
+	delay = (int)Com_Clamp( 0, INT_MAX / 1000, delay );
+	return level.time - level.finishRaceTime > delay * 1000;
+}
+
 /*
 =================
 CheckExitRules
@@ -2976,6 +3151,11 @@ void CheckExitRules( void ) {
 	// signal ready, then go to next level
 	if ( level.intermissiontime ) {
 		CheckIntermissionExit ();
+		return;
+	}
+
+	/* a driving school lesson ends with its own card: no exit, no intermission */
+	if ( level.lesson ) {
 		return;
 	}
 
@@ -3022,12 +3202,17 @@ void CheckExitRules( void ) {
 			if ( KOTH_HandleOvertime() ) {
 				trap_SendServerCommand( -1, "print \"KOTH overtime finished.\n\"" );
 				LogExit( "KOTH overtime finished." );
+				CalculateRanks();
 			}
 		}
 		return;
 	}
 
 	// check for sudden death in all other modes (and untimed KOTH matches)
+	if ( G_DragCheckExit() ) {
+		return;
+	}
+
 	if ( ScoreIsTied() ) {
 		return;
 	}
@@ -3130,6 +3315,12 @@ void CheckExitRules( void ) {
 			winner = cl;
 		}
 
+		if ( !count ) {
+			trap_SendServerCommand( -1, "print \"No cars survived Last Car Standing.\n\"" );
+			LogExit( "No cars survived Last Car Standing." );
+			return;
+		}
+
 		if (winner && count == 1 && level.derbyStartPlayerCount >= g_derbyMinPlayers.integer) {
 			level.winnerNumber = winner->ps.clientNum;
 			level.finishRaceTime = level.time;
@@ -3160,13 +3351,10 @@ void CheckExitRules( void ) {
 		return;
 	}
 
-	if ( level.finishRaceTime && (isRallyRace() || g_gametype.integer == GT_SINGLE_PLAYER) ){
-		// if everyone has finished the race, or the finishRaceDelay time is up, then exit
-		if ( (level.finishRaceTime + (g_finishRaceDelay.integer * 1000) < level.time)
-			|| !count ) {
-			LogExit( "Race finished." );
-			return;
-		}
+	if ( (isRallyRace() || g_gametype.integer == GT_SINGLE_PLAYER) &&
+		level.finishRaceTime && G_RaceFinishDelayElapsed() ) {
+		LogExit( "Race finished." );
+		return;
 	}
 
 	if ( level.finishRaceTime && g_gametype.integer == GT_DERBY
@@ -3264,8 +3452,8 @@ void CheckExitRules( void ) {
 			return;
 		}
 
-		// Q3Rally Code Start - CTF4: also check Green and Yellow
-		if ( g_gametype.integer == GT_CTF4 ) {
+		// Four-team modes also check Green and Yellow.
+		if ( g_gametype.integer == GT_CTF4 || g_gametype.integer == GT_DOMINATION ) {
 			if ( level.teamScores[TEAM_GREEN] >= g_capturelimit.integer ) {
 				trap_SendServerCommand( -1, "print \"Green hit the capturelimit.\n\"" );
 				LogExit( "Capturelimit hit." );
@@ -3278,7 +3466,6 @@ void CheckExitRules( void ) {
 				return;
 			}
 		}
-		// Q3Rally Code END - CTF4
 	}
 
 	// Q3Rally Code Start - KOTH win condition
@@ -3760,6 +3947,9 @@ void G_RunFrame( int levelTime ) {
 
 		G_RunThink( ent );
 	}
+
+	/* Resolve close Drag finishes after every driver's movement for this tick. */
+	G_DragRunFrame();
 
 	// perform final fixups on the players
 	ent = &g_entities[0];

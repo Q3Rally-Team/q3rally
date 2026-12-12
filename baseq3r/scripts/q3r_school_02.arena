@@ -1,0 +1,14 @@
+{
+	map "q3r_school_02"
+	author "Q3Rally Team"
+	type "school"
+	longname "Braking"
+	lesson "2"
+	place "Dry Lake Proving Ground · the runway"
+	learn "How far the car needs to stop from speed, and where to brake before a corner: hard and straight, then turn in."
+	task "Above 100 km/h at the gate, stop in the box. Then three corners with boards at 100, 50 and 25 m. The time gives the medal."
+	medal "time"
+	gold "46"
+	silver "54"
+	nextmap "q3r_school_03"
+}

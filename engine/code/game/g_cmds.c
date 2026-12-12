@@ -73,6 +73,11 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 		return;
 	}
 
+	if ( level.intermissiontime &&
+	     ( g_gametype.integer == GT_TEAM_RACING || g_gametype.integer == GT_TEAM_RACING_DM ) ) {
+		Cmd_Times_f( ent );
+	}
+
 	// send the latest information on all clients
 	string[0] = 0;
 	stringlength = 0;
@@ -160,8 +165,9 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 // END
 
 	/* Send Derby integrity separately so the long-standing `scores` row format
-	   remains compatible with older clients and servers. */
-	if ( g_gametype.integer == GT_DERBY ) {
+	   remains compatible with older clients and servers. Last Car Standing
+	   lists everyone's integrity too. */
+	if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
 		string[0] = '\0';
 		stringlength = 0;
 		for ( j = 0; j < i; j++ ) {
@@ -823,6 +829,17 @@ void SetTeam( gentity_t *ent, const char *s ) {
 		team = TEAM_FREE;
 	}
 
+	if ( g_gametype.integer == GT_DRAG && team != TEAM_SPECTATOR &&
+		client->sess.sessionTeam == TEAM_SPECTATOR &&
+		( TeamCount( clientNum, TEAM_FREE ) >= 2 || !G_DragCanJoin() ) ) {
+		trap_SendServerCommand( clientNum, "cp \"Wait for the next Drag heat or a free lane.\"" );
+		return;
+	}
+	if ( g_gametype.integer == GT_DRAG && team != TEAM_SPECTATOR && !G_DragTourneyDriver( clientNum ) ) {
+		trap_SendServerCommand( clientNum, "cp \"Not your match.\nWatch the tournament until it is.\"" );
+		return;
+	}
+
 	// override decision if limiting the players
 // STONELANCE
 /*
@@ -930,6 +947,9 @@ void StopFollowing( gentity_t *ent ) {
 // END
 	ent->client->sess.spectatorState = SPECTATOR_FREE;
 	ent->client->ps.pm_flags &= ~PMF_FOLLOW;
+	/* following copied the driver's playerState, his team with it: our own
+	 * again, or cgame draws his HUD over the track cameras */
+	ent->client->ps.persistant[PERS_TEAM] = ent->client->sess.sessionTeam;
 	ent->r.svFlags &= ~SVF_BOT;
 	ent->client->ps.clientNum = ent - g_entities;
 
@@ -1005,7 +1025,7 @@ static qboolean G_BlockSpectatorToggleDuringIntro( gentity_t *ent ) {
 		return qfalse;
 	}
 
-	trap_SendServerCommand( ent - g_entities, "print \"Track preview active - spectator mode is locked.\\n\"" );
+	trap_SendServerCommand( ent - g_entities, "print \"Track preview active - spectator mode is locked.\n\"" );
 	return qtrue;
 }
 
@@ -1611,162 +1631,6 @@ void Cmd_Where_f( gentity_t *ent ) {
 
 /*
 ==================
-Cmd_CallVote_f
-==================
-*/
-void Cmd_CallVote_f( gentity_t *ent ) {
-	char*	c;
-	int		i;
-	char	arg1[MAX_STRING_TOKENS];
-	char	arg2[MAX_STRING_TOKENS];
-
-	if ( !g_allowVote.integer ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Voting not allowed here.\n\"" );
-		return;
-	}
-
-	if ( level.voteTime ) {
-		trap_SendServerCommand( ent-g_entities, "print \"A vote is already in progress.\n\"" );
-		return;
-	}
-	if ( ent->client->pers.voteCount >= MAX_VOTE_COUNT ) {
-		trap_SendServerCommand( ent-g_entities, "print \"You have called the maximum number of votes.\n\"" );
-		return;
-	}
-// Q3Rally Code Start - fixed callvote error
-
-	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Not allowed to call a vote as spectator.\n\"" );
-		return;
-	}
-
-// END
-
-	// make sure it is a valid command to vote on
-	trap_Argv( 1, arg1, sizeof( arg1 ) );
-	trap_Argv( 2, arg2, sizeof( arg2 ) );
-
-	// check for command separators in arg2
-	for( c = arg2; *c; ++c) {
-		switch(*c) {
-			case '\n':
-			case '\r':
-			case ';':
-				trap_SendServerCommand( ent-g_entities, "print \"Invalid vote string.\n\"" );
-				return;
-			break;
-		}
-	}
-
-// STONELANCE
-	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
-		( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "clientkick" ) ) ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Not allowed to call a vote as spectator.\n\"" );
-		return;
-	}
-// END
-
-	if ( !Q_stricmp( arg1, "map_restart" ) ) {
-	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
-	} else if ( !Q_stricmp( arg1, "map" ) ) {
-	} else if ( !Q_stricmp( arg1, "g_gametype" ) ) {
-	} else if ( !Q_stricmp( arg1, "kick" ) ) {
-	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
-	} else if ( !Q_stricmp( arg1, "g_doWarmup" ) ) {
-	} else if ( !Q_stricmp( arg1, "timelimit" ) ) {
-	} else if ( !Q_stricmp( arg1, "fraglimit" ) ) {
-	} else {
-		trap_SendServerCommand( ent-g_entities, "print \"Invalid vote string.\n\"" );
-		trap_SendServerCommand( ent-g_entities, "print \"Vote commands are: map_restart, nextmap, map <mapname>, g_gametype <n>, kick <player>, clientkick <clientnum>, g_doWarmup, timelimit <time>, fraglimit <frags>.\n\"" );
-		return;
-	}
-
-	// if there is still a vote to be executed
-	if ( level.voteExecuteTime ) {
-		// don't start a vote when map change or restart is in progress
-		if ( !Q_stricmpn( level.voteString, "map", 3 )
-			|| !Q_stricmpn( level.voteString, "nextmap", 7 ) ) {
-			trap_SendServerCommand( ent-g_entities, "print \"Vote after map change.\n\"" );
-			return;
-		}
-
-		level.voteExecuteTime = 0;
-		trap_SendConsoleCommand( EXEC_APPEND, va("%s\n", level.voteString ) );
-	}
-
-	// special case for g_gametype, check for bad values
-	if ( !Q_stricmp( arg1, "g_gametype" ) ) {
-		i = atoi( arg2 );
-// STONELANCE - removed gametype
-//		if( i == GT_SINGLE_PLAYER || i < GT_FFA || i >= GT_MAX_GAME_TYPE) {
-		if( i == GT_SINGLE_PLAYER || i < GT_RACING || i >= GT_MAX_GAME_TYPE || !BG_GametypeEntityName( i ) ) {
-// END
-			trap_SendServerCommand( ent-g_entities, "print \"Invalid gametype.\n\"" );
-			return;
-		}
-
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d", arg1, i );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s", arg1, BG_GametypeDisplayName( i ) );
-	} else if ( !Q_stricmp( arg1, "map" ) ) {
-		// special case for map changes, we want to reset the nextmap setting
-		// this allows a player to change maps, but not upset the map rotation
-		char	s[MAX_STRING_CHARS];
-
-		trap_Cvar_VariableStringBuffer( "nextmap", s, sizeof(s) );
-		if (*s) {
-			Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s; set nextmap \"%s\"", arg1, arg2, s );
-		} else {
-			Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
-		}
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
-	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
-		char	s[MAX_STRING_CHARS];
-
-		trap_Cvar_VariableStringBuffer( "nextmap", s, sizeof(s) );
-		if (!*s) {
-			trap_SendServerCommand( ent-g_entities, "print \"nextmap not set.\n\"" );
-			return;
-		}
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "vstr nextmap");
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
-	} else if ( !Q_stricmp( arg1, "clientkick" ) || !Q_stricmp( arg1, "kick" ) ) {
-		i = ClientNumberFromString( ent, arg2, !Q_stricmp( arg1, "clientkick" ), !Q_stricmp( arg1, "kick" ) );
-		if ( i == -1 ) {
-			return;
-		}
-
-		if ( level.clients[i].pers.localClient ) {
-			trap_SendServerCommand( ent - g_entities, "print \"Cannot kick host player.\n\"" );
-			return;
-		}
-
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "clientkick %d", i );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "kick %s", level.clients[i].pers.netname );
-	} else {
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s \"%s\"", arg1, arg2 );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
-	}
-
-	trap_SendServerCommand( -1, va("print \"%s called a vote.\n\"", ent->client->pers.netname ) );
-
-	// start the voting, the caller automatically votes yes
-	level.voteTime = level.time;
-	level.voteYes = 1;
-	level.voteNo = 0;
-
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		level.clients[i].ps.eFlags &= ~EF_VOTED;
-	}
-	ent->client->ps.eFlags |= EF_VOTED;
-
-	trap_SetConfigstring( CS_VOTE_TIME, va("%i", level.voteTime ) );
-	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );	
-	trap_SetConfigstring( CS_VOTE_YES, va("%i", level.voteYes ) );
-	trap_SetConfigstring( CS_VOTE_NO, va("%i", level.voteNo ) );	
-}
-
-/*
-==================
 Cmd_Vote_f
 ==================
 */
@@ -1923,6 +1787,7 @@ void Cmd_CallTeamVote_f( gentity_t *ent ) {
 	}
 
 	// start the voting, the caller automatically votes yes
+	ent->client->pers.teamVoteCount++;
 	level.teamVoteTime[cs_offset] = level.time;
 	level.teamVoteYes[cs_offset] = 1;
 	level.teamVoteNo[cs_offset] = 0;
@@ -2162,6 +2027,18 @@ void Cmd_Headlight_Toggle_f( gentity_t *ent ) {
 ClientCommand
 =================
 */
+static int Cmd_DragGearTime( gentity_t *ent ) {
+	char text[32], *end;
+	long stamp;
+	if ( trap_Argc() != 2 ) return ent->client->pers.cmd.serverTime;
+	trap_Argv( 1, text, sizeof( text ) );
+	stamp = strtol( text, &end, 10 );
+	if ( !text[0] || *end ) return ent->client->pers.cmd.serverTime;
+	if ( stamp < level.time - 1000 ) return level.time - 1000;
+	if ( stamp > level.time + 200 ) return level.time + 200;
+	return (int)stamp;
+}
+
 void ClientCommand( int clientNum ) {
 	gentity_t *ent;
 	char	cmd[MAX_TOKEN_CHARS];
@@ -2242,6 +2119,19 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 
+	// Q3Rally: a drag tournament's bot match can be skipped from the bracket
+	// shown between the matches, before it is lined up
+	if (Q_stricmp (cmd, "dragskip") == 0) {
+		Cmd_DragSkip_f( ent );
+		return;
+	}
+
+	// the next map, picked on the podium
+	if ( Q_stricmp( cmd, "mapvote" ) == 0 ) {
+		Cmd_PodiumVote_f( ent );
+		return;
+	}
+
 	// ignore all other commands when at intermission
 	if (level.intermissiontime) {
 		Cmd_Say_f (ent, qfalse, qtrue);
@@ -2301,6 +2191,8 @@ void ClientCommand( int clientNum ) {
 		Cmd_Stats_f( ent );
 // STONELANCE
 	else if (Q_stricmp (cmd, "gearUp") == 0){
+		if ( G_DragTryGearChange( ent, 1, Cmd_DragGearTime( ent ) ) ) return;
+		if ( g_gametype.integer == GT_DRAG ) ent->client->pers.transmissionMode = TR_MANUAL;
 		if ( ent->client->pers.transmissionMode == TR_AUTO && !ent->client->pers.manualShift )
 			return;
 		if ( ent->client->pers.transmissionMode == TR_MANUAL_CLUTCH && ent->client->pers.cmd.upmove <= 0 )
@@ -2312,6 +2204,8 @@ void ClientCommand( int clientNum ) {
 			ent->client->car.gear++;
 	}
 	else if (Q_stricmp (cmd, "gearDown") == 0){
+		if ( G_DragTryGearChange( ent, -1, Cmd_DragGearTime( ent ) ) ) return;
+		if ( g_gametype.integer == GT_DRAG ) ent->client->pers.transmissionMode = TR_MANUAL;
 		if ( ent->client->pers.transmissionMode == TR_AUTO && !ent->client->pers.manualShift )
 			return;
 		if ( ent->client->pers.transmissionMode == TR_MANUAL_CLUTCH && ent->client->pers.cmd.upmove <= 0 )
@@ -2330,12 +2224,18 @@ void ClientCommand( int clientNum ) {
 	else if (Q_stricmp (cmd, "dropWeapon") == 0){
 		G_DropRearWeapon( ent );
 	}
-       else if (Q_stricmp (cmd, "drop") == 0){
-               if ( ent->client->ps.stats[STAT_HOLDABLE_ITEM] != 0 ) {
-                       gitem_t *item = &bg_itemlist[ ent->client->ps.stats[STAT_HOLDABLE_ITEM] ];
-                       G_DropHoldable( ent, item );
-               }
-       }
+	else if ( Q_stricmp( cmd, "trunkuse" ) == 0 ) {
+		trap_Argv( 1, buffer, sizeof( buffer ) );
+		if ( trap_Argc() == 2 && buffer[0] >= '1' && buffer[0] <= '3' && !buffer[1] ) {
+			G_UseTrunkItem( ent, bg_trunkItems[buffer[0] - '1'] );
+		}
+	}
+	else if ( Q_stricmp( cmd, "drop" ) == 0 ) {
+		int index = BG_HoldableItemIndex( ent->client->ps.stats[STAT_HOLDABLE_ITEM] );
+		if ( index ) {
+			G_DropHoldable( ent, &bg_itemlist[index] );
+		}
+	}
 	else if (Q_stricmp (cmd, "mapstats") == 0){
 		trap_Argv( 1, buffer, sizeof( buffer ) );
 		trap_Argv( 2, name, sizeof( name ) );
@@ -2348,6 +2248,29 @@ void ClientCommand( int clientNum ) {
 	}
 	else if (Q_stricmp (cmd, "headlights") == 0) {
 		Cmd_Headlight_Toggle_f (ent);
+		return;
+	}
+	else if (Q_stricmp (cmd, "tutstart") == 0) {
+		G_Lesson_Start( ent );		/* a lesson: the briefing read, go */
+		return;
+	}
+	else if (Q_stricmp (cmd, "lessonnext") == 0) {
+		G_Lesson_Next( ent );
+		return;
+	}
+	else if (Q_stricmp (cmd, "lessonagain") == 0) {
+		G_Lesson_Again( ent );
+		return;
+	}
+	else if (Q_stricmp (cmd, "tutnext") == 0) {
+		G_Tutorial_Next( ent );		/* the tutorial: on from a station's card */
+		return;
+	}
+	else if (Q_stricmp (cmd, "tutgoto") == 0) {
+		char name[MAX_TOKEN_CHARS];
+		if ( !CheatsOk( ent ) ) return;
+		trap_Argv( 1, name, sizeof( name ) );
+		G_Tutorial_Goto( ent, name );	/* the tutorial: try one station */
 		return;
 	}
 	else if (Q_stricmp (cmd, "saveBPoints") == 0) {

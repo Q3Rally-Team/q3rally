@@ -863,6 +863,8 @@ static void PW_MenuEvent( void *ptr, int event ) {
             break;
         case PW_PAGE_DONE:
             UI_PopMenu();
+            /* the driving school, offered to the new driver */
+            UI_SchoolOfferMenu( s_pw.profileName );
             break;
         }
         break;
@@ -1076,6 +1078,32 @@ void UI_ProfileWizard_MaybeShow( void ) {
     trap_Cvar_VariableStringBuffer( "profile_active", profileName, sizeof( profileName ) );
     if ( profileName[0] ) return;
     UI_ProfileWizard_Show();
+}
+
+menuframework_s *UI_WebProfileWizardMenu( void ) {
+    return uis.activemenu == &s_pw.menu ? &s_pw.menu : NULL;
+}
+int UI_WebProfileWizardPage( void ) { return s_pw.page; }
+const char *UI_WebProfileWizardAvatar( const menucommon_s *item, int choice ) {
+    if ( UI_WebProfileWizardMenu() && s_pw.page == PW_PAGE_DETAILS &&
+         item == &s_pw.avatarSpin.generic && choice > 0 && choice < PW_AVATAR_COUNT )
+        return s_avatarShaderPaths[choice];
+    return "";
+}
+const char *UI_WebProfileWizardDescription( void ) {
+    static char text[512];
+    const char *help[] = {
+        "Step 1 / 3. Choose a local driver name. Use letters, numbers, underscore, dash or dot.",
+        "Step 2 / 3. Personal details are optional. Choose your country and avatar, or continue without them.",
+        "Step 3 / 3. Optional offline Ladder registration. This saves a key for offline race results; it does not create or link a website account.",
+        "Your driver is ready. Start with Offline for a first race. You can link a website account from Driver Profile."
+    };
+    Com_sprintf( text, sizeof( text ), "%s\n%s", help[s_pw.page], s_pw.statusLine );
+    return text;
+}
+void UI_WebProfileWizardBack( void ) {
+    if ( UI_WebProfileWizardMenu() && !(s_pw.btnBack.generic.flags & (QMF_HIDDEN|QMF_INACTIVE|QMF_GRAYED)) )
+        PW_MenuEvent( &s_pw.btnBack, QM_ACTIVATED );
 }
 
 qboolean UI_ProfileWizard_IsActive( void ) {
