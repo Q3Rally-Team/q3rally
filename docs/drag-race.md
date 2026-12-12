@@ -1,7 +1,8 @@
-# Drag Race prototype (v0.9 / Tryout)
+# Drag Race in v0.9
 
-Drag Race is an experimental mode on the Tryout development line. It does not
-change the v0.8 release line or its Ladder/profile contracts.
+Drag Race is a two-lane, equal-performance race against another driver or a
+bot. You can also practise alone. Use a Drag strip and set `g_gametype 9`
+when configuring a server for the mode.
 
 ## Playing a heat
 

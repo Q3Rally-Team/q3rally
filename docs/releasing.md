@@ -35,7 +35,8 @@ v0.8.1
 https://www.q3rally.com/
 ```
 
-See [packaging details](releasing-v0.8.md), [launcher](launcher.md),
+For v0.9, follow the [candidate checklist](releasing-v0.9.md) alongside this
+procedure. See [packaging details](releasing-v0.8.md), [launcher](launcher.md),
 [roadmap](roadmap.md), [asset review](asset-audit-v0.8.md) and
 [repository workflow](repository-workflow.md). A game patch does not implicitly
 authorize a Ladder data reset or deployment of historical PHP prototypes.

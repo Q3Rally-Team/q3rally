@@ -15,6 +15,8 @@ optional Ladder service used for match reporting.
 * CTF4 announcer asset notes: [baseq3r/sound/teamplay/README.md](baseq3r/sound/teamplay/README.md)
 
 * Roadmap: [docs/roadmap.md](docs/roadmap.md)
+* v0.9 changes and release checks: [docs/releasing-v0.9.md](docs/releasing-v0.9.md)
+* Player and server guides: [Q3Rally Wiki](https://github.com/Q3Rally-Team/q3rally/wiki)
 * Launcher: [docs/launcher.md](docs/launcher.md)
 * Repository workflow: [docs/repository-workflow.md](docs/repository-workflow.md)
 
@@ -22,7 +24,7 @@ optional Ladder service used for match reporting.
 
 Use `make_release.py` to audit assets and package existing platform builds.
 See the [release procedure](docs/releasing.md) and the
-[current asset findings](docs/asset-audit-v0.8.md).
+[game asset and license inventory](docs/assets/README.md).
 
 ## Repository Layout
 

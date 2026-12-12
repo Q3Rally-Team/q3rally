@@ -802,6 +802,14 @@ Fixed:
   one piece left once a large map's bot navigation is in it. The renderer
   now takes its big blocks (from 512 KB) from the system's memory.
 
+v0.8.5 - 2026-12-01
+
+- Register for the Ladder in-game and submit offline results and ghosts as
+  soon as registration succeeds. Player registration uses no email address.
+  Dedicated server registration still requires manual approval.
+- Fix a crash when the 32-bit Windows dedicated server loads Bullet track
+  collision geometry.
+
 v0.8.4 - 2026-11-03
 
 Fixed:
