@@ -5,6 +5,11 @@ fixes. Launcher v0.4.0 can install it from a verified v0.8.1 base using an optio
 signed update instead of transferring the full archive. Full packages remain
 available for new installations, older launchers and failed/missing bases.
 
+Q3Rally v0.9 is a new minor release line. Updating from v0.8.x uses a full
+archive and a separate writable game directory. The incremental format remains
+available for later patch releases built against a verified base in the same
+line. See the [current launcher guide](launcher.md).
+
 ## Format and integrity
 
 Full package records retain their schema-1 fields. The optional `updates` list
@@ -41,12 +46,12 @@ data is never overwritten. Major/minor line changes do not auto-copy user data.
 3. Run `tools/make_incremental_update.py --base-index BASE/release.json
    --release-index TARGET/release.json --output TARGET`.
 4. Validate installation of both full and incremental packages. The release
-   workflow accepts `base_version` (default `0.8.1`); empty disables updates.
+   workflow accepts `base_version`. Its default is empty, which disables updates.
    Every native target checks a real incremental install without a full target
    download and re-verifies its unchanged base.
 5. Publish the full ZIPs and `*.update.zip` assets, `release.json`, `updates.json`,
    `SHA256SUMS` and build evidence on the game GitHub release.
-6. Upload Launcher v0.4.0 ZIPs to own webspace. Use the publisher's
+6. Publish the compatible launcher packages when they change. Use the publisher's
    `--update-index TARGET/updates.json` when preparing the signed game catalog.
    `--update-base-url` may specify a separate update directory.
 

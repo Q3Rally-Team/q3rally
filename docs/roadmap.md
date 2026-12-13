@@ -1,8 +1,8 @@
 # Q3Rally roadmap
 
-Q3Rally v0.8.5 and Launcher v0.5.1 are the latest stable releases. The v0.9
-source is in release review. See the [v0.9 release checklist](releasing-v0.9.md)
-for the changes in the candidate and the remaining release validation.
+Q3Rally v0.9 and Launcher v0.5.2 are the stable releases covered here.
+See the [v0.9 release record](releasing-v0.9.md) for the published archives,
+release checks and the dedicated-server hotfix.
 
 ## Stable updates since v0.8.1
 
@@ -52,12 +52,16 @@ The earlier item numbers and development notes are preserved in
   performance comparisons when hardware is available. SMAA remains optional
   and uncommitted to a release.
 
-## v0.9 interface
+## Released in v0.9
 
-The candidate includes the native redesign of menus, loading screens, HUD,
-scoreboards and results. The engine renders these screens on all platforms.
-Exercise 4:3, 16:9, 16:10 and ultrawide layouts before publication. See
-[native screens](native-webstyle.md) and [the v0.9 HUD](hud-v09.md).
+- Native menus, loading screens, HUD, scoreboards and results.
+- Driving School with an interactive tutorial and eight lessons.
+- Drag Race practice, duels and knockout tournaments on three strips.
+- Garage bays, named Paintshop designs and additional OpenGL 2 effects.
+- A graphics benchmark and revised dedicated-server rotations.
+
+See the [v0.9 game manual](q3rally_manual.html),
+[native layout reference](native-webstyle.md) and [HUD details](hud-v09.md).
 
 ## Central web profile design
 

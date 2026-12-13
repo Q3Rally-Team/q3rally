@@ -1,5 +1,7 @@
 # BPD files and track lengths
 
+See [track variants in the mapper guide](q3rally_manual.html#track-variants) for the overview.
+
 The `.bpd` files in `baseq3r/maps/` are the authoritative Bezier route of a race
 track. Bots, the BPD race route and the race intro camera all read them. Mappers
 refine them in Q3RallyRadiant (RallyRoute plugin) and ship them with the game.

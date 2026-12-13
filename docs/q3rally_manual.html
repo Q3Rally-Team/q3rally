@@ -128,12 +128,13 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 <header>
   <div class="header-logo">Q3<span>Rally</span></div>
   <div class="header-sub">Manual — It's Damn Fast, Baby.</div>
-  <div class="header-meta"><span class="badge">v0.7d</span></div>
+  <div class="header-meta"><span class="badge">v0.9</span></div>
 </header>
 
 <nav class="tab-nav">
   <div class="tab-nav-inner">
-    <button class="tab-btn active" onclick="switchTab('modes')" data-tab="modes">Game Modes</button>
+    <button class="tab-btn active" onclick="switchTab('start')" data-tab="start">Getting Started</button>
+    <button class="tab-btn" onclick="switchTab('modes')" data-tab="modes">Game Modes</button>
     <button class="tab-btn" onclick="switchTab('maps')" data-tab="maps">Map Pool</button>
     <button class="tab-btn" onclick="switchTab('vehicles')" data-tab="vehicles">Vehicles</button>
     <button class="tab-btn" onclick="switchTab('weapons')" data-tab="weapons">Weapons</button>
@@ -148,12 +149,43 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 
 <main>
 
+<section class="tab-panel active" id="tab-start">
+  <h2>Getting Started with v0.9</h2>
+  <h3 id="installation">Install or upgrade</h3>
+  <ol>
+    <li>Download <strong>Q3Rally Launcher v0.5.2</strong> or the full v0.9 archive for Windows, Linux or macOS. <a href="https://www.q3rally.com/downloads/">Official downloads</a>.</li>
+    <li>In the launcher, select <strong>v0.9</strong>, install it and choose Play. In the full archive, extract the entire game and launch it from the extracted directory.</li>
+    <li>Keep a copy of your v0.8.x profile, settings, ghosts and demos before migrating. Launcher installs keep each version's user data separate. Automatic copying applies to compatible patch releases within the same major/minor line. See <a href="launcher.md">launcher paths and migration details</a>.</li>
+  </ol>
+  <p>Use the launcher's <strong>Servers</strong> tab or the in-game multiplayer browser to find and join an online server. Select a client version that matches the server.</p>
+
+  <h3 id="driving-school">Driving School</h3>
+  <p>Open <strong>Driving School</strong> from the main menu. Start with the interactive tutorial and continue with the eight lessons. The school teaches driving and racing controls and records lesson results on your local profile.</p>
+
+  <h3 id="garage">Garage and Paintshop</h3>
+  <p>Use the Garage's vehicle bays to save car setups. In Paintshop, name a design, apply stickers and choose a Solid, Metallic or Pearl paint finish. The lighting effects of Metallic and Pearl use OpenGL 2.</p>
+
+  <h3 id="hud">HUD and scoreboard</h3>
+  <p>The upper-left panel shows mode and race progress. Standings are on the upper right, while the instruments, minimap, car condition and items sit along the bottom. Available panels vary by mode.</p>
+  <ul>
+    <li>Hold <strong>Tab</strong> for the scoreboard. Races show position and timing, team games show team totals and objective stats, and Drag Race shows reaction time, elapsed time and total time.</li>
+    <li>Press <strong>Shift+H</strong> for the HUD options available in that mode. Changes are visible in-game. Press Escape or Shift+H to close the panel.</li>
+    <li>If you miss a checkpoint, return to the gate shown in the warning. Touching a later gate does not advance your progress.</li>
+  </ul>
+  <p>For mode layouts, options and results screens, see <a href="hud-v09.md">the v0.9 HUD reference</a>.</p>
+
+  <h3 id="demos">Demos and graphics benchmark</h3>
+  <p>Select a recording in the demo browser and choose <strong>Play demo</strong> to watch it in the preview. Use Space to pause or resume and Left/Right to seek by ten seconds. Restart plays from the beginning. Stop clears the preview, and Escape leaves the browser. The console <code>demo</code> command plays a recording full screen.</p>
+  <p>Install the recorded map locally before playback. The preview can show the cause of an unsupported or damaged recording. See <a href="demo-player.md">demo player details</a>.</p>
+  <p>In <strong>Settings → Graphics → Benchmark</strong>, measure a recorded run with your current settings or compare the graphics presets. Use the same demo and resolution for a meaningful comparison.</p>
+</section>
+
 <!-- ═══════════════ GAME MODES ═══════════════ -->
-<section class="tab-panel active" id="tab-modes">
+<section class="tab-panel" id="tab-modes">
   <div class="section-eyebrow">Overview</div>
   <h2>Game Modes</h2>
-  <p>Q3Rally ships with twelve distinct game modes covering pure racing, armed racing, team play, survival, and arena combat. The <code>g_gametype</code> server variable selects the active mode.</p>
-  <div class="callout green"><strong>✔ v0.7c Fix</strong>All gametype values now have explicit integer assignments in <code>bg_public.h</code>. Non-team modes retain historical values (0–6). Team modes start at 16, leaving slots 8–15 for future additions.</div>
+  <p>Q3Rally v0.9 defines the modes below. Dedicated servers select a mode with <code>g_gametype</code>. Use a map compatible with that mode.</p>
+  <p>Values are defined in <code>engine/code/qcommon/q_gametype.h</code>. Non-team modes use 0–9, and team modes use 16–23. Time Trial is local. Ghost Race is a solo run.</p>
 
   <h3>Non-Team Modes</h3>
   <div class="mode-grid">
@@ -162,9 +194,11 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
     <div class="mode-card"><div class="mode-num">g_gametype 2</div><div class="mode-name">Single Player</div><div class="mode-tag">GT_SINGLE_PLAYER</div><div class="mode-desc">Solo time-trial. Lap count via <code>g_timeTrialLaps</code>. Frags +1, suicides −1.</div></div>
     <div class="mode-card"><div class="mode-num">g_gametype 3</div><div class="mode-name">Derby</div><div class="mode-tag">GT_DERBY</div><div class="mode-desc">Last running car wins. Scoreboard shows "wrecks." Heavy collision damage encouraged.</div></div>
     <div class="mode-card"><div class="mode-num">g_gametype 4</div><div class="mode-name">Last Car Standing</div><div class="mode-tag">GT_LCS</div><div class="mode-desc">Survival without respawns. One surviving car ends the round immediately.</div></div>
-    <div class="mode-card"><div class="mode-num">g_gametype 5</div><div class="mode-name">Elimination</div><div class="mode-tag">GT_ELIMINATION</div><div class="mode-desc">Lap racing with a knockout every lap: the last driver still on a lap that everyone else has completed is eliminated. Maps must list <code>q3r_elimination</code> in their <code>.arena</code> type.</div></div>
+    <div class="mode-card"><div class="mode-num">g_gametype 5</div><div class="mode-name">Elimination</div><div class="mode-tag">GT_ELIMINATION</div><div class="mode-desc">Lap racing with a knockout when only one active driver has yet to complete the lap. Maps must list <code>q3r_elimination</code> in their <code>.arena</code> type.</div></div>
     <div class="mode-card"><div class="mode-num">g_gametype 6</div><div class="mode-name">Deathmatch</div><div class="mode-tag">GT_DEATHMATCH</div><div class="mode-desc">Classic FFA. Kills +1, suicides −1. Ends at frag or time limit.</div></div>
     <div class="mode-card"><div class="mode-num">g_gametype 7</div><div class="mode-name">Sprint</div><div class="mode-tag">GT_SPRINT</div><div class="mode-desc">Point-to-point single-lap race. <code>laplimit</code> is forced to 1 automatically.</div></div>
+    <div class="mode-card"><div class="mode-num">g_gametype 8</div><div class="mode-name">Ghost Race</div><div class="mode-tag">GT_GHOST</div><div class="mode-desc">Race alone against a recorded run. The ghost provides a time reference and cannot collide with your car.</div></div>
+    <div class="mode-card"><div class="mode-num">g_gametype 9</div><div class="mode-name">Drag Race</div><div class="mode-tag">GT_DRAG</div><div class="mode-desc">Equal-performance cars race in two lanes. Practise solo, duel a human or bot, or run a knockout tournament. <a href="#drag-race">How to play</a>.</div></div>
   </div>
 
   <h3>Team Modes</h3>
@@ -172,10 +206,11 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
     <div class="mode-card"><div class="mode-num team">g_gametype 16</div><div class="mode-name">Team DM</div><div class="mode-tag">GT_TEAM</div><div class="mode-desc">Personal scores mirror DM; team totals rise in parallel. Frag limits apply per team.</div></div>
     <div class="mode-card"><div class="mode-num team">g_gametype 17</div><div class="mode-name">Team Racing</div><div class="mode-tag">GT_TEAM_RACING</div><div class="mode-desc">Teams ranked by aggregated finish times. Pure race — frags don't alter standings.</div></div>
     <div class="mode-card"><div class="mode-num team">g_gametype 18</div><div class="mode-name">Team Racing DM</div><div class="mode-tag">GT_TEAM_RACING_DM</div><div class="mode-desc">Team times plus 500 ms bonus per frag. Combines lap strategy with active combat.</div></div>
-    <div class="mode-card"><div class="mode-num team">g_gametype 19</div><div class="mode-name">CTF</div><div class="mode-tag">GT_CTF</div><div class="mode-desc">Two-team flag capture. Captures +5, returns +1, carrier kills +2.</div></div>
+    <div class="mode-card"><div class="mode-num team">g_gametype 19</div><div class="mode-name">CTF</div><div class="mode-tag">GT_CTF</div><div class="mode-desc">Two-team flag capture. A capture scores one for the team. Personal bonuses include +5 for a capture, +1 for a return and +2 for a carrier kill.</div></div>
     <div class="mode-card"><div class="mode-num team">g_gametype 20</div><div class="mode-name">CTF4</div><div class="mode-tag">GT_CTF4</div><div class="mode-desc">Four-team CTF. Coloured HUD messages and per-team audio cues for all four sides.</div></div>
     <div class="mode-card"><div class="mode-num team">g_gametype 21</div><div class="mode-name">Domination</div><div class="mode-tag">GT_DOMINATION</div><div class="mode-desc">Hold sigil points to score every <code>g_dominationScoreInterval</code> ms (default 10 s).</div></div>
     <div class="mode-card"><div class="mode-num team">g_gametype 22</div><div class="mode-name">King of the Hill</div><div class="mode-tag">GT_KOTH</div><div class="mode-desc">Hold the hill zone to accumulate team points. Overtime mode available.</div></div>
+    <div class="mode-card"><div class="mode-num team">g_gametype 23</div><div class="mode-name">Autoball</div><div class="mode-tag">GT_AUTOBALL</div><div class="mode-desc">Drive the ball into the opposing goal. Team scores count goals.</div></div>
   </div>
 
   <h3>Scoring Summary</h3>
@@ -185,74 +220,119 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
       <tr><td>Racing / Team Racing</td><td>Best race time / progress</td><td>No effect</td><td>No effect</td></tr>
       <tr><td>Racing DM / Team Racing DM</td><td>Best adjusted time</td><td>−500 ms from time</td><td>No effect</td></tr>
       <tr><td>Sprint</td><td>Fastest point-to-point</td><td>No effect</td><td>No effect</td></tr>
+      <tr><td>Ghost Race</td><td>Beat a recorded time</td><td>—</td><td>—</td></tr>
+      <tr><td>Drag Race</td><td>Fastest valid reaction time plus elapsed time wins a heat. Heat wins decide the match.</td><td>—</td><td>—</td></tr>
       <tr><td>Elimination</td><td>Last survivor</td><td>No effect</td><td>—</td></tr>
       <tr><td>Derby / LCS</td><td>Last car alive</td><td>+1</td><td>−1</td></tr>
       <tr><td>Deathmatch / Team DM</td><td>Frag or time limit</td><td>+1</td><td>−1</td></tr>
       <tr><td>CTF / CTF4</td><td>Capture limit</td><td>+2 (carrier kill)</td><td>—</td></tr>
       <tr><td>Domination</td><td>Score limit / time</td><td>+1</td><td>—</td></tr>
       <tr><td>KOTH</td><td>Objective score limit / time</td><td>No team points for kills</td><td>—</td></tr>
+      <tr><td>Autoball</td><td>Goal limit or time</td><td>Goals determine team score</td><td>—</td></tr>
     </tbody>
   </table></div>
+  <h3 id="drag-race">Playing Drag Race</h3>
+  <ol>
+    <li>Select <strong>Drag Race</strong> in Offline/Host and choose Desert Dragway, Night Drag or Airfield Drag. For a console start, use <code>set g_gametype 9</code>, then <code>map q3r_dragstrip</code>.</li>
+    <li>Stage in neutral and build revs. About <strong>4,000–5,000 RPM</strong> is the launch band on the HUD. Stay in neutral through amber.</li>
+    <li>Select first gear with Gear Up after green. A shift before green or less than 0.100 seconds after it is a false start. Shift manually with Gear Up/Down (Page Up/Page Down by default) and stay in your lane through the finish.</li>
+  </ol>
+  <p>The HUD shows reaction time (RT), elapsed time from first gear to the finish (ET) and their sum. The fastest valid total wins the heat. A duel is best of three by default. Tournaments run brackets of 4, 8 or 16 drivers. See the <a href="drag-race.md">complete Drag Race guide</a>.</p>
 </section>
 
 <!-- ═══════════════ MAP POOL ═══════════════ -->
 <section class="tab-panel" id="tab-maps">
   <div class="section-eyebrow">Tracks &amp; Arenas</div>
   <h2>Map Pool</h2>
-  <p>Q3Rally ships with a curated set of race circuits and combat arenas. Each map's <code>.arena</code> file defines supported modes, default lap count, checkpoints, weapons, and powerups.</p>
-  <h3>Race Circuits</h3>
+
+  <p>The map pool below comes from the <code>.arena</code> metadata shipped in the v0.9 game archive. A dash means that the metadata does not list a value. The host menu filters maps by the selected mode and can offer multiple layouts on some circuits.</p>
+  <h3>Race circuits and sprints</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Map ID</th><th>Title</th><th>Author</th><th>Modes</th><th>Laps</th><th>CPs</th><th>Weapons</th><th>Elim</th></tr></thead>
+    <thead><tr><th>Map ID</th><th>Title</th><th>Author</th><th>Modes</th><th>Checkpoints</th><th>Weapons</th></tr></thead>
     <tbody>
-      <tr><td>q3r_country01</td><td>Roll On Down The Line</td><td>Stecki</td><td>Racing, Team Racing, Elimination</td><td>3</td><td>20</td><td>—</td><td>✔</td></tr>
-      <tr><td>q3r_dirtyfun</td><td>Dirty Fun</td><td>Stecki &amp; insellium</td><td>Racing, Team Racing, Elimination</td><td>3</td><td>4–9</td><td>—</td><td>✔</td></tr>
-      <tr><td>q3r_downtown</td><td>DownTown</td><td>OliverV</td><td>Racing, Racing DM, Team Racing, Team Racing DM, Elimination</td><td>3</td><td>25</td><td>—</td><td>✔</td></tr>
-      <tr><td>q3r_lavafalls</td><td>Lava Falls</td><td>Cyberdemon</td><td>Racing, Racing DM, Team Racing, Elimination</td><td>3</td><td>22</td><td>FT PG RG RL</td><td>✔</td></tr>
-      <tr><td>q3r_nightcity</td><td>Night City</td><td>Amphetamine</td><td>Racing, Racing DM, Team Racing, Elimination</td><td>3</td><td>9&amp;12</td><td>GL RG RL</td><td>✔</td></tr>
-      <tr><td>q3r_ridgeracer</td><td>Ridge Racer</td><td>TheBigBuu &amp; insellium</td><td>Racing, Racing DM, Team Racing, Elimination</td><td>3</td><td>19</td><td>—</td><td>✔</td></tr>
-      <tr><td>q3r_sk1</td><td>Canyon Cruise</td><td>SystemKrash &amp; insellium</td><td>Racing, Team Racing, Elimination</td><td>3</td><td>14</td><td>—</td><td>✔</td></tr>
-      <tr><td>q3r_valley</td><td>Desert Valley</td><td>Dipso</td><td>Racing, Racing DM, Team Racing, Elimination</td><td>3</td><td>12</td><td>PG RL SG</td><td>✔</td></tr>
+      <tr><td>q3r_canyonrush</td><td>Canyon Rush</td><td>Q3Rally Team</td><td>Sprint</td><td>6</td><td>None</td></tr>
+      <tr><td>q3r_country01</td><td>Roll On Down The Line</td><td>Stecki</td><td>Racing, Team Racing, Elimination</td><td>19</td><td>None</td></tr>
+      <tr><td>q3r_dirtyfun</td><td>Dirty Fun</td><td>Stecki &amp; insellium</td><td>Racing, Team Racing, Elimination</td><td>4 / 5 / 9</td><td>None</td></tr>
+      <tr><td>q3r_downtown</td><td>DownTown</td><td>OliverV</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>26</td><td>SG, GL, RL, RG, FT, BFG</td></tr>
+      <tr><td>q3r_lavafalls</td><td>Lava Falls</td><td>Cyberdemon</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>21</td><td>FT, PG, RG, RL</td></tr>
+      <tr><td>q3r_nightcity</td><td>Night City</td><td>Amphetamine</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>9 / 12</td><td>GL, RG, RL</td></tr>
+      <tr><td>q3r_ridgepass</td><td>Ridge Pass</td><td>Q3Rally Team</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>17</td><td>SG, GL, RL, PG, FT</td></tr>
+      <tr><td>q3r_ridgeracer</td><td>Ridge Racer</td><td>TheBigBuu &amp; insellium</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>19</td><td>None</td></tr>
+      <tr><td>q3r_riviera</td><td>Riviera Run</td><td>Q3Rally Team</td><td>Sprint</td><td>14</td><td>None</td></tr>
+      <tr><td>q3r_sk1</td><td>Canyon Cruise</td><td>SystemKrash &amp; insellium</td><td>Racing, Team Racing, Elimination</td><td>16</td><td>None</td></tr>
+      <tr><td>q3r_timberrun</td><td>Timber Run</td><td>Q3Rally Team</td><td>Sprint</td><td>24</td><td>None</td></tr>
+      <tr><td>q3r_valley</td><td>Desert Valley</td><td>Dipso</td><td>Racing, Team Racing, Racing DM, Team Racing DM, Elimination</td><td>9</td><td>PG, RL, SG</td></tr>
     </tbody>
   </table></div>
-  <h3>Combat, Team &amp; Special Maps</h3>
+
+  <h3>Combat, team and objective arenas</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Map ID</th><th>Title</th><th>Author</th><th>Supported Modes</th><th>Weapons</th></tr></thead>
+    <thead><tr><th>Map ID</th><th>Title</th><th>Author</th><th>Modes</th><th>Weapons</th></tr></thead>
     <tbody>
-      <tr><td>q3r_babel</td><td>Babel's Military Base</td><td>insellium (remix)</td><td>Domination</td><td>SG RG PG RL BFG</td></tr>
-      <tr><td>q3r_battlecanyon</td><td>Battle Canyon</td><td>P3rle &amp; insellium</td><td>DM, Team DM</td><td>RL PG RG SG LG + Mines</td></tr>
+      <tr><td>q3r_babel</td><td>Babel's Military Base</td><td>Marc Fontaine (insellium remix)</td><td>Domination</td><td>SG, PG, RL, BFG</td></tr>
+      <tr><td>q3r_battlecanyon</td><td>Battle Canyon</td><td>P3rle &amp; insellium</td><td>DM, Team DM</td><td>RL, PG, RG, SG, LG</td></tr>
       <tr><td>q3r_citydom</td><td>Dominate the City</td><td>P3rlE</td><td>Domination</td><td>All</td></tr>
-      <tr><td>q3r_ctf_01</td><td>Capture in the Jungle</td><td>P3rlE</td><td>CTF</td><td>FT PG RL SG RG</td></tr>
+      <tr><td>q3r_coolingtower</td><td>Cooling Tower</td><td>Q3Rally Team</td><td>Autoball</td><td>—</td></tr>
+      <tr><td>q3r_crossroads</td><td>Crossroads V0.2</td><td>—</td><td>CTF4</td><td>SG, RL</td></tr>
       <tr><td>q3r_ctf4_01</td><td>Flag Frenzy Speedway</td><td>P3rlE</td><td>CTF4</td><td>—</td></tr>
-      <tr><td>q3r_david4</td><td>Jungle Opening</td><td>CE &amp; P3rlE</td><td>CTF</td><td>BFG GL FT RL LG</td></tr>
-      <tr><td>q3r_david5</td><td>Underground Battle Arena</td><td>CE</td><td>DM, Team DM, Derby</td><td>RL PG</td></tr>
-      <tr><td>q3r_demobowl</td><td>Destroy Yourself Now</td><td>Stecki</td><td>DM, Team DM, Derby</td><td>LG RL RG</td></tr>
-      <tr><td>q3r_dm02</td><td>Classic Demolition Derby</td><td>gout</td><td>Derby, DM, Team DM</td><td>RL PG SG</td></tr>
-      <tr><td>q3r_lcs1</td><td>Red Rock Basin</td><td>insellium (rework: Q3Rally Team)</td><td>Last Car Standing</td><td>All</td></tr>
+      <tr><td>q3r_ctf4_03</td><td>Industrial Crossfire</td><td>P3rlE</td><td>CTF4</td><td>SG, GL, RL, RG, PG</td></tr>
+      <tr><td>q3r_ctf_01</td><td>Capture in the Jungle</td><td>P3rlE</td><td>CTF</td><td>FT, PG, RL, SG, RG</td></tr>
+      <tr><td>q3r_ctf_04</td><td>Trophy Square</td><td>P3rlE</td><td>CTF</td><td>BFG, SG, GL, FT, RG</td></tr>
+      <tr><td>q3r_david4</td><td>Jungle Opening</td><td>|CE &amp; P3rlE</td><td>CTF</td><td>BFG, GL, FT, RL, LG</td></tr>
+      <tr><td>q3r_david5</td><td>Underground Battle Arena</td><td>|CE, rework Q3Rally Team</td><td>DM, Team DM, Derby, Last Car Standing</td><td>RL, PG</td></tr>
+      <tr><td>q3r_dd_02</td><td>Figure of 8</td><td>P3rlE, rework Q3Rally Team</td><td>DM, Team DM, Derby, Last Car Standing</td><td>SG, RL, RG, FT</td></tr>
+      <tr><td>q3r_demobowl</td><td>Destroy Yourself Now</td><td>Stecki</td><td>DM, Team DM, Derby</td><td>LG, RL, RG</td></tr>
+      <tr><td>q3r_dm02</td><td>Classic Demolition Derby</td><td>gout</td><td>Derby, DM, Team DM</td><td>RL, PG, SG</td></tr>
+      <tr><td>q3r_funland</td><td>Funland</td><td>Q3Rally Team</td><td>DM, Team DM</td><td>RL, RG, SG, PG, FT</td></tr>
+      <tr><td>q3r_lcs1</td><td>Red Rock Basin</td><td>insellium</td><td>Last Car Standing</td><td>All</td></tr>
+      <tr><td>q3r_mesaking</td><td>Mesa King</td><td>Q3Rally Team</td><td>KOTH</td><td>SG, RL</td></tr>
       <tr><td>q3r_mk</td><td>Warehouse Playground</td><td>insellium</td><td>DM, Team DM, Domination</td><td>All</td></tr>
+      <tr><td>q3r_quarry</td><td>Quarry King</td><td>Q3Rally Team</td><td>KOTH</td><td>SG, RL</td></tr>
+      <tr><td>q3r_rooftop</td><td>Rooftop Arena</td><td>Q3Rally Team</td><td>Autoball</td><td>—</td></tr>
+      <tr><td>q3r_sundown</td><td>Sundown Stadium</td><td>Q3Rally Team</td><td>Autoball</td><td>—</td></tr>
     </tbody>
   </table></div>
-  <div class="callout"><strong>Elimination Flag</strong>Maps supporting Elimination list <code>q3r_elimination</code> in the <code>type</code> key of their <code>.arena</code> file — this is what the menu filters on. The additional <code>elimination "1"</code> key is a marker for rotation scripts and tools.</div>
+
+  <h3>Drag strips</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Map ID</th><th>Title</th><th>Author</th><th>Length</th></tr></thead>
+    <tbody>
+      <tr><td>q3r_drag_airfield</td><td>Airfield Drag</td><td>Q3Rally Team</td><td>Approx. quarter mile</td></tr>
+      <tr><td>q3r_drag_night</td><td>Night Drag</td><td>Q3Rally Team</td><td>Eighth mile</td></tr>
+      <tr><td>q3r_dragstrip</td><td>Desert Dragway</td><td>Q3Rally Team</td><td>Approx. quarter mile</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>q3r_tutorial</code> and <code>q3r_school_01</code> through <code>q3r_school_08</code> are the tutorial and lesson maps. Open them from <a href="#driving-school">Driving School</a>.</p>
 </section>
 
 <!-- ═══════════════ VEHICLES ═══════════════ -->
 <section class="tab-panel" id="tab-vehicles">
   <div class="section-eyebrow">Garage</div>
   <h2>Vehicles</h2>
-  <p>All vehicles ship as player models in <code>baseq3r/models/players/</code>. Each comes with multiple liveries (skin files) and a bot profile describing handling traits.</p>
+  <p>The v0.9 game packages include these vehicle body models under <code>models/players/</code> in <code>baseq3r/pak0.pk3</code>. The code under each name is its model folder. See <a href="#garage">Garage and Paintshop</a> for customising a vehicle.</p>
   <div class="vehicle-grid">
-    <div class="vehicle-card"><div class="vehicle-name">Alpine</div><div class="vehicle-sub">Compact Sports Car</div><div class="vehicle-desc">Extensive light tags, smooth racing line. Good grip balance — suits technical circuits.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Camaro</div><div class="vehicle-sub">American Classic</div><div class="vehicle-desc">Multiple stripe liveries. Playful drifting at the limit — rear-happy and rewarding.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Gravelord</div><div class="vehicle-sub">Hearse</div><div class="vehicle-desc">Curtains and coffin options. Heavier mass makes it a threat in Derby and LCS modes.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Gremlin</div><div class="vehicle-sub">Compact Sedan</div><div class="vehicle-desc">Minimalistic paintwork, consistent handling. Solid pick for newcomers learning circuits.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Murci&eacute;lago</div><div class="vehicle-sub">Wedge Supercar</div><div class="vehicle-desc">The "red missile." High top speed — needs smooth input to stay planted.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">MacDaddy</div><div class="vehicle-sub">Muscular Dragster</div><div class="vehicle-desc">Supercharger on full display. Loud and spectacular — best on long straights.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Mini</div><div class="vehicle-sub">Short Wheelbase</div><div class="vehicle-desc">Multiple roof colours. Nimble in chicanes — ideal for sprint races with tight sections.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Raptor</div><div class="vehicle-sub">Pickup Truck</div><div class="vehicle-desc">Brush guard for aggressive passes. Robust in collisions — a derby favourite.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Reaper</div><div class="vehicle-sub">Tube-Frame Buggy</div><div class="vehicle-desc">Mesh protection, sharp bite. Light weight and high CoG — thrilling at the limit.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Roadster</div><div class="vehicle-sub">Open-Top Cabrio</div><div class="vehicle-desc">Shares parts with the Slingshot. Elegant and precise on flowing layouts.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Sidepipe</div><div class="vehicle-sub">Muscle Car</div><div class="vehicle-desc">Heavy spoilers to defend track position. Stable at speed — wins the late-brake battle.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Slingshot</div><div class="vehicle-sub">Targa</div><div class="vehicle-desc">Removable roofs ideal for slipstream attacks. Twitchy but fast — strike when it counts.</div></div>
-    <div class="vehicle-card"><div class="vehicle-name">Viper</div><div class="vehicle-sub">Aerodynamic GT</div><div class="vehicle-desc">Lurking predator with graphite finish. High downforce, decisive under braking.</div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Alpine</div><div class="vehicle-sub"><code>alpine</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Bounty Hunter</div><div class="vehicle-sub"><code>bountyhunter</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Camaro</div><div class="vehicle-sub"><code>camaro</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Cobra</div><div class="vehicle-sub"><code>cobra</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Cutlass</div><div class="vehicle-sub"><code>cutlass</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">DB12</div><div class="vehicle-sub"><code>db12</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Gravelord</div><div class="vehicle-sub"><code>gravelord</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Gremlin</div><div class="vehicle-sub"><code>gremlin</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">GT500</div><div class="vehicle-sub"><code>gt500</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">GTR</div><div class="vehicle-sub"><code>gtr</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">MacDaddy</div><div class="vehicle-sub"><code>macdaddy</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Mini</div><div class="vehicle-sub"><code>mini</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Murci&eacute;lago</div><div class="vehicle-sub"><code>murcielago</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Mustang</div><div class="vehicle-sub"><code>mustang</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Raptor</div><div class="vehicle-sub"><code>raptor</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Reaper</div><div class="vehicle-sub"><code>reaper</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Ridgeback</div><div class="vehicle-sub"><code>ridgeback</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Roadster</div><div class="vehicle-sub"><code>roadster</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Sidepipe</div><div class="vehicle-sub"><code>sidepipe</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Skyline</div><div class="vehicle-sub"><code>skyline</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Slingshot</div><div class="vehicle-sub"><code>slingshot</code></div></div>
+    <div class="vehicle-card"><div class="vehicle-name">Viper</div><div class="vehicle-sub"><code>viper</code></div></div>
   </div>
 </section>
 
@@ -263,18 +343,18 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
   <p>Q3Rally expands the classic Quake 3 front weapon set with an exclusive rear-fire arsenal and vehicle-specific powerups.</p>
   <h3>Front Weapons</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Weapon</th><th>Ammo</th><th>Description</th></tr></thead>
+    <thead><tr><th>Weapon</th><th>Default pickup ammo</th><th>Description</th></tr></thead>
     <tbody>
-      <tr><td>Chainsaw</td><td>Unlimited</td><td>Close-combat melee replacing the Gauntlet.</td></tr>
-      <tr><td>Shotgun</td><td>10 shells</td><td>Wide pellet spread for short to mid-range engagements.</td></tr>
-      <tr><td>Machinegun</td><td>40 bullets</td><td>Continuous fire to sweep narrow passages.</td></tr>
-      <tr><td>Grenade Launcher</td><td>10 grenades</td><td>Arcing splash projectiles for area denial.</td></tr>
-      <tr><td>Rocket Launcher</td><td>10 rockets</td><td>Classic splash damage in tunnels and over jumps.</td></tr>
-      <tr><td>Lightning Gun</td><td>100 energy</td><td>Beam weapon — stable hits during overtaking.</td></tr>
-      <tr><td>Railgun</td><td>10 slugs</td><td>Precision shot for long straights.</td></tr>
-      <tr><td>Plasma Gun</td><td>50 plasma</td><td>Rapid-fire orbs for tight corner sequences.</td></tr>
-      <tr><td>BFG10K</td><td>20 orbs</td><td>Massive splash damage in arena and CTF maps.</td></tr>
-      <tr><td>Flame Thrower</td><td>20 flames</td><td>Q3Rally-exclusive. Long cone — torches rivals or ignites oil slicks.</td></tr>
+      <tr><td>Harvester Saw</td><td>Unlimited</td><td>Close-range melee attack.</td></tr>
+      <tr><td>Twin Shotgun</td><td>10 shells</td><td>Wide pellet spread for short to mid-range engagements.</td></tr>
+      <tr><td>Spotlight MG</td><td>40 bullets</td><td>Continuous fire to sweep narrow passages.</td></tr>
+      <tr><td>Drum Launcher</td><td>10 grenades</td><td>Arcing splash projectiles for area denial.</td></tr>
+      <tr><td>Quad Launcher</td><td>10 rockets</td><td>Classic splash damage in tunnels and over jumps.</td></tr>
+      <tr><td>Spark Gun</td><td>100 energy</td><td>Beam weapon — stable hits during overtaking.</td></tr>
+      <tr><td>Turbo Railgun</td><td>10 slugs</td><td>Precision shot for long straights.</td></tr>
+      <tr><td>Plasma Cooler</td><td>50 plasma</td><td>Rapid-fire orbs for tight corner sequences.</td></tr>
+      <tr><td>BFG Blower</td><td>20 orbs</td><td>Massive splash damage in arena and CTF maps.</td></tr>
+      <tr><td>Nitro Flamer</td><td>20 flames</td><td>Q3Rally-exclusive. Long cone — torches rivals or ignites oil slicks.</td></tr>
     </tbody>
   </table></div>
   <h3>Rear-Fire Arsenal</h3>
@@ -282,7 +362,7 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
     <thead><tr><th>Pickup</th><th>Charges</th><th>Effect</th></tr></thead>
     <tbody>
       <tr><td>Smoke Screen</td><td>15</td><td>Opaque cloud that blinds pursuers.</td></tr>
-      <tr><td>Oil Slick</td><td>15</td><td>Reduces friction on contact. Can be ignited by Flame Thrower.</td></tr>
+      <tr><td>Oil Slick</td><td>15</td><td>Reduces friction on contact. The Nitro Flamer can ignite it.</td></tr>
       <tr><td>Mine</td><td>5</td><td>Sticks to track surface, detonates on contact for heavy burst damage.</td></tr>
       <tr><td>Flame Trail</td><td>15</td><td>Burning strip inflicting sustained fire damage.</td></tr>
       <tr><td>Bio Sludge</td><td>15</td><td>Toxic trail with expanding damage radius over time.</td></tr>
@@ -293,33 +373,33 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
     <thead><tr><th>Pickup</th><th>Duration</th><th>Effect</th></tr></thead>
     <tbody>
       <tr><td>NOS</td><td>5 s</td><td>Nitrous oxide — temporary boost to acceleration and top speed, burned while the NOS key is held. The car glows light blue while burning it. The pickup is a blue NOS bottle in a spinning light blue powerup gear.</td></tr>
-      <tr><td>Quad Damage</td><td>30 s</td><td>Quadruples all outgoing weapon damage.</td></tr>
+      <tr><td>Quad Damage</td><td>30 s</td><td>Multiplies weapon damage by <code>g_quadfactor</code> (3 by default).</td></tr>
       <tr><td>Environmental Protection</td><td>30 s</td><td>Mitigates lava, acid, and environmental hazards.</td></tr>
-      <tr><td>Haste</td><td>30 s</td><td>Raises fire rate and reduces reload speed.</td></tr>
+      <tr><td>Haste</td><td>30 s</td><td>Increases movement and weapon firing speed.</td></tr>
       <tr><td>Invisibility</td><td>30 s</td><td>Makes your vehicle harder to spot — useful for ambush play.</td></tr>
       <tr><td>Auto Repair</td><td>30 s</td><td>Continuously regenerates vehicle hit points.</td></tr>
       <tr><td>Shielding</td><td>30 s</td><td>Extra damage absorption stacking with existing armour.</td></tr>
-      <tr><td>Personal Teleporter</td><td>1 use</td><td>Instantly resets vehicle to last safe position on track.</td></tr>
+      <tr><td>Personal Teleporter</td><td>1 use</td><td>Teleports your vehicle to a spawn point and drops any flags you carry.</td></tr>
       <tr><td>Fuel Can</td><td>1 use</td><td>Refills tank to maximum without affecting NOS reserves.</td></tr>
-      <tr><td>Medkit</td><td>1 use</td><td>On-demand health restore.</td></tr>
+      <tr><td>Repair Kit</td><td>1 use</td><td>Restores health to your usual maximum plus 25.</td></tr>
     </tbody>
   </table></div>
 
   <h3>Secondary Fire Modes</h3>
-  <p>Every front weapon has a secondary fire mode activated by the secondary attack key. Rear-fire weapons have no secondary mode.</p>
+  <p>Use the secondary attack binding for each front weapon's alternate attack. Rear-fire weapons have a separate binding.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Weapon</th><th>Primary</th><th>Secondary</th></tr></thead>
     <tbody>
-      <tr><td>Chainsaw</td><td>Close-range melee strike.</td><td>Identical to primary.</td></tr>
-      <tr><td>Shotgun</td><td>Spread of pellets.</td><td>Single high-damage slug.</td></tr>
-      <tr><td>Machinegun</td><td>Continuous stream of bullets.</td><td>Precise three-round burst with cooldown.</td></tr>
-      <tr><td>Grenade Launcher</td><td>Standard timed/impact grenade.</td><td>Cluster grenade that splits into multiple sub-munitions.</td></tr>
-      <tr><td>Rocket Launcher</td><td>Standard rocket with splash damage.</td><td>Homing rocket that tracks the nearest target.</td></tr>
-      <tr><td>Lightning Gun</td><td>Continuous lightning beam.</td><td>Chain lightning that arcs to nearby opponents.</td></tr>
-      <tr><td>Railgun</td><td>High-velocity slug that pierces targets.</td><td>Telefrag shot — teleports the shooter to the hit location for massive damage.</td></tr>
-      <tr><td>Plasma Gun</td><td>Rapid plasma bolts traveling straight.</td><td>Bouncing plasma bolt with circular arc motion.</td></tr>
-      <tr><td>BFG10K</td><td>Fast energy projectile with large splash.</td><td>Slower energy sphere with expanded splash radius.</td></tr>
-      <tr><td>Flame Thrower</td><td>Forward stream of flame.</td><td>Triple flame spread forming a wide cone.</td></tr>
+      <tr><td>Harvester Saw</td><td>Close-range melee strike.</td><td>Identical to primary.</td></tr>
+      <tr><td>Twin Shotgun</td><td>Spread of pellets.</td><td>Single high-damage slug.</td></tr>
+      <tr><td>Spotlight MG</td><td>Continuous stream of bullets.</td><td>Precise three-round burst with cooldown.</td></tr>
+      <tr><td>Drum Launcher</td><td>Standard timed/impact grenade.</td><td>Cluster grenade that splits into multiple sub-munitions.</td></tr>
+      <tr><td>Quad Launcher</td><td>Standard rocket with splash damage.</td><td>Homing rocket that tracks the nearest target.</td></tr>
+      <tr><td>Spark Gun</td><td>Continuous lightning beam.</td><td>Chain lightning that arcs to nearby opponents.</td></tr>
+      <tr><td>Turbo Railgun</td><td>High-velocity slug that pierces targets.</td><td>Telefrag shot — teleports the shooter to the hit location for massive damage.</td></tr>
+      <tr><td>Plasma Cooler</td><td>Rapid plasma bolts traveling straight.</td><td>Bouncing plasma bolt with circular arc motion.</td></tr>
+      <tr><td>BFG Blower</td><td>Fast energy projectile with large splash.</td><td>Slower energy sphere with expanded splash radius.</td></tr>
+      <tr><td>Nitro Flamer</td><td>Forward stream of flame.</td><td>Triple flame spread forming a wide cone.</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -337,22 +417,19 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
     <tbody>
       <tr><td>Windows</td><td><code>q3rally-server.x86_64.exe +exec q3r_racing.cfg</code></td></tr>
       <tr><td>Linux</td><td><code>./q3rally-server.x86_64 +exec q3r_racing.cfg</code></td></tr>
-      <tr><td>Configs</td><td>Ready-made configs for every mode ship in <code>baseq3r/</code>: <code>q3r_racing.cfg</code>, <code>q3r_elimination.cfg</code>, <code>q3r_derby.cfg</code>, <code>q3r_ctf.cfg</code> … plus several <code>*_rotation.cfg</code> files.</td></tr>
+      <tr><td>macOS</td><td>From the extract directory, use <code>./Q3Rally.app/Contents/MacOS/q3rally-server +set fs_basepath ./Q3Rally.app/Contents/MacOS +exec q3r_racing.cfg</code>.</td></tr>
+      <tr><td>Configs</td><td><code>baseq3r/</code> includes mode configs such as <code>q3r_racing.cfg</code>, <code>q3r_drag.cfg</code>, <code>q3r_autoball.cfg</code> and several mixed <code>*_rotation.cfg</code> files. The x86 Windows and Linux archives use the matching x86 executable.</td></tr>
     </tbody>
   </table></div>
   <div class="callout"><strong>Note</strong>GT_SINGLE_PLAYER is local-only. Its batch file notes that a dedicated server is not available for this mode.</div>
 
-  <h3>Docker</h3>
-  <p>A Docker image is available for running Q3Rally without manual compilation.</p>
-<pre># Pull the latest image
-docker pull registry.gitlab.com/manalejandro/q3rally-docker/q3rally-docker:latest
+  <h3>Containers</h3>
+  <p>For a container deployment, use the matching Linux dedicated binary and game assets. Publish the game port as UDP and keep the game configuration and writable data in persistent storage.</p>
 
-# Run a dedicated server (port 27960 UDP)
-docker run --rm -it -p 27960:27960/udp \
-  registry.gitlab.com/manalejandro/q3rally-docker/q3rally-docker:latest \
-  +set dedicated 1 +exec server.cfg</pre>
-
-<h3>g_gametype Values — Migration Table</h3>
+  <details>
+  <summary>Historical migration from v0.6c to v0.7c</summary>
+  <p>The values in the <a href="#tab-modes">Game Modes</a> section apply to v0.9.</p>
+  <h3>Historical gametype values</h3>
   <div class="table-wrap"><table>
     <thead><tr><th>Gametype</th><th>Mode</th><th>v0.6c</th><th>v0.7b ⚠️</th><th>v0.7c ✔</th></tr></thead>
     <tbody>
@@ -364,7 +441,7 @@ docker run --rm -it -p 27960:27960/udp \
       <tr><td>GT_ELIMINATION</td><td>Elimination</td><td class="same">5</td><td class="bad-val">6 ⚠️</td><td class="same">5</td></tr>
       <tr><td>GT_DEATHMATCH</td><td>Deathmatch</td><td class="same">6</td><td class="bad-val">7 ⚠️</td><td class="same">6</td></tr>
       <tr><td>GT_SPRINT</td><td>Sprint</td><td class="same">—</td><td class="bad-val">2 ⚠️</td><td class="new-val">7 (new)</td></tr>
-      <tr><td colspan="5" style="font-size:11px;color:var(--text-muted);font-style:italic;padding:6px 16px">8–15 reserved for future non-team modes</td></tr>
+      <tr><td colspan="5" style="font-size:11px;color:var(--text-muted);font-style:italic;padding:6px 16px">8–15 were reserved in v0.7c</td></tr>
       <tr><td>GT_TEAM</td><td>Team DM</td><td class="changed">7</td><td class="bad-val">8 ⚠️</td><td class="new-val">16</td></tr>
       <tr><td>GT_TEAM_RACING</td><td>Team Racing</td><td class="changed">8</td><td class="bad-val">9 ⚠️</td><td class="new-val">17</td></tr>
       <tr><td>GT_TEAM_RACING_DM</td><td>Team Racing DM</td><td class="changed">9</td><td class="bad-val">10 ⚠️</td><td class="new-val">18</td></tr>
@@ -375,6 +452,12 @@ docker run --rm -it -p 27960:27960/udp \
     </tbody>
   </table></div>
   <div class="callout gold"><strong>⚠ Action Required — Team Servers</strong>Upgrading from v0.6c → v0.7c: all team-mode configs must be updated (GT_TEAM and above). Non-team servers (0–6) require no change.</div>
+
+  </details>
+
+  <h3 id="dedicated-v09">Hosting v0.9</h3>
+  <p>Run a separate config and game data directory per instance. Use <code>+set dedicated 2</code> for an internet server and <code>+set net_port 27960</code> to choose its UDP port. Give each additional instance a different port.</p>
+  <p>For a v0.9 dedicated server that hosts Drag Race, install <a href="https://github.com/Q3Rally-Team/q3rally/releases/tag/v0.9-dedicated-hotfix.1">Dedicated Server Hotfix 1</a>. It fixes dropped up- and downshifts. Use the server archive for your platform and keep the existing game data and configuration. For Linux monitoring, rotation editing and scheduled restarts, see <a href="https://www.q3rally.com/serveradmin/">Server Admin</a>.</p>
 
   <h3>Minimal DM Server Config</h3>
 <pre>seta sv_hostname     "My Q3Rally Server"
@@ -414,127 +497,28 @@ vstr d1</pre>
 <section class="tab-panel" id="tab-ladder">
   <div class="section-eyebrow">Online Ranking</div>
   <h2>Ladder Service</h2>
-  <p>The Q3Rally Ladder automatically records match results from dedicated servers and publishes leaderboards per game mode and map. The ladder web frontend is available at <code>ladder.q3rally.com</code>.</p>
+  <p>The <a href="https://www.q3rally.com/ladder/">public Ladder</a> displays reported results, track records and player profiles. Use the site to browse results and compare online and offline runs.</p>
 
-  <h3>How It Works</h3>
-  <div class="flow-steps">
-    <div class="flow-step"><div class="flow-num">1</div><div class="flow-content"><div class="flow-title">Match ends on the server</div><div class="flow-desc">When intermission starts, <code>sv_ladder.c</code> assembles a JSON payload from the level state — timestamps, player positions, lap times, kills, and damage figures.</div></div></div>
-    <div class="flow-step"><div class="flow-num">2</div><div class="flow-content"><div class="flow-title">POST to the ladder endpoint</div><div class="flow-desc">The server posts to <code>POST /api/v1/matches</code> using libcurl asynchronously. The request includes a bearer token from <code>sv_ladderApiKey</code>.</div></div></div>
-    <div class="flow-step"><div class="flow-num">3</div><div class="flow-content"><div class="flow-title">Retry on failure</div><div class="flow-desc">Transport errors or HTTP ≥ 500 queue the payload to <code>telemetry/outbox</code> and retry with exponential backoff (5 s → 5 min cap). Successful delivery removes the spool entry.</div></div></div>
-    <div class="flow-step"><div class="flow-num">4</div><div class="flow-content"><div class="flow-title">Leaderboard updated</div><div class="flow-desc">The ladder service indexes the match and updates best times, K/D records, and objective scores. The web frontend reflects changes within seconds.</div></div></div>
-  </div>
+  <h3 id="ladder-offline">Offline players</h3>
+  <p>Use the registration prompt in the game to connect your local profile to the Ladder. v0.9 uses the player-registration flow introduced in v0.8.5, which issues an active offline key. Your eligible offline results can then be uploaded from the game. Keep your local profile and configuration when moving to another install.</p>
 
-  <h3>Offline Client Registration</h3>
-  <p>Solo players who race offline can register their client with the ladder directly from the main menu — no dedicated server required. Once registered, match results are uploaded automatically at the end of each offline session.</p>
+  <h3 id="ladder-dedicated">Dedicated servers</h3>
+  <p>Request a key through the <a href="https://ladder.q3rally.com/register.php">server registration form</a> and wait for server approval. Use the same server name as <code>sv_hostname</code>. Keep the key in the server's private configuration.</p>
+<pre>seta sv_ladderEnabled "1"
+seta sv_ladderUrl "https://ladder.q3rally.com/index.php/matches"
+seta sv_ladderApiKey "&lt;your approved server key&gt;"</pre>
+  <p>Finish a match and look for <code>Ladder: uploaded</code> in the server log. The <a href="https://www.q3rally.com/serveradmin/">Server Admin dashboard</a> also shows upload history and errors. Check the public Ladder to confirm the result appears in the expected mode and source filter.</p>
 
-  <div class="flow-steps">
-    <div class="flow-step"><div class="flow-num">1</div><div class="flow-content"><div class="flow-title">Registration wizard on first start</div><div class="flow-desc">The registration wizard appears automatically on every game start until it has been completed successfully or permanently dismissed. It cannot be opened manually from the menu.</div></div></div>
-    <div class="flow-step"><div class="flow-num">2</div><div class="flow-content"><div class="flow-title">Fill in name and e-mail</div><div class="flow-desc">Enter your player name and a contact e-mail address. The server name is derived automatically from your player name with an <code>_OFFLINE</code> suffix so the admin panel can distinguish offline clients from dedicated servers.</div></div></div>
-    <div class="flow-step"><div class="flow-num">3</div><div class="flow-content"><div class="flow-title">Submit and wait</div><div class="flow-desc">The client sends a registration request to <code>register.php</code> asynchronously. The wizard shows a spinner while the request is in flight — the game remains fully responsive.</div></div></div>
-    <div class="flow-step"><div class="flow-num">4</div><div class="flow-content"><div class="flow-title">Automatic configuration</div><div class="flow-desc">On success the engine sets <code>sv_ladderEnabled</code>, <code>sv_ladderUrl</code>, <code>sv_ladderApiKey</code>, and <code>sv_hostname</code> automatically and writes them to <code>q3config.cfg</code>. No manual CVar editing is required.</div></div></div>
-    <div class="flow-step"><div class="flow-num">5</div><div class="flow-content"><div class="flow-title">Admin approval</div><div class="flow-desc">The registration appears in the <strong>Offline</strong> tab of the ladder admin panel at <code>/admin.php</code>. An admin approves the key before match uploads are accepted.</div></div></div>
-  </div>
-
-  <div class="callout"><strong>Note</strong> Offline registrations are visible in the <em>Offline</em> tab of the admin panel, separate from dedicated server keys. The API key is stored in <code>q3config.cfg</code> with the <code>CVAR_ARCHIVE</code> and <code>CVAR_PROTECTED</code> flags — it cannot be read or overwritten by mods or the console.</div>
-
-  <h3>Server CVars</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>CVar</th><th>Default</th><th>Flags</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>sv_ladderEnabled</td><td>0</td><td>ARCHIVE</td><td>Globally enable or disable the HTTP reporter. Set to 1 to activate.</td></tr>
-      <tr><td>sv_ladderUrl</td><td>—</td><td>ARCHIVE</td><td>Target endpoint. Example: <code>https://ladder.q3rally.com/index.php/matches</code> (must end in <code>/matches</code>)</td></tr>
-      <tr><td>sv_ladderApiKey</td><td>—</td><td>ARCHIVE · PROTECTED</td><td>Bearer token for authentication. Never appears in status output or logs.</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="callout"><strong>Security Note</strong><code>sv_ladderApiKey</code> is stored with <code>CVAR_ARCHIVE | CVAR_PROTECTED</code> — it is written to <code>q3config.cfg</code> for persistence but cannot be read or overwritten by mods or the console.</div>
-
-  <h3>Minimal Ladder Config</h3>
-<pre>seta sv_ladderEnabled  1
-seta sv_ladderUrl      "https://ladder.q3rally.com/index.php/matches"
-// sv_ladderApiKey is set at runtime, never saved to a public config file:
-// seta sv_ladderApiKey "your-secret-key-here"</pre>
-
-  <h3>Match Payload Structure</h3>
-  <p>Each submission is a JSON object with the following top-level fields. Required fields are marked.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>matchId</td><td>✔</td><td>Unique match identifier, e.g. <code>srv-20240405-183011-42</code></td></tr>
-      <tr><td>mode</td><td>✔</td><td>Gametype string, e.g. <code>GT_RACING</code></td></tr>
-      <tr><td>startTime / endTime</td><td>✔</td><td>ISO 8601 timestamps from <code>level.startRaceTime</code> / <code>level.finishRaceTime</code></td></tr>
-      <tr><td>map</td><td>✔</td><td>Map name string</td></tr>
-      <tr><td>server</td><td></td><td>Object: <code>name</code>, <code>host</code>, <code>build</code></td></tr>
-      <tr><td>settings</td><td>✔</td><td>Active CVars: <code>g_gametype</code>, <code>g_eliminationInterval</code>, etc.</td></tr>
-      <tr><td>players</td><td>✔</td><td>Array of player objects (see below)</td></tr>
-      <tr><td>teams</td><td></td><td>Array of team aggregates (team modes only)</td></tr>
-      <tr><td>events</td><td></td><td>Optional lap/flag/kill event log</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Player Object Fields</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>Source</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>playerId</td><td>cl_guid + name hash</td><td>Persistent player identity, used for profile lookups</td></tr>
-      <tr><td>displayName</td><td>client userinfo</td><td>In-game name at match end</td></tr>
-      <tr><td>team</td><td>score_t.team</td><td>Team assignment (red / blue / green / yellow / free)</td></tr>
-      <tr><td>vehicle</td><td>gclient_t.car</td><td>Vehicle model used during the match</td></tr>
-      <tr><td>position</td><td>score_t.position</td><td>Final placement</td></tr>
-      <tr><td>score / rawScore</td><td>score_t.score</td><td>Mode-dependent primary metric</td></tr>
-      <tr><td>bestLapMs</td><td>gclient_t lap timers</td><td>Fastest single lap in milliseconds (race modes)</td></tr>
-      <tr><td>totalRaceMs</td><td>finishRaceTime − startRaceTime</td><td>Total race duration (race modes)</td></tr>
-      <tr><td>kills / deaths</td><td>game stats</td><td>Combat stats (DM and armed race modes)</td></tr>
-      <tr><td>captures / assists</td><td>score_t</td><td>Flag captures and assists (CTF modes)</td></tr>
-      <tr><td>damageDealt / damageTaken</td><td>score_t</td><td>Available in Racing DM, Derby, and combat modes</td></tr>
-      <tr><td>isBot</td><td>SVF_BOT flag</td><td>Whether this entry was a bot</td></tr>
-      <tr><td>profile</td><td>local profile snapshot</td><td>Career stats snapshot from the local client (online matches only)</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Mode-Specific Payload Notes</h3>
-  <div class="two-col">
-    <div class="info-box"><h4>Race Modes (GT_RACING, GT_RACING_DM, GT_SPRINT)</h4><p>Include <code>raceStart</code>, <code>raceFinish</code>, <code>completedLaps</code>, <code>bestLap</code>, and <code>totalTime</code>. The DM variant adds <code>damageDealt</code>/<code>damageTaken</code> per player.</p></div>
-    <div class="info-box"><h4>Team Racing (GT_TEAM_RACING, GT_TEAM_RACING_DM)</h4><p>Team times are the average race duration of connected team members. Each driver who has yet to finish contributes the current race duration. At race end, that duration is fixed for DNF drivers and the final average is stored in <code>level.teamTimes</code>. DNF drivers have no individual finish time. Player fields mirror solo racing, extended with team membership.</p></div>
-    <div class="info-box"><h4>Elimination &amp; LCS</h4><p>Adds <code>eliminationSchedule</code> (start delay, interval, warning), <code>survivalTime</code>, <code>elimOrder</code>, and <code>lapsAtElim</code> per player.</p></div>
-    <div class="info-box"><h4>Derby</h4><p>Uses race timing fields combined with knockout and damage efficiency metrics via <code>score_t.score</code>, <code>damageDealt</code>, and <code>damageTaken</code>.</p></div>
-    <div class="info-box"><h4>CTF / CTF4</h4><p>Flag metrics: <code>captures</code>, <code>assistCount</code>, <code>defendCount</code>, and carrier-related damage values. Team scores via <code>level.teamScores</code>.</p></div>
-    <div class="info-box"><h4>Domination / KOTH</h4><p>Control-point scores from <code>level.teamScores</code>. KOTH also reports the match-long uncontested team total as <code>teamHoldMs</code>, each player's uncontested time as <code>zoneHoldMs</code>, and contested time separately as <code>kothContestTimeMs</code>.</p></div>
-  </div>
-
-  <h3>Transport &amp; Reliability</h3>
-  <p>The HTTP façade lives in <code>engine/code/server/sv_ladder.c</code> and uses a dedicated <code>CURLM</code> handle for fully asynchronous POST requests. Communication uses libcurl (<code>USE_CURL</code> / <code>USE_CURL_DLOPEN</code>).</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Behaviour</th><th>Detail</th></tr></thead>
-    <tbody>
-      <tr><td>Retry backoff</td><td>Transport errors or HTTP ≥ 500 → queued to <code>telemetry/outbox</code>. Retry: 5 s → exponential → max 5 min.</td></tr>
-      <tr><td>Spool limit</td><td>Controlled by <code>sv_telemetryMaxBatch</code>. Stored under <code>fs_homepath</code>.</td></tr>
-      <tr><td>TLS</td><td>Uses system trust store by default. Certificate failures trigger backoff without marking the match as delivered.</td></tr>
-      <tr><td>Auth</td><td><code>sv_ladderApiKey</code> sent as <code>Authorization: Bearer ...</code>. Never logged.</td></tr>
-      <tr><td>Deduplication</td><td>Server-side deduplication on <code>matchId</code> — re-posting the same ID is a no-op.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Web Frontend</h3>
-  <p>The ladder frontend (PHP webservice) reads the match index and exposes leaderboards per mode and map. It supports Online / Offline / All source filtering and a player profile overlay with career stats and achievement tiers.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Endpoint</th><th>Method</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>/api/v1/matches</td><td>POST</td><td>Submit a new match result</td></tr>
-      <tr><td>/matches/index</td><td>GET</td><td>Fast leaderboard index (all matches, minimal fields)</td></tr>
-      <tr><td>/matches/{id}</td><td>GET</td><td>Full match payload</td></tr>
-      <tr><td>/players/{playerId}</td><td>GET</td><td>Player career profile</td></tr>
-      <tr><td>/maps/metadata</td><td>GET</td><td>Map long-name lookup table</td></tr>
-      <tr><td>/maps/levelshots</td><td>GET</td><td>Available levelshot image manifest</td></tr>
-    </tbody>
-  </table></div>
+  <h3>Drag results</h3>
+  <p>Valid heat times include RT, ET, their sum and finish speed. A false start or a DNF has no valid time. Bot-only tournament matches are excluded from Ladder reporting.</p>
+  <p>See <a href="q3rally_ladder_service.html">Ladder setup and API</a> for transport, storage and match reporting details.</p>
 </section>
 
 <!-- ═══════════════ CVARS ═══════════════ -->
 <section class="tab-panel" id="tab-cvars">
   <div class="section-eyebrow">Configuration</div>
   <h2>Server CVars</h2>
-  <p>Key server-side variables for tuning gameplay. All physics CVars are latched (<code>CVAR_LATCH</code>) and published via <code>CVAR_SERVERINFO</code> for deterministic client prediction.</p>
+  <p>These are selected engine defaults. A shipped server config or a map may override them. The vehicle tuning entries below use latched, server-advertised values.</p>
 <div class="cvar-group-label">Racing</div>
 <table class="cvar-table">
 <tr><td class="cvar-name">laplimit</td><td class="cvar-default">5</td><td class="cvar-desc">Lap count. <code>0</code> uses the <code>laps</code> key of the map's <code>rally_startfinish</code>. Sprint maps always run 1 lap.</td></tr>
@@ -545,6 +529,12 @@ seta sv_ladderUrl      "https://ladder.q3rally.com/index.php/matches"
 <tr><td class="cvar-name">g_rallyReadyCheck</td><td class="cvar-default">1</td><td class="cvar-desc">Require all human players to signal ready before race start.</td></tr>
 <tr><td class="cvar-name">g_rallyIgnoreBots</td><td class="cvar-default">0</td><td class="cvar-desc">When set, bots are moved to spectator and excluded from the ready check.</td></tr>
 <tr><td class="cvar-name">g_weather</td><td class="cvar-default">1</td><td class="cvar-desc">Weather: 0 always dry, 1 as the map says (showers come and go during the race), 2 rain, 3 snow for the whole race on any map. Ghost Race is always dry. Serverinfo.</td></tr>
+</table>
+<div class="cvar-group-label">Drag Race</div>
+<table class="cvar-table">
+<tr><td class="cvar-name">g_dragBestOf</td><td class="cvar-default">3</td><td class="cvar-desc">Heats per match. Supported values are 1, 3, 5 and 7.</td></tr>
+<tr><td class="cvar-name">g_dragTournament</td><td class="cvar-default">0</td><td class="cvar-desc">Enable a knockout tournament.</td></tr>
+<tr><td class="cvar-name">g_dragTournamentSize</td><td class="cvar-default">8</td><td class="cvar-desc">Bracket size when tournaments are enabled. Choose 4, 8 or 16.</td></tr>
 </table>
 <div class="cvar-group-label">Elimination</div>
 <table class="cvar-table">
@@ -601,8 +591,8 @@ seta sv_ladderUrl      "https://ladder.q3rally.com/index.php/matches"
 <div class="cvar-group-label">Ladder</div>
 <table class="cvar-table">
 <tr><td class="cvar-name">sv_ladderEnabled</td><td class="cvar-default">0</td><td class="cvar-desc">Globally enable the HTTP match reporter.</td></tr>
-<tr><td class="cvar-name">sv_ladderUrl</td><td class="cvar-default">—</td><td class="cvar-desc">Target endpoint URL for <code>POST /api/v1/matches</code>.</td></tr>
-<tr><td class="cvar-name">sv_ladderApiKey</td><td class="cvar-default">—</td><td class="cvar-desc">Bearer token. Protected — never shown in logs or <code>status</code>, and not readable by mods. Archived to <code>q3config.cfg</code>.</td></tr>
+<tr><td class="cvar-name">sv_ladderUrl</td><td class="cvar-default">—</td><td class="cvar-desc">Full match-submit URL, ending in <code>/matches</code>.</td></tr>
+<tr><td class="cvar-name">sv_ladderApiKey</td><td class="cvar-default">—</td><td class="cvar-desc">Bearer token for the configured Ladder service. Treat the archived server configuration as private.</td></tr>
 </table>
 
 <div class="cvar-group-label">Client</div>
@@ -620,6 +610,12 @@ seta sv_ladderUrl      "https://ladder.q3rally.com/index.php/matches"
   <div class="section-eyebrow">Level Design</div>
   <h2>Mapping Reference</h2>
   <p>Q3Rally extends Quake 3's entity set with race triggers, weather volumes, hazard fields, and scripted objects.</p>
+
+  <h3 id="drag-mapping">Drag strips</h3>
+  <p>Use mirrored lane geometry, two equivalent start positions and a finish plane. See <a href="drag-race-map.md">the Drag Race map contract</a> for the lane entities and keys, dimensions of the three released strips and validation steps.</p>
+
+  <h3 id="track-variants">Track lengths and BPD routes</h3>
+  <p>Use <code>g_trackLength</code> to choose short (0), medium (1) or long (2). Number checkpoints from 1 without gaps in each supported layout. Use <code>maps/&lt;map&gt;_tl&lt;n&gt;.bpd</code> for each length with different checkpoints. A shared <code>maps/&lt;map&gt;.bpd</code> is a fallback when all lengths share their checkpoints. See <a href="bpd-track-lengths.md">BPD authoring and validation</a>.</p>
 
   <h3>Race Entities</h3>
   <div class="table-wrap"><table>
@@ -1010,77 +1006,20 @@ elimination "1"</pre>
 <section class="tab-panel" id="tab-bots">
   <div class="section-eyebrow">AI &amp; Bot Navigation</div>
   <h2>Racing Bot Systems</h2>
-  <p>Q3Rally uses two bot navigation systems that work in tandem. <strong>bot_path_node</strong> is the primary system and is set up directly in the map editor. The <strong>Ghost Bot</strong> system acts as an automatic fallback when no bot_path_nodes are present.</p>
+  <p>In v0.9, racing bots use the shared BPD route when the active track has a compatible route through its checkpoint sequence. If there is no usable BPD route, bots fall back to checkpoint guidance. Ghost recordings remain available for the player's Ghost Race.</p>
 
-  <div class="callout green"><strong>Primary System</strong>bot_path_node is the recommended way to add bot support to a map. It requires no ghost recordings, is fully controllable from the editor, and works out of the box on any map that has the entities placed.</div>
+  <h3 id="bot-routes">Map authoring and validation</h3>
+  <ul>
+    <li>Give each route variant a consecutive set of checkpoints. Build and test a separate BPD when the active track length has different checkpoint entities.</li>
+    <li>Watch the server log for <code>G_RaceRoute: source=bpd</code> or <code>source=checkpoint</code>. A route that misses the start/finish gate or checkpoint order can be rejected.</li>
+    <li>For route naming, checkpoint placement and saving edits, see the <a href="bpd-track-lengths.md">BPD authoring guide</a>.</li>
+  </ul>
 
-  <h3>Combat Bot Behaviour</h3>
-  <p>In combat-focused non-racing modes, bots actively chase, aim, and fire front weapons. Their attack movement can break off, reverse direction, and re-engage instead of endlessly circling an opponent.</p>
-  <div class="callout green"><strong>v0.7d Combat Update</strong>Bots now look for weapons and ammunition when their current weapon is weak or empty. They first check nearby items, then fall back to a long-term weapon/ammo goal on larger maps. Flag and cube carriers keep their objective duties. Elimination is excluded from this combat logic because it is treated as a race/survival mode.</div>
+  <h3>Combat bots</h3>
+  <p>In combat-focused modes, bots chase opponents, use front weapons and look for useful weapons or ammunition. Flag carriers continue to play the objective. See the <a href="https://github.com/Q3Rally-Team/q3rally/wiki/Bot-Navigation">bot navigation wiki</a> for mapping guidance.</p>
 
-  <h3>bot_path_node &mdash; Primary System</h3>
-  <p>bot_path_node defines an ordered sequence of waypoints placed directly in the map editor. Bots follow these nodes in sequence, loop back to node 0 after the last node, and use a dynamic lookahead to smooth their path. No ghost recordings are needed.</p>
-
-  <div class="table-wrap"><table>
-    <thead><tr><th>Key</th><th>Default</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>pathId</td><td>0</td><td>Route identifier. All nodes with the same <code>pathId</code> form one route. Multiple routes per map are supported.</td></tr>
-      <tr><td>order</td><td>&mdash;</td><td>Sequence index within its route. Must be unique per <code>pathId</code>. Nodes are sorted by this value at load time.</td></tr>
-      <tr><td>width</td><td>256</td><td>Usable track width at this node in units. The bot steers within this corridor.</td></tr>
-      <tr><td>targetSpeed</td><td>-1</td><td>Target speed override in units/s. <code>-1</code> = auto-speed (recommended for most nodes).</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="callout"><strong>Placement Tips</strong>Place nodes at the apex of each corner and at regular intervals on straights. Use wider values on straights and narrower values in technical sections. The bot interpolates smoothly between nodes so coverage of key track features matters more than density.</div>
-
-  <h3>How bot_path_node Navigation Works</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>#</th><th>Step</th><th>Details</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>Node selection</td><td>Each tick the bot finds the closest forward node within a hint window around the last known node index.</td></tr>
-      <tr><td>2</td><td>Dynamic lookahead</td><td>A lookahead point is projected ahead by a distance proportional to current speed (400 + speed &times; 0.35 units). The bot steers toward this point.</td></tr>
-      <tr><td>3</td><td>Width clamping</td><td>The lateral offset is clamped to the node&apos;s <code>width</code> so the bot stays on the road even when recovering from a slide.</td></tr>
-      <tr><td>4</td><td>Lap wrap</td><td>After the last node the bot resets to node 0 and continues the next lap.</td></tr>
-      <tr><td>5</td><td>Stuck recovery</td><td>If speed drops below 50 u/s for 1.5 s the bot reverses briefly, resets its lateral offset, and rejoins the route.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Ghost Bot System &mdash; Fallback</h3>
-  <p>When a map has no bot_path_nodes, bots fall back to the Ghost Bot system. Ghost bots replay the fastest recorded lap for the current track variant and follow those waypoints with adaptive speed and collision awareness.</p>
-
-  <div class="callout gold"><strong>Fallback Only</strong>The Ghost Bot system activates automatically when no bot_path_nodes are found. If bot_path_nodes are present, Ghost Bot is not used regardless of whether ghost files exist.</div>
-
-  <div class="table-wrap"><table>
-    <thead><tr><th>Feature</th><th>bot_path_node</th><th>Ghost Bot</th></tr></thead>
-    <tbody>
-      <tr><td>Setup required</td><td>Place entities in editor</td><td>Record a ghost lap in-game</td></tr>
-      <tr><td>Quality</td><td>Consistent, editor-controlled</td><td>Mirrors the recorded human run</td></tr>
-      <tr><td>Track variants</td><td>One node set covers all variants</td><td>Separate ghost file per variant needed</td></tr>
-      <tr><td>Priority</td><td><strong>Primary</strong></td><td>Fallback (no bot_path_nodes present)</td></tr>
-      <tr><td>Fuel consumption</td><td>10% of normal rate</td><td>10% of normal rate</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Recording Ghost Files</h3>
-  <p>Drive a clean lap and save the ghost. The server picks the fastest file per track variant automatically. File naming follows the pattern <code>mapname_tl{N}_rev{0|1}_date.ghost</code>. Variant selection is based on the current <code>g_trackLength</code> and <code>g_trackReversed</code> cvars.</p>
-  <div class="callout"><strong>Ghost File Location</strong>Ghost files are stored in <code>baseq3r/ghosts/</code>. The server loads all matching files on map start and builds a route pool from the top-5 fastest per track variant.</div>
-
-  <h3>Fuel Behaviour</h3>
-  <p>Both bot systems consume fuel at 10% of the normal rate. Bots effectively never run out of fuel during a normal race. The reduction is applied server-side after each physics tick and has no effect on human players.</p>
-
-  <h3>Debug Export</h3>
-  <p>Set <code>g_aiDmnetDebugExport 2</code> and <code>g_aiDmnetDebugExportPath "logs/ai_dmnet_debug.jsonl"</code> to record a JSONL tick stream for analysis.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>pathId</td><td><code>-1</code> = Ghost Bot active &nbsp;|&nbsp; <code>0+</code> = bot_path_node route index.</td></tr>
-      <tr><td>nodeIndex</td><td>Current closest node or waypoint index.</td></tr>
-      <tr><td>actualSpeed / targetSpeed</td><td>Current vs desired speed in units/s.</td></tr>
-      <tr><td>recoveryState</td><td><code>none</code>, <code>stuck_detect</code>, <code>reverse_unwind</code>, <code>rejoin_route</code>, <code>emergency_reset</code>.</td></tr>
-      <tr><td>collisionRisk</td><td><code>1</code> = predicted conflict with another vehicle within ~90 units ahead.</td></tr>
-      <tr><td>routeDeviation</td><td>Distance from bot to current node center. Use to verify the bot is on-route.</td></tr>
-    </tbody>
-  </table></div>
+  <h3>Diagnostics</h3>
+  <p>On a test server, set <code>g_aiDmnetDebugExport 2</code> and choose a writable <code>g_aiDmnetDebugExportPath</code> to capture bot ticks. The developer notes preserve <a href="q3rally_dev_notes.html#tab-bots">the earlier waypoint and ghost-route investigations</a>.</p>
 </section>
 
 <section class="tab-panel" id="tab-building">
@@ -1088,7 +1027,7 @@ elimination "1"</pre>
   <h2>Building Q3Rally</h2>
   <p>Q3Rally uses GNU Make and is based on ioquake3. The engine directory contains all source code. Compiling produces the game binary plus QVM files for the game logic.</p>
 
-  <div class="callout green"><strong>Quick Start</strong>Clone the repo, <code>cd engine</code>, run <code>make</code>. That's it on most Linux and macOS systems.</div>
+  <p>For the released game source, check out <code>v0.9</code>. Use <code>v0.9-dedicated-hotfix.1</code> to build the dedicated Drag Race fix. See <a href="releasing.md">the release procedure</a> for the audited build commands and package checks.</p>
 
   <h3>Windows</h3>
   <div class="card">
@@ -1119,7 +1058,7 @@ elimination "1"</pre>
     <div class="card-title">Standard Build</div>
     <div class="card-desc">
       <ol style="margin-top:8px">
-        <li>Install: <code>git make gcc libsdl2-dev</code></li>
+        <li>On Debian or Ubuntu, install <code>git build-essential pkg-config libsdl2-dev libcurl4-openssl-dev</code></li>
         <li><code>git clone https://github.com/Q3Rally-Team/q3rally.git</code></li>
         <li><code>cd q3rally/engine &amp;&amp; make</code></li>
       </ol>
@@ -1142,8 +1081,8 @@ elimination "1"</pre>
     <div class="card-title">AppBundle</div>
     <div class="card-desc">
       <ul style="margin-top:8px">
-        <li>Modern macOS 10.9+ (Apple Silicon + x86_64): <code>./make-macosx-ub2.sh</code></li>
-        <li>Legacy macOS 10.5+: <code>./make-macosx-ub.sh</code></li>
+        <li>Universal app bundle build script: <code>./make-macosx-ub2.sh</code></li>
+        <li>Legacy build script (historical): <code>./make-macosx-ub.sh</code></li>
         <li>Single arch: <code>./make-macosx.sh x86_64</code> (or <code>arm64</code>)</li>
       </ul>
     </div>
@@ -1161,19 +1100,6 @@ elimination "1"</pre>
     </tbody>
   </table></div>
 
-
-  <h3>Docker</h3>
-  <p>A pre-built Docker image is available — no compilation required.</p>
-<pre># Pull
-docker pull registry.gitlab.com/manalejandro/q3rally-docker/q3rally-docker:latest
-
-# Run client
-docker run --rm -it registry.gitlab.com/manalejandro/q3rally-docker/q3rally-docker:latest
-
-# Run dedicated server
-docker run --rm -it -p 27960:27960/udp \
-  registry.gitlab.com/manalejandro/q3rally-docker/q3rally-docker:latest \
-  +set dedicated 1 +exec server.cfg</pre>
 
   <h3>Engine Changes vs ioquake3</h3>
   <ul>
@@ -1209,7 +1135,7 @@ docker run --rm -it -p 27960:27960/udp \
 
   <h3>Run Without Installing</h3>
   <pre>./run.sh +set g_gametype 6 +map q3r_battlecanyon</pre>
-  <p>The <code>run.sh</code> script builds if needed, creates symlinks to the compiled QVMs, and launches the game. Use <code>run-debug.sh</code> for native <code>.so</code> builds (faster iteration, no QVM compilation).</p>
+  <p>From the repository root, <code>run.sh</code> builds if needed and launches a local development copy. Use <code>run-debug.sh</code> for native <code>.so</code> builds (faster iteration, no QVM compilation).</p>
 </section>
 
 </main>
@@ -1217,20 +1143,31 @@ docker run --rm -it -p 27960:27960/udp \
 <footer>
   <div class="footer-brand">Q3<span>Rally</span></div>
   <div class="footer-meta">
-    <span>Q3Rally Manual · v0.7d</span>
+    <span>Q3Rally Manual · v0.9</span>
     <a href="https://www.q3rally.com">q3rally.com</a>
     <a href="https://discord.gg/rX8Sxmh">Discord</a>
   </div>
 </footer>
 
 <script>
-function switchTab(name) {
+function switchTab(name, scroll = true) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector('[data-tab="' + name + '"]').classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
-  window.scrollTo({top:0,behavior:'smooth'});
+  if (scroll) window.scrollTo({top:0,behavior:'smooth'});
 }
+
+function openLinkedSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  const panel = target?.closest('.tab-panel');
+  if (panel) {
+    switchTab(panel.id.slice(4), false);
+    requestAnimationFrame(() => target.scrollIntoView());
+  }
+}
+window.addEventListener('hashchange', openLinkedSection);
+openLinkedSection();
 </script>
 </body>
 </html>

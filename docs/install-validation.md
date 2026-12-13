@@ -1,5 +1,7 @@
 # Install, persistence and connection validation
 
+This report retains dated validation evidence. For current installation steps, see the [v0.9 game manual](q3rally_manual.html#installation).
+
 Checked on Windows x86_64 on 2026-11-02, using the current v0.7d development
 version marker. This is not a final v0.8 release or cross-platform sign-off.
 Runtime probes, logs and JSON results are in `output/install-validation/`.

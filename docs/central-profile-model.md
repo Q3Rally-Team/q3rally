@@ -4,7 +4,12 @@ Stand: 2026-11-02. Architekturentwurf nach der Entscheidung des Nutzers;
 noch keine implementierte Account-/Sync-API. Diese Datei ist für die weitere
 Planung maßgeblich gegenüber dem früheren Dedicated-only-Ladder-Entwurf.
 
-## Releaseumfang nach der letzten Nutzerentscheidung
+Der folgende Releaseumfang ist die Planung von November 2026. Die bereits
+veröffentlichten Funktionen und die Registrierung für Offline-Ladder-Berichte
+sind in der [v0.9-Releaseübersicht](releasing-v0.9.md) und der
+[Ladder-Referenz](q3rally_ladder_service.html#registration) beschrieben.
+
+## Ursprünglich geplanter Releaseumfang
 
 **v0.8-Dateistruktur umgesetzt:** gemeinsames lokales Dateiformat 2 in Menü
 und Spiel; Legacy-Identität bleibt, alter Fortschritt wird zurückgesetzt,
@@ -16,7 +21,7 @@ versioniert. Lokale Profile bleiben bis zur tatsächlichen zentralen Anbindung
 benutzbar. Die Umstellung darf keinen nicht vorhandenen Login-/Sync-Dienst
 voraussetzen oder einen lokalen Wert als zentral bestätigt ausgeben.
 
-**v0.9: zentrale Anmeldung/Verknüpfung und die übrigen Profil-/Web-Funktionen.**
+**Damals für v0.9 vorgesehen: zentrale Anmeldung und Profilverknüpfung.**
 Die Anmeldung erfolgt auf der Website. Das Spiel erhält über eine bewusst
 bestätigte Geräte-/Profilverknüpfung Zugang zum zentralen Webprofil; ein
 Spielprofil oder seine UUID ist kein Web-Login. Zentraler Abruf, Offline-Sync,

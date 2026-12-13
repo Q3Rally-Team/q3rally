@@ -11,7 +11,7 @@
    is not a release package. Physical Mac checks remain separate.
 4. Merge the reviewed source into official master. Create a release tag whose
    source tree matches the tested candidate. Name it `v<version>` (for example
-   `v0.8.5`): the README in every package links to that tag as the source code
+   `v0.9`): the README in every package links to that tag as the source code
    of the release, which the GPL requires. Publish the six exact ZIPs with
    `release.json`, `SHA256SUMS` and collected source/provenance metadata. Verify
    uploaded sizes/hashes and the release tag's tree before changing the catalog.
@@ -25,18 +25,19 @@
    Static metadata changes do not require an Apache restart or a PHP deployment.
 7. Verify the public signatures, sequence/version, downloads and real launcher
    install/start flow. Preserve old published packages and per-version user data.
-   Announce downloads through https://www.q3rally.com/ so players use the launcher.
+   Publish the updated player guides and link the
+   [official downloads](https://www.q3rally.com/downloads/) in the announcement.
 
 The version feed has three lines, for example:
 
 ```text
-v0.8.1
-2026-11-03
+v0.9
+2026-12-12
 https://www.q3rally.com/
 ```
 
-For v0.9, follow the [candidate checklist](releasing-v0.9.md) alongside this
-procedure. See [packaging details](releasing-v0.8.md), [launcher](launcher.md),
+The [v0.9 release record](releasing-v0.9.md) includes the versioned packages
+and the dedicated-only hotfix. See [packaging details](releasing-v0.8.md), [launcher](launcher.md),
 [roadmap](roadmap.md), [asset review](asset-audit-v0.8.md) and
 [repository workflow](repository-workflow.md). A game patch does not implicitly
 authorize a Ladder data reset or deployment of historical PHP prototypes.

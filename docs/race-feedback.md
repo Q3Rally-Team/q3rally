@@ -1,5 +1,7 @@
 # v0.8 race feedback
 
+This is the original implementation and validation note. The current player guidance is in the [v0.9 manual](q3rally_manual.html#hud).
+
 Implemented on 2026-11-01; in-game verification pending.
 
 - Touching a checkpoint or finish gate later than the required gate shows
