@@ -1,5 +1,7 @@
 # Windows libcurl build and validation
 
+See [the v0.9 developer reference](q3rally_dev_notes.html#windows-curl) for the release workflow. The November checks below are historical validation evidence.
+
 Validated on Windows x86_64 on 2026-11-02. Client and dedicated server use
 static libcurl 8.22.0 with Windows Schannel and the Windows certificate store.
 No libcurl/OpenSSL DLLs are required by these builds. SDL2 and the already

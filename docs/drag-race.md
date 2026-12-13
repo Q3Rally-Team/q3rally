@@ -1,5 +1,10 @@
 # Drag Race in v0.9
 
+See [Playing Drag Race](q3rally_manual.html#drag-race) for the quick start.
+For the online shift fix, use
+[Dedicated Server Hotfix 1](https://github.com/Q3Rally-Team/q3rally/releases/tag/v0.9-dedicated-hotfix.1)
+on v0.9 servers that host Drag Race.
+
 Drag Race is a two-lane, equal-performance race against another driver or a
 bot. You can also practise alone. Use a Drag strip and set `g_gametype 9`
 when configuring a server for the mode.
@@ -244,15 +249,14 @@ fields are saved by the game or menu.
 
 ## Scope and validation
 
-Included: separate gametype ID 9, dedicated map filtering, native/WebUI setup,
-neutral staging, first-gear launch/false starts, manual shifting, lane rules,
-interpolated finish timing, live telemetry, Drag results, Ladder time rankings
-and duel career awards. Existing mode IDs remain stable.
+v0.9 includes dedicated map filtering, native setup, neutral staging,
+first-gear launches, false starts, manual shifting, lane rules, finish timing,
+live telemetry, Drag results, Ladder time rankings and duel career awards.
+Launch physics include bogging, tyre smoke and engine damage. Drag Race
+supports local bots, best-of duels and knockout tournaments.
 
-Since then: launch physics with bog and smoke, engine damage, bots.
-
-Deferred: analogue clutch control, selectable gearing, NOS,
-Best-of-three matches with lane swaps.
+Analogue clutch control, selectable gearing, NOS and lane swaps between
+heats remain outside the v0.9 ruleset.
 
 Production-code harnesses cover staging, false starts, queued/future input,
 prediction replay, finish order/ties, forfeits, disconnects/spectator changes,

@@ -1,5 +1,7 @@
 # Dedicated-server validation
 
+This report retains dated validation evidence. For v0.9 server setup and the Drag Race hotfix, see the [server chapter](q3rally_manual.html#dedicated-v09).
+
 Latest result (2026-11-02): targeted native macOS checks pass on Intel/macOS 15
 and Apple Silicon/macOS 26 after the interpreted float-cast and legacy Bezier
 recovery corrections. Both lap and Sprint runs have two distinct finishers,

@@ -4,10 +4,9 @@
 
 `Q3Rally-Team/q3rally` is the authoritative source for fixes, releases and tags.
 `P3rlE/q3rally_tryout` is retained for experiments and isolated CI investigations.
-Within the current v0.8 line, fixes and small improvements are developed in the
-official repository and released as v0.8.x patches. Larger changes (Arcade,
-central web profiles, responsive UI) are developed on Tryout feature branches
-for the next release line. The two master branches need not remain identical.
+Develop fixes for the stable v0.9 line in the official repository. Review
+larger experiments in Tryout feature branches before integrating them into an
+official release. See the [v0.9 release record](releasing-v0.9.md). The two master branches need not remain identical.
 Regularly carry stable fixes from the official repository into Tryout. Review
 and integrate completed experimental features for the next release line;
 do not merge unfinished Tryout development into the current stable line.

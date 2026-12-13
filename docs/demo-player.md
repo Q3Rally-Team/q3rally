@@ -1,5 +1,7 @@
 # Demo player
 
+For player controls, see [Demos and graphics benchmark](q3rally_manual.html#demos).
+
 The demo browser plays recordings inside its preview panel. Select a demo and
 choose Play demo. Pause/Resume (or Space) freezes playback; Restart reloads the
 current recording; Stop returns to the empty preview. Back/Escape stops playback

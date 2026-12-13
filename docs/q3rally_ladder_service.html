@@ -128,7 +128,7 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 <header>
   <div class="header-logo">Q3<span>Rally</span></div>
   <div class="header-sub">Ladder Service — Setup &amp; API</div>
-  <div class="header-meta"><span class="badge green">PHP</span><span class="badge orange">Python</span><span class="badge">v0.7d</span></div>
+  <div class="header-meta"><span class="badge green">PHP</span><span class="badge orange">Python</span><span class="badge">v0.9</span></div>
 </header>
 
 <nav class="tab-nav">
@@ -144,80 +144,36 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 
 <!-- ═══════════════ PHP WEBSERVICE ═══════════════ -->
 <section class="tab-panel active" id="tab-php">
-  <div class="eyebrow">Recommended Deployment</div>
-  <h2>PHP Webservice</h2>
-  <p>A self-contained single-file PHP service that receives match data from Q3Rally dedicated servers, stores it as JSON files, and renders a full leaderboard dashboard. No database or framework required — runs on any standard PHP 8.0+ shared hosting.</p>
+  <h2>Q3Rally Ladder</h2>
+  <p>Use the <a href="https://www.q3rally.com/ladder/">public Ladder</a> for rankings, player profiles, match details and ghosts. The upload host is separate from the public browsing page. The v0.9 dedicated configs point to <code>https://ladder.q3rally.com/index.php/matches</code>.</p>
+  <p>For player registration and dedicated configuration, see <a href="q3rally_manual.html#tab-ladder">the v0.9 manual</a>. Use <a href="https://www.q3rally.com/serveradmin/">Server Admin</a> to review local reporting logs and upload errors on a configured Linux server.</p>
 
-  <div class="callout green"><strong>Requirements</strong>PHP 8.0 or newer. Write access to the <code>data/</code> subdirectory. No additional libraries or extensions needed.</div>
+  <h3 id="registration">Player and server registration</h3>
+  <ul>
+    <li><strong>Offline players.</strong> The v0.9 native wizard sends a form to <code>register_player.php</code> over HTTPS. This flow, introduced in v0.8.5, returns an active offline key and a Ladder identity. A retry uses the same registration token. Keep the token and key private.</li>
+    <li><strong>Dedicated servers.</strong> <code>register.php</code> and <code>POST /api/v1/register</code> create a pending request. A Ladder administrator approves the key before the server can report. The hostname in the server configuration should match the registered name.</li>
+    <li>Offline keys report offline matches and ghosts. Dedicated results are identified separately. A bot can appear in the reported field of a match without receiving a Ladder player profile.</li>
+  </ul>
 
-  <h3>Deployment</h3>
-  <div class="card">
-    <div class="card-title">Shared Hosting <span class="status-chip done">Recommended</span></div>
-    <div class="card-desc">
-      <ol style="margin-top:8px">
-        <li>Upload the contents of <code>ladder_service/php_webservice/</code> to your webspace.</li>
-        <li>Ensure PHP 8.0+ is active and the webserver has write access to the <code>data/</code> folder. Grant write permissions via your hosting panel if needed.</li>
-        <li>The API is now reachable at your webspace URL, e.g. <code>https://example.com/ladder/index.php</code>.</li>
-      </ol>
-      <p style="margin-top:10px">Many hosts set <code>index.php</code> as the default file. If the folder is in the document root the base URL may simply be <code>https://example.com/</code>.</p>
-    </div>
-  </div>
+  <h3 id="self-host">Self-hosted PHP reference</h3>
+  <p>The repository includes a PHP reference service in <code>ladder_service/php_webservice/</code>. The copy shipped with v0.9 identifies itself as 1.0.18. Keep the service version separate from the game release version.</p>
+  <ol>
+    <li>Deploy the complete PHP directory on a host with PHP 8.0 or later and HTTPS. Give the web service write access to its <code>data/</code> directory.</li>
+    <li>Block direct HTTP access to <code>data/</code>, including keys and raw match files. Keep the existing data on an update and back it up before changing the service.</li>
+    <li>Configure the admin sign-in and approve server keys through the admin page. Confirm that the server submits a match and that the public response exposes only its public fields.</li>
+  </ol>
+  <p>See <a href="../ladder_service/php_webservice/README.md">the bundled PHP service README</a> for storage, permissions, keys and administration.</p>
 
-  <h3>Data Storage</h3>
-  <p>Each match is stored as a single JSON file under <code>data/&lt;matchId&gt;.json</code>. The service automatically appends a <code>receivedAt</code> timestamp for sorting. Back up the <code>data/</code> folder regularly. For very large installations a full database backend is recommended long-term.</p>
-
-  <h3>Web Dashboard</h3>
-  <p>The root page of <code>index.php</code> serves a full leaderboard dashboard that reads from the <code>data/</code> folder and renders four ranking categories:</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Category</th><th>Modes</th><th>Metric</th></tr></thead>
-    <tbody>
-      <tr><td>Best Times</td><td>Racing, Team Racing, Sprint</td><td>Fastest lap/finish time per player per map</td></tr>
-      <tr><td>Deathmatch</td><td>DM, Team DM</td><td>K/D ratio, kills, deaths — sorted by ratio</td></tr>
-      <tr><td>Objective</td><td>CTF, Domination, Derby, LCS</td><td>Captures / objectives / score — mode-priority sorted</td></tr>
-      <tr><td>Elimination</td><td>Elimination</td><td>Round wins (derived from position + roster if not explicit)</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="callout"><strong>Domination Scoring</strong>The dashboard searches each scoreboard entry for <code>objectives</code>, <code>objectiveScore</code>, or <code>objectivePoints</code> fields. If present, that value is used as the ranking metric. Otherwise it falls back to the general <code>score</code>/<code>points</code> field.</div>
-
-  <h3>Security &amp; Rate Limiting</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Feature</th><th>Detail</th></tr></thead>
-    <tbody>
-      <tr><td>Per-server API keys</td><td>Managed via <code>register.php</code> / <code>admin.php</code>. Each POST must include a valid <code>Authorization: Bearer &lt;key&gt;</code> header.</td></tr>
-      <tr><td>Rate limiting</td><td>Max 30 requests per 60 s per IP by default (<code>LADDER_RATE_LIMIT_MAX</code> / <code>LADDER_RATE_LIMIT_WINDOW</code>).</td></tr>
-      <tr><td>Payload size</td><td>Max 512 KB per POST body (<code>LADDER_MAX_BODY_BYTES</code>).</td></tr>
-      <tr><td>Deduplication</td><td>Re-posting an existing <code>matchId</code> returns HTTP 200 silently — no duplicate stored.</td></tr>
-      <tr><td>Key sanitisation</td><td>The server key is stripped from all publicly readable match payloads.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>In-Game Client Registration</h3>
-  <p>Solo players can register directly from the Q3Rally main menu without touching any config file. The wizard sends a <code>POST</code> request to <code>register.php</code> and receives a JSON response containing the new API key.</p>
-
-  <div class="table-wrap"><table>
-    <thead><tr><th>Step</th><th>Detail</th></tr></thead>
-    <tbody>
-      <tr><td>Wizard location</td><td><strong>Main Menu → Multiplayer → Ladder → Register Client</strong></td></tr>
-      <tr><td>Request endpoint</td><td><code>POST /register.php</code> with <code>Accept: application/json</code> header</td></tr>
-      <tr><td>Response</td><td><code>{"status":"pending","key":"&lt;hex64&gt;"}</code> — the key is immediately stored in the engine</td></tr>
-      <tr><td>Server name</td><td>Derived from the player name with an <code>_OFFLINE</code> suffix, e.g. <code>P3rlE_OFFLINE</code></td></tr>
-      <tr><td>Admin panel</td><td>Offline registrations appear in the <strong>Offline</strong> tab of <code>admin.php</code>, separate from dedicated server keys</td></tr>
-      <tr><td>Auto-configuration</td><td>On success the engine sets <code>sv_ladderEnabled</code>, <code>sv_ladderUrl</code>, <code>sv_ladderApiKey</code>, and <code>sv_hostname</code> and writes them to <code>q3config.cfg</code> automatically</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="callout"><strong>register.php — JSON branch</strong> When the request includes <code>Accept: application/json</code> the endpoint returns a compact JSON object instead of an HTML page. This is how the in-game wizard communicates with the service. Browser requests without the header continue to receive the standard HTML registration form.</div>
-
-  <h3>Error Responses</h3>
-  <p>All errors return JSON: <code>{ "error": "..." }</code>. File permission issues return HTTP 500. Malformed payloads return HTTP 400.</p>
+  <h3 id="transport">Match transport and failures</h3>
+  <p>The game submits eligible results asynchronously through libcurl. Match reports use a bounded outbox under <code>telemetry/outbox</code> in the writable game directory. Temporary transport failures or server errors are retried with exponential backoff from 5 seconds up to 5 minutes. Check the game log for <code>Ladder: upload failed</code>, <code>Ladder: upload dropped</code> and <code>Ladder: uploaded</code>.</p>
+  <p>Reposting an existing match ID is idempotent. Verify the match in the public interface after a successful upload. The bundled PHP service caps requests at 512 KiB and has separate per-key and per-IP rate limits.</p>
 </section>
 
 <!-- ═══════════════ PYTHON SERVICE ═══════════════ -->
 <section class="tab-panel" id="tab-python">
   <div class="eyebrow">Development / Self-Hosted</div>
   <h2>Python Service</h2>
-  <p>A lightweight FastAPI/SQLite service for development or self-hosted deployments. Implements the same REST interface as the PHP webservice but stores matches in a SQLite database instead of flat JSON files.</p>
+  <p>A lightweight FastAPI/SQLite service for development or self-hosted deployments. It covers the match-ingest and retrieval subset with SQLite storage. Its routes and authentication are documented separately from the PHP service.</p>
 
   <div class="callout orange"><strong>Use Case</strong>The Python service is best suited for local development, testing, or server environments where you control the stack. For simple shared hosting the PHP webservice is easier to deploy.</div>
 
@@ -235,7 +191,7 @@ pip install -r requirements.txt</pre>
 
   <h3>Start Development Server</h3>
 <pre>uvicorn ladder_service.main:app --reload</pre>
-  <p>By default a <code>ladder.db</code> SQLite file is created in the working directory. Override the path with the environment variable <code>LADDER_DB_PATH</code>.</p>
+  <p>By default a <code>ladder.db</code> SQLite file is created in the working directory. Override the path with the environment variable <code>LADDER_DB_PATH</code>. See <a href="../ladder_service/README.md">the Python service README</a> for local setup and tests.</p>
 
   <h3>Run Tests</h3>
 <pre>pytest</pre>
@@ -256,155 +212,41 @@ pip install -r requirements.txt</pre>
 <section class="tab-panel" id="tab-api">
   <div class="eyebrow">Integration</div>
   <h2>API Reference</h2>
-  <p>Both service implementations expose the same REST API. The base URL depends on your deployment.</p>
-
-  <h3>Authentication</h3>
-  <p>All POST requests require a bearer token in the <code>Authorization</code> header. Keys are managed server-side via <code>register.php</code> / <code>admin.php</code> (PHP) or the admin interface (Python).</p>
-<pre>Authorization: Bearer your-secret-api-key</pre>
-
-  <h3>POST /index.php/matches — Submit a Match</h3>
-<pre>curl -X POST https://example.com/ladder/index.php/matches \
-     -H "Content-Type: application/json" \
-     -H "Authorization: Bearer your-secret-api-key" \
-     -d @match.json</pre>
-
-  <p>The payload is the JSON object built by the Q3Rally dedicated server. Required top-level fields:</p>
+  <p>The table covers common endpoints of the PHP reference backend. Append each API path to your own PHP entry point, for example <code>https://example.com/ladder/index.php</code>. The native configs still use the short <code>/matches</code> path.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead>
+    <thead><tr><th>Method and path</th><th>Access</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td>matchId</td><td>✔</td><td>Unique match identifier, e.g. <code>srv-20240405-183011-42</code></td></tr>
-      <tr><td>mode</td><td>✔</td><td>Gametype string, e.g. <code>GT_RACING</code></td></tr>
-      <tr><td>startTime / endTime</td><td>✔</td><td>ISO 8601 timestamps</td></tr>
-      <tr><td>players[*].playerId</td><td>✔</td><td>Persistent player identity (cl_guid hash)</td></tr>
-      <tr><td>players[*].rawScore</td><td>✔</td><td>Mode-dependent primary metric</td></tr>
-      <tr><td>settings.g_gametype</td><td>✔</td><td>Integer gametype value</td></tr>
-      <tr><td>map</td><td></td><td>Map name string</td></tr>
-      <tr><td>server</td><td></td><td>Object: <code>name</code>, <code>host</code>, <code>build</code>, <code>dedicated</code></td></tr>
-      <tr><td>teams</td><td></td><td>Team aggregate objects (team modes)</td></tr>
-      <tr><td>events</td><td></td><td>Optional lap/flag/kill event log</td></tr>
+      <tr><td><code>POST /api/v1/register</code></td><td>Registration</td><td>Request a dedicated-server key for approval.</td></tr>
+      <tr><td><code>POST /api/v1/matches</code></td><td>Active bearer key</td><td>Store a match. HTTP 201 for new matches and 200 for duplicate IDs.</td></tr>
+      <tr><td><code>GET /api/v1/matches</code></td><td>Active bearer key</td><td>List matches with optional <code>mode</code>, <code>limit</code> and <code>offset</code>.</td></tr>
+      <tr><td><code>GET /api/v1/matches/index</code></td><td>Public</td><td>Compact leaderboard index.</td></tr>
+      <tr><td><code>GET /api/v1/matches/{matchId}</code></td><td>Public</td><td>Public match details with private reporter and profile data removed.</td></tr>
+      <tr><td><code>GET /api/v1/players/{playerId}</code></td><td>Public</td><td>Player career and achievement tiers.</td></tr>
+      <tr><td><code>POST /api/v1/ghosts</code></td><td>Active bearer key</td><td>Submit a compatible lap ghost with its track and physics metadata.</td></tr>
+      <tr><td><code>GET /api/v1/ghosts</code> or <code>/api/v1/ghosts/{ghostId}</code></td><td>Public</td><td>Ghost rankings or a recorded ghost. Rankings can filter track variants and compatible map builds.</td></tr>
+      <tr><td><code>DELETE /api/v1/matches/{matchId}</code></td><td>Original reporting dedicated key</td><td>Remove an owned match. Older records without reporter metadata require maintenance on the host.</td></tr>
     </tbody>
   </table></div>
 
-  <p>Responses: <code>201 Created</code> with <code>{ "matchId": "…" }</code> on success. <code>200 OK</code> if <code>matchId</code> already exists (no-op). <code>400</code> for malformed JSON. <code>413</code> if payload exceeds 512 KB. <code>429</code> if rate-limited.</p>
-
-  <h3>GET /index.php/matches — List Matches</h3>
-<pre>curl "https://example.com/ladder/index.php/matches?limit=10&amp;mode=GT_RACING"</pre>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>limit</td><td>100</td><td>Max results to return. Pass <code>all</code> for streaming output.</td></tr>
-      <tr><td>offset</td><td>0</td><td>Skip this many results (pagination).</td></tr>
-      <tr><td>mode</td><td>—</td><td>Filter by gametype string, e.g. <code>GT_RACING</code>.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>GET /index.php/matches/{matchId} — Single Match</h3>
-<pre>curl https://example.com/ladder/index.php/matches/srv-20240405-183011-42</pre>
-  <p>Returns the full stored payload. The server key is stripped from the response.</p>
-
-  <h3>DELETE /index.php/matches/{matchId}</h3>
-<pre>curl -X DELETE https://example.com/ladder/index.php/matches/srv-20240405-183011-42</pre>
-  <p>Returns <code>204 No Content</code> on success. Requires admin auth.</p>
-
-  <h3>GET /index.php/matches/index — Fast Leaderboard Index</h3>
-<pre>curl https://example.com/ladder/index.php/matches/index</pre>
-  <p>Returns only the leaderboard-relevant fields for every match (no full payloads). Used by the web dashboard to load all results efficiently. Cached for 30 s.</p>
-
-  <h3>GET /maps/metadata &amp; /maps/levelshots</h3>
-<pre># Map long-name lookup (from .arena files)
-curl https://example.com/ladder/index.php/maps/metadata
-
-# Available levelshot image manifest
-curl https://example.com/ladder/index.php/maps/levelshots</pre>
-
-  <h3>GET/POST /players/{playerId}</h3>
-<pre>curl https://example.com/ladder/index.php/players/abc123def456</pre>
-  <p>Returns career profile data: rank, stats, achievements. Updated automatically on each match upload when the local client includes a profile snapshot.</p>
-
-  <h3>Example Match Payload</h3>
-<pre>{
-  "matchId": "srv-20240405-183011-42",
-  "mode": "GT_RACING",
-  "startTime": "2024-04-05T18:30:11Z",
-  "endTime": "2024-04-05T18:42:39Z",
-  "duration": "PT12M28S",
-  "map": "q3r_country01",
-  "server": {
-    "name": "Q3Rally EU #1",
-    "host": "203.0.113.10:27960",
-    "dedicated": true
-  },
-  "settings": { "g_gametype": 0, "g_laplimit": 3 },
-  "players": [
-    {
-      "playerId": "sha256:abc...",
-      "displayName": "SpeedDemon",
-      "vehicle": "alpine",
-      "position": 1,
-      "bestLapMs": 72340,
-      "totalRaceMs": 224180,
-      "isBot": false
-    }
-  ]
-}</pre>
+  <h3 id="v09-fields">v0.9 result fields</h3>
+  <ul>
+    <li><strong>Drag Race.</strong> Reports <code>GT_DRAG</code> with <code>dragStatus</code>, <code>dragHeatWins</code>, <code>reactionMs</code>, <code>elapsedMs</code>, <code>totalRaceMs</code> and <code>trapSpeedKph</code>. A valid total equals reaction time plus elapsed time. False starts and DNFs do not contribute a valid time.</li>
+    <li><strong>Autoball.</strong> Reports <code>GT_AUTOBALL</code> with team results and mode-specific player stats such as goals, assists, saves and shots.</li>
+    <li><strong>Weather and ghosts.</strong> Weather reports include the condition and wet/snow shares. Ghost rankings keep map variants, BSP checksums and physics versions separate.</li>
+  </ul>
+  <p>For field-level serialization and mode coverage, read the <a href="ladder_payload_semantics.md">payload implementation notes</a> and <a href="e2e_mode_test_matrix.md">the test matrix</a>. The older design proposals in those files are historical.</p>
 </section>
 
 <!-- ═══════════════ VERSION CHECK ═══════════════ -->
 <section class="tab-panel" id="tab-version">
   <div class="eyebrow">Client Update System</div>
   <h2>Version Check Endpoint</h2>
-  <p>The Q3Rally client checks for updates on startup by fetching a version text file from the ladder server. The check is triggered on every UI load (<code>CL_InitUI</code>) and runs asynchronously in the background.</p>
-
-  <div class="callout"><strong>Default Endpoint</strong><code>https://ladder.q3rally.com/version.txt</code> — overrideable via the <code>cl_updateEndpoint</code> CVar.</div>
-
-  <h3>How the Client Works</h3>
-  <ol style="margin-bottom:20px">
-    <li>On UI init, <code>CL_UpdateRequestLatest</code> fires an async HTTP GET to <code>cl_updateEndpoint</code>.</li>
-    <li>The response is parsed: first line is the version string. Leading/trailing whitespace and optional surrounding quotes are stripped. A leading <code>v</code>/<code>V</code> is optional.</li>
-    <li>The remote version is compared against the local <code>PRODUCT_VERSION</code>. If newer: status <code>outdated</code>, main menu shows a download prompt. Otherwise: <code>up_to_date</code>.</li>
-    <li>Network errors or invalid responses set status <code>error</code> — no prompt shown.</li>
-  </ol>
-
-  <h3>Serving the Version File (PHP)</h3>
-  <p>The PHP webservice exposes <code>GET /version</code> for reading and <code>POST /version</code> for updating. A password protects writes.</p>
-
-  <h3>Setting the Password</h3>
-  <p>Set via environment variable (preferred) or a password file:</p>
-<pre># Option 1: environment variable (.htaccess on shared hosting)
-SetEnv LADDER_VERSION_PASSWORD "your-secret"
-
-# Option 2: password file (auto-read if present)
-echo -n "your-secret" &gt; /path/to/ladder/version.password</pre>
-  <p>Without a configured password, write requests return HTTP 403.</p>
-
-  <h3>Read Current Version</h3>
-<pre>curl https://example.com/ladder/index.php/version</pre>
-  <p>Returns JSON with at least <code>latest</code> (or <code>version</code>). Pass <code>Accept: text/plain</code> to get a plain text response.</p>
-
-  <h3>Update the Version</h3>
-<pre>curl -X POST https://example.com/ladder/index.php/version \
-     -H "Content-Type: application/json" \
-     -d '{
-       "password":    "your-secret",
-       "version":     "v0.7d",
-       "downloadUrl": "https://downloads.example.com/q3rally-v0.7d.zip",
-       "message":     "Bugfix release with improved combat bot behaviour."
-     }'</pre>
-  <p><code>downloadUrl</code> and <code>message</code> are optional and can be overwritten or cleared at any time.</p>
-
-  <h3>Static File Alternative</h3>
-  <p>If you don't need the update endpoint, a plain static text file works too — just place <code>version.txt</code> on any HTTPS server with the version string on the first line:</p>
-<pre>v0.7d</pre>
-  <p>Point <code>cl_updateEndpoint</code> to its URL. The client handles both JSON and plain-text responses.</p>
-
-  <h3>Client CVars</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>CVar</th><th>Default</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td>cl_updateCheck</td><td>1</td><td>Enable / disable the version check entirely.</td></tr>
-      <tr><td>cl_updateEndpoint</td><td>ladder URL</td><td>URL of the version file or endpoint.</td></tr>
-    </tbody>
-  </table></div>
+  <p>The game v0.9 client makes an asynchronous check of the built-in <a href="https://ladder.q3rally.com/version.txt">plain-text version feed</a> after UI initialization. It checks at most once per client initialization. The first non-empty line is the version, followed by an optional release date and an optional official download URL.</p>
+<pre>v0.9
+2026-12-12
+https://www.q3rally.com/</pre>
+  <p><code>cl_updateState</code> reports <code>current</code>, <code>outdated</code> or <code>ahead</code> after a successful check. Diagnostic values include <code>cl_updateRemote</code>, <code>cl_updateDate</code>, <code>cl_updateUrl</code> and <code>cl_updateError</code>.</p>
+  <p>The separate launcher reads its <a href="https://www.q3rally.com/launcher/catalog.json">signed download catalog</a>. For release order and verification, see <a href="releasing.md">the release procedure</a>.</p>
 </section>
 
 </main>
@@ -412,20 +254,31 @@ echo -n "your-secret" &gt; /path/to/ladder/version.password</pre>
 <footer>
   <div class="footer-brand">Q3<span>Rally</span></div>
   <div class="footer-meta">
-    <span>Ladder Service Documentation · v0.7d</span>
+    <span>Ladder Service Documentation · v0.9</span>
     <a href="https://www.q3rally.com">q3rally.com</a>
     <a href="https://discord.gg/rX8Sxmh">Discord</a>
   </div>
 </footer>
 
 <script>
-function switchTab(name) {
+function switchTab(name, scroll = true) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector('[data-tab="' + name + '"]').classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
-  window.scrollTo({top:0,behavior:'smooth'});
+  if (scroll) window.scrollTo({top:0,behavior:'smooth'});
 }
+
+function openLinkedSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  const panel = target?.closest('.tab-panel');
+  if (panel) {
+    switchTab(panel.id.slice(4), false);
+    requestAnimationFrame(() => target.scrollIntoView());
+  }
+}
+window.addEventListener('hashchange', openLinkedSection);
+openLinkedSection();
 </script>
 </body>
 </html>

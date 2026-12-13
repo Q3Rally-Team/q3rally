@@ -1,15 +1,14 @@
-# Ladder Payload Semantics (verbindlich)
+# Ladder payload implementation notes
 
-> **SUPERSEDED DESIGN / NICHT ZUR VERÖFFENTLICHUNG:** This document describes the
-> current prototype payload behavior. The accepted direction is now a central
-> profile with regular offline progress after basic validation. Dedicated-only
-> and the replacement scoring formula are not approved product rules. Follow
-> [central-profile-model.md](central-profile-model.md) before any implementation,
-> deployment or reset. No production reset is authorized by this document.
+> Für die v0.9-Übersicht siehe
+> [Ladder-Service-Referenz](q3rally_ladder_service.html#v09-fields).
+> Diese Datei hält technische Feldnotizen und historische Entwürfe fest.
+> Ältere Dedicated-only-, Wertungs- und Reset-Entwürfe sind keine
+> Betriebsanleitung für die veröffentlichte Ladder.
 
-Diese Spezifikation ist **Review-Gate** für Änderungen an Ladder-Payloads. Jede Änderung an
-`ladderMatchPayload_t`, `ladderPlayerPayload_t` oder `ladderProfileSnapshot_t` muss diese Datei
-mit aktualisieren (inkl. Modus-Status, Datenquelle, Semantik, Fallback).
+Bei Änderungen an `ladderMatchPayload_t`, `ladderPlayerPayload_t` oder
+`ladderProfileSnapshot_t` bitte die betroffenen Felder und die dazugehörigen
+[Modustests](e2e_mode_test_matrix.md) gegen den Serializer prüfen.
 
 ## Status-Legende
 
@@ -27,7 +26,7 @@ mit aktualisieren (inkl. Modus-Status, Datenquelle, Semantik, Fallback).
 - **R** Racing
 - **RDM** Racing DM
 - **SPR** Sprint
-- **DRAG** Drag Race (v0.9 Tryout)
+- **DRAG** Drag Race (v0.9)
 - **DER** Derby
 - **LCS** LCS
 - **ELI** Elimination
@@ -45,7 +44,7 @@ mit aktualisieren (inkl. Modus-Status, Datenquelle, Semantik, Fallback).
 
 ## Aktive v0.9-Erweiterung: `GT_DRAG`
 
-Diese additive Tryout-Erweiterung folgt dem aktuellen zentralen Profilmodell.
+Diese Erweiterung ist im v0.9-Quellstand enthalten.
 Die historischen Dedicated-only-/Periodenregeln weiter unten werden dadurch
 nicht aktiviert. Reguläre Offline-Berichte bleiben zulässig. Andere Modi
 behalten ihre bisherigen Felder und Wertungsregeln.

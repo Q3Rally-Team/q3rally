@@ -1,5 +1,7 @@
 # The in-game HUD of v0.9
 
+For controls and the player overview, see the [HUD section of the game manual](q3rally_manual.html#hud).
+
 The HUD follows the menus: dark panels with a 1px line and an orange top
 edge, the menu fonts, and the centre of the screen left to the race. Each
 module sits in the same corner in every game mode; only the content of the

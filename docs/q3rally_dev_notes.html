@@ -128,25 +128,45 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 <header>
   <div class="header-logo">Q3<span>Rally</span></div>
   <div class="header-sub">Internal Development Notes</div>
-  <div class="header-meta"><span class="badge orange">Internal</span><span class="badge">v0.7d</span></div>
+  <div class="header-meta"><span class="badge orange">Internal</span><span class="badge">v0.9 reference</span></div>
 </header>
 
 <nav class="tab-nav">
   <div class="tab-nav-inner">
-    <button class="tab-btn active" onclick="switchTab('graphics')" data-tab="graphics">Graphics Audit</button>
+    <button class="tab-btn active" onclick="switchTab('release')" data-tab="release">v0.9 Reference</button>
+    <button class="tab-btn" onclick="switchTab('graphics')" data-tab="graphics">Graphics Audit</button>
     <button class="tab-btn" onclick="switchTab('aniso')" data-tab="aniso">Aniso &amp; MSAA Plan</button>
     <button class="tab-btn" onclick="switchTab('bots')" data-tab="bots">Bot Waypoints</button>
     <button class="tab-btn" onclick="switchTab('bugfixes')" data-tab="bugfixes">Bug Investigations</button>
-    <button class="tab-btn" onclick="switchTab('telemetry')" data-tab="telemetry">Telemetry Plan</button>
+    <button class="tab-btn" onclick="switchTab('telemetry')" data-tab="telemetry">Historical Telemetry</button>
   </div>
 </nav>
 
 <main>
 
+<section class="tab-panel active" id="tab-release">
+  <h2>v0.9 Development Reference</h2>
+  <p>Use the <a href="q3rally_manual.html">game manual</a> for player and mapper instructions and the <a href="q3rally_ladder_service.html">Ladder reference</a> for the shipped registration and reporting routes. The other tabs retain earlier investigations and design notes. Compare their assumptions with the v0.9 source before using them as a change specification.</p>
+
+  <h3 id="native-interface">Native interface and demo playback</h3>
+  <ul>
+    <li>The v0.9 menus, HUD and scoreboards run in the native game UI. See <a href="native-webstyle.md">the native layout reference</a>, <a href="ui-navigation.md">the Back-button convention</a> and <a href="hud-v09.md">the HUD layout and options</a>.</li>
+    <li>The demo archive uses the engine demo parser and cgame inside the preview. Keep the engine and updated UI and cgame QVMs together. <code>demopreview</code> and <code>demopreviewstop</code> control the embedded playback. Seek rebuilds from the original gamestate in short batches. See <a href="demo-player.md">demo playback and regression coverage</a>.</li>
+    <li>The graphics benchmark is available under <strong>Settings → Graphics → Benchmark</strong>. Compare the same demo and resolution across presets. Preserve the recorded settings and build when reporting a result.</li>
+  </ul>
+
+  <h3 id="windows-curl">Windows HTTP transport</h3>
+  <p>The v0.9 Windows release workflow builds static libcurl for x86 and x86_64. It sets <code>USE_CURL=1</code> and <code>USE_CURL_DLOPEN=0</code> and provides the architecture-matched <code>CURL_PREFIX</code>. Schannel uses the Windows certificate store. Rebuild the correct architecture when changing the transport. See <a href="windows-libcurl.md">the build steps and dated validation evidence</a>.</p>
+
+  <h3 id="release-validation">Release validation</h3>
+  <p>Use <a href="releasing.md">the release procedure</a> and <a href="releasing-v0.9.md">the v0.9 release record</a> for provenance and checks. <a href="dedicated-validation.md">Dedicated validation</a>, <a href="install-validation.md">installation validation</a> and <a href="mac-client-manual-checklist.md">the physical macOS checklist</a> record what was tested and what still needs hardware evidence.</p>
+</section>
+
 <!-- ═══════════════ GRAPHICS AUDIT ═══════════════ -->
-<section class="tab-panel active" id="tab-graphics">
+<section class="tab-panel" id="tab-graphics">
   <div class="eyebrow">Code Audit</div>
   <h2>Hidden Graphics Features</h2>
+  <p>This audit records the menu and renderer state at the time of the review. The v0.9 graphics benchmark and build references are in the <a href="#tab-release">v0.9 reference</a>.</p>
   <p>CVars present in the renderer code but not exposed in any menu (neither the classic graphics menu nor the Advanced Graphics menu). Audit compares <code>ui_video.c</code>, <code>ui_advanced_graphics.c</code> against <code>renderergl1/tr_init.c</code> and <code>renderergl2/tr_init.c</code>.</p>
 
   <div class="callout green"><strong>Already in Menu</strong>Graphics: Preset, Renderer, Resolution, Aspect ratio, Fullscreen, Anti-aliasing (FXAA + MSAA), Texture detail, Texture filter (incl. aniso), Geometry. Effects: Bloom, Motion blur, Reflections, Water, Wet &amp; snow, Haze, Lightning (<code>cg_lightning</code>), Colour look, Ambient occlusion, Surface relief, Tyre smoke, Soft particles, Skid marks, Tone curve. Lighting &amp; shadows: HDR (with tone map and auto exposure), Sun shadows (with sunlight mode), Sun shadow quality, Lamp shadows, Headlights, Headlight shadows, Shadow detail, Dynamic lights. Taken out of the menu (cvars only): colour depth, extensions, texture bits, vertex light, sun rays, cascades, pshadows, Voodoo. (Dynamic Reflections was removed in v0.7d: the old <code>r_dynamicReflections</code> path rendered six nested scenes per frame, dropped the main view's entities and never reached the <code>$dynamicreflection</code> stages.)</div>
@@ -691,7 +711,8 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 <!-- ═══════════════ TELEMETRY ═══════════════ -->
 <section class="tab-panel" id="tab-telemetry">
   <div class="eyebrow">Match Reporting</div>
-  <h2>Telemetry Reporting Plan</h2>
+  <h2>Historical Telemetry Reporting Plan</h2>
+  <p>This is the original design record. For v0.9 transport, authentication and payload fields, use the <a href="q3rally_ladder_service.html">Ladder service reference</a> and <a href="ladder_payload_semantics.md">payload implementation notes</a>.</p>
   <p>Planned payload structure and delivery mechanics for automated match reporting from dedicated servers. Describes per-mode metrics, normalization, transport, and the required new CVars.</p>
 
   <div class="callout orange"><strong>Status: Planned — Not Yet Implemented</strong>The telemetry system and its CVars (<code>sv_telemetry*</code>) are a design document. They are not present in the current production build. The ladder service uses <code>sv_ladderEnabled</code> / <code>sv_ladderUrl</code> / <code>sv_ladderApiKey</code> instead.</div>
@@ -859,20 +880,31 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
 <footer>
   <div class="footer-brand">Q3<span>Rally</span></div>
   <div class="footer-meta">
-    <span>Internal Dev Notes · v0.7d</span>
+    <span>Internal Dev Notes · v0.9 reference</span>
     <a href="https://www.q3rally.com">q3rally.com</a>
     <a href="https://discord.gg/rX8Sxmh">Discord</a>
   </div>
 </footer>
 
 <script>
-function switchTab(name) {
+function switchTab(name, scroll = true) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector('[data-tab="' + name + '"]').classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
-  window.scrollTo({top:0,behavior:'smooth'});
+  if (scroll) window.scrollTo({top:0,behavior:'smooth'});
 }
+
+function openLinkedSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  const panel = target?.closest('.tab-panel');
+  if (panel) {
+    switchTab(panel.id.slice(4), false);
+    requestAnimationFrame(() => target.scrollIntoView());
+  }
+}
+window.addEventListener('hashchange', openLinkedSection);
+openLinkedSection();
 </script>
 </body>
 </html>

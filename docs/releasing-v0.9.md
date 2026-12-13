@@ -1,6 +1,15 @@
-# Q3Rally v0.9 release candidate
+# Q3Rally v0.9 release record
 
-The current stable game is v0.8.5. The v0.9 changes below describe the source under review.
+[Q3Rally v0.9](https://github.com/Q3Rally-Team/q3rally/releases/tag/v0.9)
+was released on 12 December 2026 for Windows and Linux (x86 and x86_64)
+and macOS (Intel and Apple Silicon). The game archives ship the source tag
+reference and have published SHA-256 checksums. The corresponding launcher
+update is **v0.5.2**, available from the
+[official downloads](https://www.q3rally.com/downloads/).
+
+[Dedicated Server Hotfix 1](https://github.com/Q3Rally-Team/q3rally/releases/tag/v0.9-dedicated-hotfix.1)
+is a separate server update for dropped Drag Race shifts. It keeps the v0.9
+game version and works with the released v0.9 client and Launcher v0.5.2.
 
 ## Player and server changes
 
@@ -16,11 +25,15 @@ The current stable game is v0.8.5. The v0.9 changes below describe the source un
   and a repeatable graphics benchmark. The game also includes revised server
   rotations, new achievements and newly created art and sound replacements.
 
-See the [changelog](../changelog.txt), [Drag Race guide](drag-race.md),
+See the [v0.9 manual](q3rally_manual.html), [changelog](../changelog.txt),
+[Drag Race guide](drag-race.md),
 [native interface notes](native-webstyle.md), [HUD guide](hud-v09.md) and
 [asset inventory](assets/README.md).
 
-## Before publication
+## Release checklist reference
+
+These steps record the checks to repeat when rebuilding or preparing another
+release. The physical Mac checklist remains a separate validation record.
 
 1. Review the integration PR and its build and Ladder service checks. Confirm
    clean installs and test an upgrade from v0.8.5. Check what happens to local

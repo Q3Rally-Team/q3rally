@@ -1,19 +1,21 @@
 # Q3Rally Launcher
 
-Current published launcher: **v0.3.0**, English UI, Python/Tk with a bundled
-PyInstaller runtime. Users extract the complete ZIP and do not install Python.
+The launcher published alongside Q3Rally v0.9 is **v0.5.2**. It bundles its
+Python/Tk runtime. Extract the complete ZIP before starting it.
+See the [installation section of the game manual](q3rally_manual.html#installation)
+for player setup.
 
-Candidate v0.4.0 adds verified incremental game updates and compatible patch-line
-profile/settings copies. Publishing requires uploading the new native launcher
-packages and updating the signed catalog; see [incremental updates](incremental-updates.md).
+Launcher v0.5.2 renders release-note links and uses the Q3Rally app icon.
+Verified incremental updates and compatible patch-line data copies were
+introduced in v0.4.0. See [incremental updates](incremental-updates.md) for
+the package and signing workflow.
 
 ## Distribution and supported targets
 
-- Primary player download: https://www.q3rally.com/
-- Launcher ZIPs: `https://www.q3rally.com/files/Q3RallyLauncher-v0.3.0-<target>.zip`
-- Signed catalog: `https://www.q3rally.com/launcher/catalog.json`
-- Test catalog: `https://www.q3rally.com/launcher/catalog-test.json`
-- Game releases: https://github.com/Q3Rally-Team/q3rally/releases
+- [Official launcher and game downloads](https://www.q3rally.com/downloads/)
+- [Signed production catalog](https://www.q3rally.com/launcher/catalog.json)
+- [Signed test catalog](https://www.q3rally.com/launcher/catalog-test.json)
+- [Full game archives on GitHub](https://github.com/Q3Rally-Team/q3rally/releases)
 
 Targets: `windows-x86`, `windows-x86_64`, `linux-x86`, `linux-x86_64`,
 `macos-x86_64`, `macos-arm64`. Linux x86 launcher builds use Debian 12
@@ -89,7 +91,7 @@ python tools/build_launcher.py --output output/launcher-build
 ```
 
 `--data-dir` isolates test installations. CLI actions include
-`--action list|install|play|verify|remove --version 0.8.1`.
+`--action list|install|play|verify|remove --version 0.9`.
 `--development` permits HTTP only on loopback; signatures stay mandatory.
 `launcher.yml` builds all six native packages and validates the frozen runtime.
 Use `launcher/requirements-publishing.txt` only for signing/publishing tools.
@@ -103,6 +105,6 @@ Mac HTTPS uses the bundled CA file and configured HTTP/1.1 ALPN; retain these
 settings and the launcher User-Agent when changing network code.
 
 The catalog lives in `/var/www/q3rally-launcher`, outside the Astro build.
-The game version feed is `https://ladder.q3rally.com/version.txt`.
+The game uses the separate [plain-text version feed](https://ladder.q3rally.com/version.txt).
 See [release procedure](releasing.md). Historical build investigations and CI
 evidence are retained in [the development archive](history/launcher-development.md).
