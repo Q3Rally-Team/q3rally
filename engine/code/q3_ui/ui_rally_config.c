@@ -25,7 +25,7 @@ UI_WebConfigAction, like the client did for CEF.
 #include "ui_rally_library.h"
 #include "ui_rally_rivalslayout.h"
 
-#define CONFIG_LAST_PAGE	CONFIG_PAGE_BENCHMARK
+#define CONFIG_LAST_PAGE	CONFIG_PAGE_SHOWROOM
 
 static int Config_Page( void ) {
 	return UI_WebConfigScreen() ? UI_WebConfigNumber( 0, 0 ) : -1;
@@ -384,6 +384,7 @@ static qboolean Config_Secondary( const char *label ) {
 	static const char *primary[] = { "next", "join ladder", "register", "retry", "ok", "done", "start racing", "save" };
 	int i;
 	if ( s_config.layout.screen == CONFIG_PAGE_BENCHMARK ) return Q_stricmp( label, "run benchmark" ) != 0;
+	if ( s_config.layout.screen == CONFIG_PAGE_SHOWROOM ) return Q_stricmp( label, "save location" ) != 0;
 	if ( s_config.layout.screen < 16 || s_config.layout.screen == CONFIG_PAGE_VOTE ) return qtrue;
 	for ( i = 0; i < (int)ARRAY_LEN( primary ); i++ ) {
 		if ( !Q_stricmp( label, primary[i] ) ) return qfalse;
@@ -627,9 +628,11 @@ static void Config_Click( float x, float y ) {
 
 static void Config_Type( int ch ) {
 	int length = strlen( s_config.search ), limit = sizeof( s_config.search ) - 1;
+	qboolean showroom = s_config.layout.screen == CONFIG_PAGE_SHOWROOM;
 	if ( s_config.focus && s_config.high[s_config.focus - 1] > 0 && s_config.high[s_config.focus - 1] < limit ) limit = s_config.high[s_config.focus - 1];
 	if ( ch == 8 ) { if ( length ) s_config.search[length - 1] = '\0'; else return; }
-	else if ( ch >= 32 && ch < 127 && length < limit ) {
+	else if ( ( ( ch >= 32 && ch < 127 ) || ( showroom && ch >= 160 && ch < 256 ) ) && length < limit ) {
+		if ( showroom && ( ch == '"' || ch == ';' || ch == '\\' ) ) return;
 		s_config.search[length] = (char)ch;
 		s_config.search[length + 1] = '\0';
 	} else return;

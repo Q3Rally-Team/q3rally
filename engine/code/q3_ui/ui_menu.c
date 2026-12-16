@@ -50,12 +50,25 @@ MAIN MENU
 #define MAIN_FOCUS_COUNT                ( MAIN_NAV_COUNT + 1 )
 
 #define MAIN_VEHICLE_STATUS             "Ready for the next rally"
+#define SHOWROOM_FLASH_MS               320
+
+typedef struct {
+        qboolean        active;
+        int             lastFrame;
+        int             seed;
+        int             strikeIn;
+        int             thunderIn;
+        int             flashAge;
+        float           position;
+        sfxHandle_t     thunder;
+} showroomStorm_t;
 
 typedef struct {
         menuframework_s menu;
         mainLayout_t    layout;
 
         playerInfo_t    playerinfo;
+        showroomStorm_t storm;
         char            modelskin[MAX_QPATH];
         char            rimskin[MAX_QPATH];
         char            headskin[MAX_QPATH];
@@ -93,6 +106,7 @@ static void MainMenu_UpdateModel( void )
         vec3_t  moveangles;
         char    plate[MAX_QPATH];
         char    key[MAX_QPATH];
+        char    snowPath[MAX_QPATH];
         char   *slash;
 
         VectorClear( viewangles );
@@ -108,6 +122,10 @@ static void MainMenu_UpdateModel( void )
                 *slash = '\0';
         }
         WS_VehicleName( key, s_main.vehicleName, sizeof( s_main.vehicleName ) );
+        Com_sprintf( snowPath, sizeof( snowPath ), "models/players/%s/showroom_snow.md3", key );
+        if ( trap_FS_FOpenFile( snowPath, NULL, FS_READ ) > 0 ) {
+                s_main.playerinfo.showroomSnowModel = trap_R_RegisterModel( snowPath );
+        }
 }
 
 /*
@@ -488,20 +506,170 @@ Main_MenuDraw
 */
 static void Main_MenuDraw( void );
 
+static const qtime_t *MainMenu_ShowroomDate( void ) {
+        static int dateCheckedAt = -1;
+        static qtime_t now;
+
+        if ( dateCheckedAt < 0 || uis.realtime < dateCheckedAt || uis.realtime - dateCheckedAt >= 1000 ) {
+                now.tm_mon = -1;
+                trap_RealTime( &now );
+                dateCheckedAt = uis.realtime;
+        }
+        return &now;
+}
+
+static showroomSeason_t MainMenu_ShowroomSeason( const qtime_t *now ) {
+        static const char *const names[SHOWROOM_SEASON_COUNT] = {
+                "classic", "winter", "spring", "summer", "autumn"
+        };
+        showroomSeason_t calendarSeason;
+        char mode[16];
+        int i;
+
+        trap_Cvar_VariableStringBuffer( "ui_showroomSeason", mode, sizeof( mode ) );
+        for ( i = 0; i < SHOWROOM_SEASON_COUNT; i++ ) {
+                if ( !Q_stricmp( mode, names[i] ) ) return i;
+        }
+
+        if ( now->tm_mon < 0 || now->tm_mon >= 12 ) return SHOWROOM_CLASSIC;
+        /* tm_mon is zero-based. Start the quarter at December. */
+        calendarSeason = SHOWROOM_WINTER + ( ( now->tm_mon + 1 ) % 12 ) / 3;
+
+        /* Keep the prototype's winter toggle for existing configurations. */
+        if ( calendarSeason == SHOWROOM_WINTER && !trap_Cvar_VariableValue( "ui_showroomWinter" ) ) {
+                return SHOWROOM_CLASSIC;
+        }
+        return calendarSeason;
+}
+
+/* Gregorian Easter Sunday, as a one-based day number starting at March 1.
+ * The century corrections are from the Gregorian computus. */
+static int MainMenu_EasterSunday( int year ) {
+        int golden = year % 19;
+        int century = year / 100;
+        int withinCentury = year % 100;
+        int moon = ( 19 * golden + century - century / 4 - ( century - ( century + 8 ) / 25 + 1 ) / 3 + 15 ) % 30;
+        int weekday = ( 32 + 2 * ( century % 4 ) + 2 * ( withinCentury / 4 ) - moon - ( withinCentury % 4 ) ) % 7;
+        int correction = ( golden + 11 * moon + 22 * weekday ) / 451;
+        return moon + weekday - 7 * correction + 22;
+}
+
+static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
+        char mode[16];
+        int day = now->tm_mday;
+
+        trap_Cvar_VariableStringBuffer( "ui_showroomHoliday", mode, sizeof( mode ) );
+        if ( !Q_stricmp( mode, "off" ) ) return SHOWROOM_NO_HOLIDAY;
+        if ( !Q_stricmp( mode, "christmas" ) ) return SHOWROOM_CHRISTMAS;
+        if ( !Q_stricmp( mode, "halloween" ) ) return SHOWROOM_HALLOWEEN;
+        if ( !Q_stricmp( mode, "easter" ) ) return SHOWROOM_EASTER;
+
+        if ( now->tm_mon == 11 && day >= 24 && day <= 26 ) return SHOWROOM_CHRISTMAS;
+        if ( now->tm_mon == 9 && day == 31 ) return SHOWROOM_HALLOWEEN;
+        if ( ( now->tm_mon == 2 || now->tm_mon == 3 ) && now->tm_year >= -317 ) {
+                int easter = MainMenu_EasterSunday( now->tm_year + 1900 );
+                int marchDay = day + ( now->tm_mon == 3 ? 31 : 0 );
+                if ( marchDay >= easter - 2 && marchDay <= easter + 1 ) return SHOWROOM_EASTER;
+        }
+        return SHOWROOM_NO_HOLIDAY;
+}
+
 /* the main menu under a dialog of its own (the driving school's offer) */
 void UI_MainMenu_DrawBehind( void ) {
         Main_MenuDraw();
 }
 
+static void MainMenu_ShowroomStorm( playerInfo_t *car ) {
+        showroomStorm_t *storm = &s_main.storm;
+        int elapsed = uis.realtime - storm->lastFrame;
+
+        car->showroomLightning = 0;
+        if ( car->showroomWeather != SHOWROOM_WEATHER_STORM || uis.activemenu != &s_main.menu ) {
+                storm->active = qfalse;
+                return;
+        }
+
+        storm->lastFrame = uis.realtime;
+        if ( !storm->active || elapsed < 0 || elapsed > 500 ) {
+                storm->active = qtrue;
+                storm->seed = uis.realtime ^ 0x17a763;
+                storm->strikeIn = 6000 + (int)( Q_random( &storm->seed ) * 7000 );
+                storm->thunderIn = 0;
+                storm->flashAge = SHOWROOM_FLASH_MS;
+                return;
+        }
+
+        if ( storm->thunderIn > 0 ) {
+                storm->thunderIn -= elapsed;
+                if ( storm->thunderIn <= 0 ) {
+                        if ( !storm->thunder ) {
+                                storm->thunder = trap_S_RegisterSound( "sound/weather/showroom_thunder.ogg", qfalse );
+                        }
+                        if ( storm->thunder ) trap_S_StartLocalSound( storm->thunder, CHAN_LOCAL_SOUND );
+                }
+        }
+
+        storm->strikeIn -= elapsed;
+        if ( storm->flashAge < SHOWROOM_FLASH_MS ) storm->flashAge += elapsed;
+        if ( storm->strikeIn <= 0 ) {
+                float side = Q_crandom( &storm->seed );
+                storm->position = side < 0 ? 0.19f - side * 0.13f : 0.68f + side * 0.13f;
+                storm->flashAge = 0;
+                storm->thunderIn = 1400 + (int)( Q_random( &storm->seed ) * 1500 );
+                storm->strikeIn = 18000 + (int)( Q_random( &storm->seed ) * 22000 );
+        }
+        if ( storm->flashAge < SHOWROOM_FLASH_MS ) {
+                float rise = Com_Clamp( 0, 1, storm->flashAge / 32.0f );
+                float fade = 1.0f - storm->flashAge / (float)SHOWROOM_FLASH_MS;
+                car->showroomLightning = rise * fade * fade;
+                car->showroomLightningPosition = storm->position;
+        }
+}
+
 static void Main_MenuDraw( void ) {
         mainLayout_t *l = &s_main.layout;
+        const qtime_t *now = MainMenu_ShowroomDate();
+        playerInfo_t *car = &s_main.playerinfo;
+        char showroomMode[16];
 
         uis.mainMenu = 1;
         MainMenu_SyncActiveVehicle();
         MainMenu_Orbit();
 
+        /* Only accrue snow while the main menu is visible. SetModel clears
+         * the old car's cover, and other vehicle previews stay dry. */
+        trap_Cvar_VariableStringBuffer( "ui_showroomMode", showroomMode, sizeof( showroomMode ) );
+        car->showroomWeather = SHOWROOM_WEATHER_NONE;
+        car->showroomNight = qfalse;
+        if ( !Q_stricmp( showroomMode, "off" ) ) {
+                car->showroomSeason = SHOWROOM_CLASSIC;
+                car->showroomHoliday = SHOWROOM_NO_HOLIDAY;
+        } else {
+                car->showroomSeason = MainMenu_ShowroomSeason( now );
+                car->showroomHoliday = MainMenu_ShowroomHoliday( now );
+                if ( !Q_stricmp( showroomMode, "live" ) ) {
+                        int condition = trap_Cvar_VariableValue( "cl_showroomWeather" );
+                        if ( condition >= SHOWROOM_WEATHER_CLEAR && condition <= SHOWROOM_WEATHER_STORM ) {
+                                car->showroomWeather = condition;
+                                car->showroomNight = trap_Cvar_VariableValue( "cl_showroomWeatherNight" ) != 0;
+                                car->showroomSeason = condition == SHOWROOM_WEATHER_SNOW ? SHOWROOM_WINTER : SHOWROOM_CLASSIC;
+                        }
+                }
+        }
+        MainMenu_ShowroomStorm( car );
+        if ( car->showroomSeason == SHOWROOM_WINTER ) {
+                float seconds = Com_Clamp( 1, 3600, trap_Cvar_VariableValue( "ui_showroomSnowSeconds" ) );
+                float dt = Com_Clamp( 0, 250, uis.frametime ) * 0.001f;
+                car->showroomSnow = Com_Clamp( 0.001f, 1, car->showroomSnow + dt / seconds );
+        } else {
+                car->showroomSnow = 0;
+        }
+
         Q_strncpyz( l->vehicle, s_main.vehicleName, sizeof( l->vehicle ) );
         Q_strncpyz( l->status, MAIN_VEHICLE_STATUS, sizeof( l->status ) );
+        if ( car->showroomWeather != SHOWROOM_WEATHER_NONE ) {
+                trap_Cvar_VariableStringBuffer( "cl_showroomWeatherStatus", l->status, sizeof( l->status ) );
+        }
         MainMenu_ProfileSummary( l->summary, sizeof( l->summary ) );
         MainMenu_Layout( l, WS_ViewportWidth(), WS_ViewportHeight() );
 

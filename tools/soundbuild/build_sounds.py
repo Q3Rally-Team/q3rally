@@ -329,6 +329,7 @@ SOUNDS = [
     ('sound/weather/thunder_near.ogg', thunder, 22050, 0.110, 64),
     ('sound/weather/thunder_mid.ogg', lambda sr: thunder(sr, 7.0, 93, 'mid'), 22050, 0.080, 56),
     ('sound/weather/thunder_far.ogg', lambda sr: thunder(sr, 7.5, 95, 'far'), 22050, 0.065, 48),
+    ('sound/weather/showroom_thunder.ogg', lambda sr: thunder(sr, 6.0, 103, 'far'), 22050, 0.021, 48),
 ]
 
 

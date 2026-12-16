@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_public.h"
 #include "../game/profile_shared.h"
 #include "../qcommon/rally_plate_tools.h"
+#include "../qcommon/showroom_weather.h"
 
 typedef void (*voidfunc_f)(void);
 
@@ -692,6 +693,22 @@ typedef struct {
 	int			animationTime;		// time when the first frame of the animation will be exact
 } lerpFrame_t;
 
+typedef enum {
+	SHOWROOM_CLASSIC,
+	SHOWROOM_WINTER,
+	SHOWROOM_SPRING,
+	SHOWROOM_SUMMER,
+	SHOWROOM_AUTUMN,
+	SHOWROOM_SEASON_COUNT
+} showroomSeason_t;
+
+typedef enum {
+	SHOWROOM_NO_HOLIDAY,
+	SHOWROOM_CHRISTMAS,
+	SHOWROOM_HALLOWEEN,
+	SHOWROOM_EASTER
+} showroomHoliday_t;
+
 typedef struct {
 	// model info
 // STONELANCE
@@ -773,6 +790,14 @@ typedef struct {
 	qboolean		reverse;
 	char			plateName[MAX_QPATH];
 // END
+	showroomSeason_t	showroomSeason;
+	showroomHoliday_t	showroomHoliday;
+	showroomWeather_t	showroomWeather;
+	qboolean		showroomNight;
+	float			showroomLightning;
+	float			showroomLightningPosition;
+	float			showroomSnow;  /* accumulated cover from 0 to 1 */
+	qhandle_t		showroomSnowModel;
 } playerInfo_t;
 
 void UI_DrawShowroomPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
@@ -988,6 +1013,7 @@ void UI_SPSkillMenu_Cache( void );
 void			trap_Print( const char *string );
 void			trap_Error( const char *string ) __attribute__((noreturn));
 int				trap_Milliseconds( void );
+int				trap_RealTime( qtime_t *qtime );
 void			trap_Cvar_Register( vmCvar_t *vmCvar, const char *varName, const char *defaultValue, int flags );
 void			trap_Cvar_Update( vmCvar_t *vmCvar );
 void			trap_Cvar_Set( const char *var_name, const char *value );
@@ -1306,6 +1332,10 @@ menuframework_s *UI_WebPauseMenu( void );
 //
 #define CONFIG_PAGE_VOTE	22		/* the web config page "Call a vote" */
 #define CONFIG_PAGE_BENCHMARK	23	/* Settings > Graphics > Benchmark */
+#define CONFIG_PAGE_SHOWROOM	24	/* Configuration > Showroom weather */
+void UI_ShowroomSettings( void );
+menuframework_s *UI_WebShowroomSettings( void );
+const char *UI_ShowroomSettingsDescription( void );
 
 // ui_rally_benchmark.c
 void			UI_BenchmarkMenu( void );

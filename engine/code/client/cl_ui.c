@@ -1307,8 +1307,14 @@ intptr_t CL_UISystemCalls( intptr_t *args ) {
 		re.LerpTag( VMA(1), args[2], args[3], args[4], VMF(5), VMA(6) );
 		return 0;
 
-	case UI_S_REGISTERSOUND:
-		return S_RegisterSound( VMA(1), args[2] );
+	case UI_S_REGISTERSOUND: {
+		const char *sample = VMA(1);
+		sfxHandle_t sound = S_RegisterSound( sample, args[2] );
+		if ( sound && sample && !Q_stricmpn( sample, "sound/weather/", sizeof( "sound/weather/" ) - 1 ) ) {
+			S_SetSfxGroup( sound, SOUND_GROUP_WEATHER );
+		}
+		return sound;
+	}
 
 	case UI_S_STARTLOCALSOUND:
 		S_StartLocalSound( args[1], args[2] );

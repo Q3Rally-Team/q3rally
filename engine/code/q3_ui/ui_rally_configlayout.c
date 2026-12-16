@@ -205,11 +205,12 @@ void Config_Layout( configLayout_t *l, float width, float height ) {
 	wsTextStyle_t body;
 	float top, y, pad, column;
 	int i, row;
+	qboolean showroom = l->screen == CONFIG_PAGE_SHOWROOM;
 
 	WS_BodyStyle( &body );
 	l->registration = l->screen >= 16 && l->screen <= 21;	/* the wizards; 22 is the vote page */
 	l->headerLabel = l->screen == 21 ? "Q3RALLY / YOUR RECORDING" : l->registration ? "Q3RALLY / YOUR DRIVER" :
-	                 l->screen >= 10 && l->screen != CONFIG_PAGE_BENCHMARK ? "Q3RALLY / IN RACE" : "Q3RALLY / CONFIGURATION";
+	                 l->screen >= 10 && l->screen < CONFIG_PAGE_BENCHMARK ? "Q3RALLY / IN RACE" : "Q3RALLY / CONFIGURATION";
 	l->backLabel = l->screen == 10 ? "Resume race" : "Back";
 	l->backHidden = l->screen == 17 || l->screen == 20;
 	WS_FrontPageLabeled( &l->page, width, height, l->headerLabel, l->title ? l->title : "", "", "" );
@@ -258,7 +259,7 @@ void Config_Layout( configLayout_t *l, float width, float height ) {
 	l->nav.x = l->page.contentX;
 	l->nav.w = l->page.contentW;
 	l->nav.h = 0.0f;
-	if ( !l->registration ) {
+	if ( !l->registration && !showroom ) {
 		Config_Nav( l, y );
 		y = l->nav.y + l->nav.h + REM;
 	}
@@ -304,8 +305,8 @@ void Config_Layout( configLayout_t *l, float width, float height ) {
 		l->section.h = rowTop - 1.5f * REM + pad + 1.0f - y;
 		y += l->section.h;
 	}
-	if ( l->registration ) {
-		/* the settings' bottom, or the description's 1rem against 1.5rem */
+	if ( l->registration || showroom ) {
+		/* Keep the save action after the fields it applies to. */
 		y += l->settings || !l->descriptionLines.count ? 1.5f * REM : 0.5f * REM;
 		Config_Nav( l, y );
 		y = l->nav.y + l->nav.h + REM;

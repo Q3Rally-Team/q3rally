@@ -261,6 +261,7 @@ typedef enum {
 	AGEN_LIGHTING_SPECULAR,
 	AGEN_WAVEFORM,
 	AGEN_PORTAL,
+	AGEN_SNOW,
 	AGEN_CONST,
 } alphaGen_t;
 

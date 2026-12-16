@@ -1949,6 +1949,7 @@ Q3OBJ = \
   $(B)/client/cl_avi.o \
   $(B)/client/cl_benchmark.o \
   $(B)/client/cl_update.o \
+  $(B)/client/cl_showroom_weather.o \
   $(B)/client/cl_downloads.o \
   $(B)/client/cl_paintshop.o \
   $(B)/client/cl_paintshop_decals.o \

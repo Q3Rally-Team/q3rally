@@ -2326,8 +2326,104 @@ static byte UI_RoomAlpha( float alpha ) {
 	return (byte)( 255.0f * Com_Clamp( 0.0f, 1.0f, alpha ) );
 }
 
+typedef struct {
+	const char *discShader;
+	const char *particleShader;
+	int particleCount;
+	float fallSpeed;
+	float wind;
+	float particleSize;
+	int particleColor[3];  /* keep the QVM initializer in the 32-bit data segment */
+	vec3_t keyLight;
+} showroomSeasonArt_t;
+
+static const showroomSeasonArt_t showroomSeasonArt[SHOWROOM_SEASON_COUNT] = {
+	{ NULL, NULL, 0, 0, 0, 0, { 255, 255, 255 }, { 1.00f, 0.95f, 0.90f } },
+	{ "menu/ui/winter_disc", "menu/ui/winter_flake", 320, 0.19f, 0.22f, 1.00f,
+	  { 222, 237, 255 }, { 0.82f, 0.95f, 1.00f } },
+	{ "menu/ui/spring_disc", "menu/ui/spring_petal", 196, 0.13f, 0.52f, 1.70f,
+	  { 255, 238, 246 }, { 0.89f, 1.00f, 0.86f } },
+	{ "menu/ui/summer_disc", "menu/ui/summer_mote", 144, 0.072f, 0.83f, 0.78f,
+	  { 255, 222, 139 }, { 1.00f, 0.86f, 0.59f } },
+	{ "menu/ui/autumn_disc", "menu/ui/autumn_leaf", 174, 0.17f, 0.78f, 2.45f,
+	  { 255, 241, 220 }, { 1.00f, 0.73f, 0.54f } }
+};
+
+/* Frames 0 and 1 of the exterior cap describe loose powder and deep snow. */
+static void UI_AddSnowCover( qhandle_t model, float snow ) {
+	refEntity_t coat;
+
+	if ( !model ) return;
+	memset( &coat, 0, sizeof( coat ) );
+	coat.hModel = model;
+	coat.frame = 1;
+	coat.backlerp = 1.0f - snow * snow;
+	coat.renderfx = RF_NOSHADOW;
+	coat.customShader = trap_R_RegisterShader( "menu/ui/winter_powder" );
+	if ( !coat.customShader ) return;
+	AxisClear( coat.axis );
+	coat.shaderRGBA[0] = coat.shaderRGBA[1] = coat.shaderRGBA[2] = 255;
+	coat.shaderRGBA[3] = UI_RoomAlpha( snow );
+	trap_R_AddRefEntityToScene( &coat );
+}
+
+/* Repeatable trajectories in model space. The car occludes the particles
+ * as the camera moves. */
+static void UI_AddShowroomParticles( const refdef_t *view, const vec3_t center, float radius,
+                                     const vec3_t mins, const vec3_t maxs, showroomSeason_t season ) {
+	const showroomSeasonArt_t *art = &showroomSeasonArt[season];
+	refEntity_t particle;
+	qboolean tumbles = season == SHOWROOM_SPRING || season == SHOWROOM_AUTUMN;
+	int i, seed = 193;
+	float seconds = view->time * 0.001f;
+	float halfHeight = tan( DEG2RAD( view->fov_y ) * 0.5f );
+	float halfWidth = halfHeight * view->width / view->height;
+
+	if ( !art->particleShader ) return;
+	memset( &particle, 0, sizeof( particle ) );
+	particle.reType = RT_SPRITE;
+	particle.customShader = trap_R_RegisterShader( art->particleShader );
+	if ( !particle.customShader ) return;
+	VectorSet( particle.shaderRGBA, art->particleColor[0], art->particleColor[1], art->particleColor[2] );
+	for ( i = 0; i < art->particleCount; i++ ) {
+		float x = Q_crandom( &seed ) * 1.65f;
+		float y = Q_crandom( &seed ) * 1.65f;
+		float speed = art->fallSpeed * (0.63f + 0.74f * Q_random( &seed ));
+		float h = Q_random( &seed ) + seconds * speed;
+		float size = Q_random( &seed );
+		float phase = seconds * (1.0f + speed * 4) + i;
+		vec3_t delta;
+		float depth, fade, sway = tumbles ? 0.14f : 0.05f;
+		h -= (int)h;
+		particle.origin[0] = center[0] + radius * (x + art->wind * (h - 0.5f) + sway * sin( phase ));
+		particle.origin[1] = center[1] + radius * (y + 0.8f * sway * cos( phase ));
+		particle.origin[2] = mins[2] + radius * 2.25f * (1 - h);
+		if ( season == SHOWROOM_SUMMER ) {
+			particle.origin[2] = mins[2] + radius * (0.18f + 1.6f * h + 0.08f * sin( phase ));
+		}
+		particle.rotation = tumbles ? 75.0f * phase : 0;
+		particle.radius = radius * art->particleSize * (0.008f + size * size * 0.017f);
+		/* Keep particles out of the cabin, including open cars. */
+		if ( particle.origin[2] < maxs[2] + particle.radius &&
+		     particle.origin[0] + particle.radius > mins[0] && particle.origin[0] - particle.radius < maxs[0] &&
+		     particle.origin[1] + particle.radius > mins[1] && particle.origin[1] - particle.radius < maxs[1] ) continue;
+		/* Soften the edges of the embedded view and skip off-screen particles. */
+		VectorSubtract( particle.origin, view->vieworg, delta );
+		depth = DotProduct( delta, view->viewaxis[0] );
+		if ( depth <= radius * 0.4f ) continue;
+		fade = Com_Clamp( 0, 1, depth / radius - 0.4f );
+		fade *= Com_Clamp( 0, 1, 7 * (1 - fabs( DotProduct( delta, view->viewaxis[2] ) ) / (depth * halfHeight)) );
+		fade *= Com_Clamp( 0, 1, 9 * (1 - fabs( DotProduct( delta, view->viewaxis[1] ) ) / (depth * halfWidth)) );
+		if ( fade <= 0 ) continue;
+		particle.shaderRGBA[3] = UI_RoomAlpha( fade * (0.45f + size * 0.5f) * Com_Clamp( 0, 1, 15 * h * (1 - h) ) );
+		trap_R_AddRefEntityToScene( &particle );
+	}
+}
+
 /* what the car stands on, under a car at the origin with these bounds */
-static void UI_AddVehicleStage( vehicleStage_t stage, const vec3_t mins, const vec3_t maxs, float elevation ) {
+static void UI_AddVehicleStage( vehicleStage_t stage, const vec3_t mins, const vec3_t maxs, float elevation,
+                                showroomSeason_t season, float snow ) {
+	const showroomSeasonArt_t *art = &showroomSeasonArt[season];
 	float cx = ( mins[0] + maxs[0] ) * 0.5f, cy = ( mins[1] + maxs[1] ) * 0.5f, z = mins[2];
 	float lengthX = maxs[0] - mins[0], lengthY = maxs[1] - mins[1];
 	float reach = 0.5f * sqrt( lengthX * lengthX + lengthY * lengthY );
@@ -2349,7 +2445,162 @@ static void UI_AddVehicleStage( vehicleStage_t stage, const vec3_t mins, const v
 		UI_FloorQuad( trap_R_RegisterShader( "menu/ui/room_glow" ), cx, cy, z - 0.2f, 1.5f * reach, 1.5f * reach, 0, light );
 	}
 	UI_FloorQuad( trap_R_RegisterShader( "menu/ui/room_turntable" ), cx, cy, z - 0.1f, 0.95f * reach, 0.95f * reach, 0, disc );
+	if ( season == SHOWROOM_WINTER ) {
+		disc[3] = UI_RoomAlpha( fade * (0.76f + 0.24f * snow) );
+		VectorSet( shadow, 19, 34, 55 );
+	}
+	if ( art->discShader ) {
+		UI_FloorQuad( trap_R_RegisterShader( art->discShader ), cx, cy, z, 0.95f * reach, 0.95f * reach, 0, disc );
+	}
 	UI_FloorQuad( trap_R_RegisterShader( "menu/ui/room_shadow" ), cx, cy, z + 0.05f, 0.62f * lengthX, 0.72f * lengthY, 0, shadow );
+}
+
+typedef struct {
+	const char *model;
+	float right, back;  /* relative to the opening camera, fixed as the camera orbits */
+	float scale, yaw;
+} showroomProp_t;
+
+static void UI_AddShowroomProps( const showroomProp_t *props, int count,
+                                 const vec3_t center, float radius, float floorZ,
+                                 int time, showroomHoliday_t holiday ) {
+	qhandle_t shade = trap_R_RegisterShader( "menu/ui/room_shadow" );
+	qhandle_t glow = trap_R_RegisterShader( "menu/ui/room_glow" );
+	byte shadow[4] = { 5, 3, 5, 180 };
+	byte pool[4] = { 242, 113, 24, 117 };
+	const byte snowDrift[4] = { 141, 161, 181, 178 };
+	int i, axis;
+
+	for ( i = 0; i < count; i++ ) {
+		const showroomProp_t *prop = &props[i];
+		refEntity_t ent;
+		vec3_t angles, light, mins, maxs;
+		float scale = prop->scale * radius / 48.0f;
+		float right = prop->right * radius * 0.707107f;
+		float back = prop->back * radius * 0.707107f;
+
+		memset( &ent, 0, sizeof( ent ) );
+		ent.hModel = trap_R_RegisterModel( prop->model );
+		if ( !ent.hModel ) continue;
+		ent.renderfx = RF_NOSHADOW;
+		ent.nonNormalizedAxes = qtrue;
+		VectorSet( ent.origin, center[0] - right - back, center[1] + right - back, floorZ );
+		VectorSet( angles, 0, prop->yaw, 0 );
+		AnglesToAxis( angles, ent.axis );
+		for ( axis = 0; axis < 3; axis++ ) VectorScale( ent.axis[axis], scale, ent.axis[axis] );
+		trap_R_AddRefEntityToScene( &ent );
+		trap_R_ModelBounds( ent.hModel, mins, maxs );
+		UI_FloorQuad( shade, ent.origin[0], ent.origin[1], floorZ, ( maxs[0] - mins[0] ) * scale * 0.72f,
+		              ( maxs[1] - mins[1] ) * scale * 0.72f, prop->yaw, shadow );
+
+		if ( holiday == SHOWROOM_CHRISTMAS ) {
+			qhandle_t drift = trap_R_RegisterShader( "menu/ui/christmas_drift" );
+			UI_FloorQuad( drift, ent.origin[0], ent.origin[1], floorZ - 0.04f,
+			              radius * 0.48f, radius * 0.58f, prop->yaw, snowDrift );
+		}
+		if ( holiday == SHOWROOM_HALLOWEEN ) {
+			float flicker = 0.85f + 0.10f * sin( time * 0.012f + i ) + 0.05f * sin( time * 0.023f - i );
+			VectorCopy( ent.origin, light );
+			light[2] += 9 * scale;
+			pool[3] = UI_RoomAlpha( 0.52f * flicker );
+			UI_FloorQuad( glow, light[0], light[1], floorZ + 0.05f, radius * 0.46f, radius * 0.40f, 0, pool );
+			trap_R_AddLightToScene( light, radius * 0.78f * flicker, 1.0f, 0.51f, 0.16f );
+		}
+	}
+}
+
+static void UI_AddShowroomHoliday( showroomHoliday_t holiday, const vec3_t center,
+                                   float radius, float floorZ, int time ) {
+	static const showroomProp_t christmas[] = {
+		{ "models/showroom/christmas.md3", 1.22f, 0.74f, 0.61f, 45 }
+	};
+	static const showroomProp_t halloween[] = {
+		{ "models/showroom/pumpkin.md3", -1.12f, -0.20f, 1.00f, 42 },
+		{ "models/showroom/pumpkin.md3",  1.21f,  0.11f, 1.12f, 37 },
+		{ "models/showroom/pumpkin.md3",  1.51f,  0.06f, 0.67f, 58 },
+		{ "models/showroom/candle.md3", -1.43f, -0.17f, 1.15f, 45 },
+		{ "models/showroom/candle.md3", -0.89f, -0.52f, 0.90f, 45 },
+		{ "models/showroom/candle.md3",  0.99f, -0.17f, 0.94f, 45 },
+		{ "models/showroom/candle.md3",  1.44f, -0.23f, 0.74f, 45 }
+	};
+	static const showroomProp_t easter[] = {
+		{ "models/showroom/rabbit_fur.md3",   1.20f,   0.15f, 0.95f,  73 },
+		{ "models/showroom/rabbit_ivory.md3", -1.14f,  0.35f, 0.74f,  25 },
+		{ "models/showroom/egg_rose.md3",     1.02f,  -0.16f, 0.94f,  35 },
+		{ "models/showroom/egg_mint.md3",     1.32f,  -0.04f, 1.13f, 210 },
+		{ "models/showroom/egg_blue.md3",     0.60f,   0.52f, 0.91f,  85 },
+		{ "models/showroom/egg_gold.md3",     0.07f,   0.77f, 1.23f,  40 },
+		{ "models/showroom/egg_rose.md3",    -0.79f,  -0.46f, 1.06f, 120 },
+		{ "models/showroom/egg_blue.md3",    -1.27f,   0.09f, 0.97f,  70 },
+		{ "models/showroom/egg_gold.md3",    -0.97f,   0.26f, 0.87f, 150 }
+	};
+	switch ( holiday ) {
+	case SHOWROOM_CHRISTMAS:
+		UI_AddShowroomProps( christmas, ARRAY_LEN( christmas ), center, radius, floorZ, time, holiday );
+		break;
+	case SHOWROOM_HALLOWEEN:
+		UI_AddShowroomProps( halloween, ARRAY_LEN( halloween ), center, radius, floorZ, time, holiday );
+		break;
+	case SHOWROOM_EASTER:
+		UI_AddShowroomProps( easter, ARRAY_LEN( easter ), center, radius, floorZ, time, holiday );
+		break;
+	default:
+		break;
+	}
+}
+
+static void UI_AddShowroomWeather( const refdef_t *view, const vec3_t center, float radius,
+                                  const vec3_t mins, const vec3_t maxs, float elevation,
+                                  showroomWeather_t weather ) {
+	vec3_t point, across, streak;
+	float seconds = view->time * 0.001f;
+	qhandle_t soft;
+	int i, seed = 907;
+
+	if ( weather == SHOWROOM_WEATHER_FOG ) {
+		byte mist[4] = { 175, 193, 205, 43 };
+		soft = trap_R_RegisterShader( "menu/ui/showroom_weather_mist" );
+		if ( !soft ) return;
+		VectorScale( view->viewaxis[1], radius * 1.48f, across );
+		VectorScale( view->viewaxis[2], radius * 0.25f, streak );
+		for ( i = -2; i <= 2; i++ ) {
+			VectorMA( center, i * radius * 0.43f, view->viewaxis[0], point );
+			VectorMA( point, radius * sin( seconds * 0.23f + i ) * 0.55f, view->viewaxis[1], point );
+			point[2] = mins[2] + radius * ( 0.26f + 0.07f * ( i + 2 ) );
+			UI_RoomQuad( soft, point, across, streak, 0, 0, 1, 1, mist );
+		}
+		return;
+	}
+
+	if ( weather == SHOWROOM_WEATHER_RAIN || weather == SHOWROOM_WEATHER_STORM ) {
+		qboolean storm = weather == SHOWROOM_WEATHER_STORM;
+		byte rain[4] = { 176, 206, 233, 255 };
+		const byte wet[4] = { 87, 136, 183, 162 };
+		float halfX = maxs[0] - mins[0], halfY = maxs[1] - mins[1];
+		int drops = storm ? 320 : 210;
+
+		soft = trap_R_RegisterShader( "menu/ui/showroom_weather_mist" );
+		if ( !soft ) return;
+		VectorScale( view->viewaxis[1], radius * 0.008f, across );
+		VectorSet( streak, radius * ( storm ? -0.084f : -0.039f ), 0, radius * 0.105f );
+		for ( i = 0; i < drops; i++ ) {
+			float x = Q_crandom( &seed ) * 1.7f;
+			float y = Q_crandom( &seed ) * 1.7f;
+			float phase = Q_random( &seed ) + seconds * ( 0.83f + Q_random( &seed ) * 0.47f );
+			float slope = storm ? 0.72f : 0.35f;
+			phase -= (int)phase;
+			VectorSet( point, center[0] + radius * ( x + slope * phase ),
+			           center[1] + radius * y, mins[2] + radius * ( 2.45f - 2.45f * phase ) );
+			if ( point[2] < maxs[2] + streak[2] && point[0] > mins[0] && point[0] < maxs[0] &&
+			     point[1] > mins[1] && point[1] < maxs[1] ) continue;
+			rain[3] = UI_RoomAlpha( ( storm ? 0.74f : 0.59f ) * Com_Clamp( 0, 1, 12 * phase * ( 1 - phase ) ) );
+			UI_RoomQuad( soft, point, across, streak, 0, 0, 1, 1, rain );
+		}
+		if ( elevation > 0 ) {
+			qhandle_t sheen = trap_R_RegisterShader( "menu/ui/showroom_weather_sheen" );
+			UI_FloorQuad( sheen, center[0], center[1], mins[2] + 0.02f, 0.45f * halfX, 0.66f * halfY, 24, wet );
+		}
+	}
 }
 
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
@@ -2362,6 +2613,11 @@ void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, 
 	refdef_t refdef;
 	vec3_t center, light, origin, mins, maxs;
 	float radius;
+	showroomSeason_t season = stage == VEHICLE_STAGE_SHOWROOM ? pi->showroomSeason : SHOWROOM_CLASSIC;
+	showroomHoliday_t holiday = stage == VEHICLE_STAGE_SHOWROOM ? pi->showroomHoliday : SHOWROOM_NO_HOLIDAY;
+	showroomWeather_t weather = stage == VEHICLE_STAGE_SHOWROOM ? pi->showroomWeather : SHOWROOM_WEATHER_NONE;
+	const float *keyLight = showroomSeasonArt[season].keyLight;
+	float roomLight = holiday == SHOWROOM_HALLOWEEN ? 0.38f : 1.0f;
 
 	if ( !UI_BuildVehicleView( &refdef, x, y, w, h, pi, yaw, elevationDegrees, distanceRadii, center, &radius ) ) return;
 	refdef.time = time;
@@ -2371,13 +2627,30 @@ void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, 
 	VectorClear( origin );
 	UI_AddDisplayVehicle( pi, origin, origin );
 	UI_DisplayVehicleBounds( pi, mins, maxs );
-	UI_AddVehicleStage( stage, mins, maxs, elevationDegrees );
+	UI_AddVehicleStage( stage, mins, maxs, elevationDegrees, season, pi->showroomSnow );
+	if ( season == SHOWROOM_WINTER && pi->showroomSnow > 0 ) {
+		UI_AddSnowCover( pi->showroomSnowModel, pi->showroomSnow );
+	}
+	UI_AddShowroomParticles( &refdef, center, radius, mins, maxs, season );
+	UI_AddShowroomHoliday( holiday, center, radius, mins[2] + 0.09f, time );
+	UI_AddShowroomWeather( &refdef, center, radius, mins, maxs, elevationDegrees, weather );
+
+	if ( weather != SHOWROOM_WEATHER_NONE && pi->showroomNight ) roomLight *= 0.38f;
+	else if ( weather == SHOWROOM_WEATHER_CLOUD || weather == SHOWROOM_WEATHER_FOG ) roomLight *= 0.69f;
+	else if ( weather == SHOWROOM_WEATHER_RAIN || weather == SHOWROOM_WEATHER_STORM ) roomLight *= 0.54f;
+	else if ( weather == SHOWROOM_WEATHER_CLEAR ) keyLight = showroomSeasonArt[SHOWROOM_SUMMER].keyLight;
 
 	/* key and fill like the showroom (three.js units scaled to the car) */
 	VectorSet( light, center[0] + radius * 4.0f, center[1] - radius * 3.0f, center[2] + radius * 6.0f );
-	trap_R_AddLightToScene( light, radius * 12.0f, 1.0f, 0.95f, 0.9f );
+	trap_R_AddLightToScene( light, roomLight * radius * 12.0f, keyLight[0], keyLight[1], keyLight[2] );
 	VectorSet( light, center[0] - radius * 4.0f, center[1] + radius * 5.0f, center[2] + radius * 3.0f );
-	trap_R_AddLightToScene( light, radius * 9.0f, 0.87f, 0.91f, 1.0f );
+	trap_R_AddLightToScene( light, roomLight * radius * 9.0f, 0.87f, 0.91f, 1.0f );
+	if ( weather == SHOWROOM_WEATHER_STORM && pi->showroomLightning > 0 ) {
+		VectorMA( center, radius * 2.4f, refdef.viewaxis[0], light );
+		VectorMA( light, (0.5f - pi->showroomLightningPosition) * radius * 3.2f, refdef.viewaxis[1], light );
+		light[2] += radius * 2.7f;
+		trap_R_AddLightToScene( light, radius * 1.9f * pi->showroomLightning, 0.66f, 0.79f, 1.0f );
+	}
 
 	trap_R_RenderScene( &refdef );
 }

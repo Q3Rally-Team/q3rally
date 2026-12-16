@@ -404,6 +404,12 @@ void UI_RegisterCvars( void ) {
 	for ( i = 0, cv = cvarTable ; i < cvarTableSize ; i++, cv++ ) {
 		trap_Cvar_Register( cv->vmCvar, cv->cvarName, cv->defaultString, cv->cvarFlags );
 	}
+	trap_Cvar_Register( NULL, "ui_showroomSeason", "auto", CVAR_ARCHIVE );
+	trap_Cvar_Register( NULL, "ui_showroomMode", "seasons", CVAR_ARCHIVE );
+	trap_Cvar_Register( NULL, "ui_showroomLocation", "", CVAR_ARCHIVE );
+	trap_Cvar_Register( NULL, "ui_showroomHoliday", "auto", CVAR_ARCHIVE );
+	trap_Cvar_Register( NULL, "ui_showroomWinter", "1", CVAR_ARCHIVE );
+	trap_Cvar_Register( NULL, "ui_showroomSnowSeconds", "180", CVAR_ARCHIVE );
 	UI_Benchmark_Register();
 }
 

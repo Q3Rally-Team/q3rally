@@ -1,6 +1,9 @@
 uniform sampler2D u_DiffuseMap;
 
 uniform int       u_AlphaTest;
+#if defined(USE_RGBAGEN)
+uniform int       u_AlphaGen;
+#endif
 
 // Q3Rally: soft particles
 uniform sampler2D u_ScreenDepthMap;
@@ -17,6 +20,11 @@ void main()
 	vec4 color  = texture2D(u_DiffuseMap, var_DiffuseTex);
 
 	float alpha = color.a * var_Color.a;
+#if defined(USE_RGBAGEN)
+	// Texture alpha sets the local deposition threshold. Patches join as snow builds up.
+	if (u_AlphaGen == AGEN_SNOW)
+		alpha = smoothstep(0.0, 0.24, var_Color.a - (1.0 - color.a) * 0.85);
+#endif
 	if (u_AlphaTest == 1)
 	{
 		if (alpha == 0.0)

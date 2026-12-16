@@ -420,9 +420,11 @@ static void GLSL_GetShaderHeader( GLenum shaderType, const GLchar *extra, char *
 							 va("#ifndef alphaGen_t\n"
 								"#define alphaGen_t\n"
 								"#define AGEN_LIGHTING_SPECULAR %i\n"
+								"#define AGEN_SNOW %i\n"
 								"#define AGEN_PORTAL %i\n"
 								"#endif\n",
 								AGEN_LIGHTING_SPECULAR,
+								AGEN_SNOW,
 								AGEN_PORTAL));
 
 	fbufWidthScale = 1.0f / ((float)glConfig.vidWidth);
@@ -1917,6 +1919,7 @@ shaderProgram_t *GLSL_GetGenericShaderProgram(int stage)
 
 	switch (pStage->alphaGen)
 	{
+		case AGEN_SNOW:
 		case AGEN_LIGHTING_SPECULAR:
 		case AGEN_PORTAL:
 			shaderAttribs |= GENERICDEF_USE_RGBAGEN;

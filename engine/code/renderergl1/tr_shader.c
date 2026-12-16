@@ -956,6 +956,10 @@ static qboolean ParseStage( shaderStage_t *stage, char **text )
 			{
 				stage->alphaGen = AGEN_VERTEX;
 			}
+			else if ( !Q_stricmp( token, "snow" ) )
+			{
+				stage->alphaGen = AGEN_SNOW;
+			}
 			else if ( !Q_stricmp( token, "lightingSpecular" ) )
 			{
 				stage->alphaGen = AGEN_LIGHTING_SPECULAR;

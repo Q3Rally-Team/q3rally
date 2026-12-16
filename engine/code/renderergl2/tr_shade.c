@@ -559,6 +559,7 @@ static void ComputeShaderColors( shaderStage_t *pStage, vec4_t baseColor, vec4_t
 			baseColor[3] = RB_CalcWaveAlphaSingle( &pStage->alphaWave );
 			vertColor[3] = 0.0f;
 			break;
+		case AGEN_SNOW:
 		case AGEN_ENTITY:
 			if (backEnd.currentEntity)
 			{
