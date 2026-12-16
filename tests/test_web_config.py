@@ -31,6 +31,7 @@ def test_config_bridge_validates_values_and_invokes_native_callbacks():
 #define K_ESCAPE 27
 #define ID_CUSTOMIZEPLAYER 10
 #define CONFIG_PAGE_VOTE 22
+#define CONFIG_PAGE_SHOWROOM 24
 typedef struct {int type,flags,id;void(*callback)(void*,int);} menucommon_s;
 typedef struct {menucommon_s generic;int curvalue;} menulist_s;
 typedef menulist_s menuradiobutton_s;
@@ -70,7 +71,9 @@ UI_WebConfigAction(4,0,0);assert(!strcmp(field.field.buffer,"accel")&&field.fiel
 field.generic.flags=QMF_INACTIVE;UI_WebConfigAction(4,0,0);assert(!strcmp(field.field.buffer,"accel"));
 UI_WebConfigAction(6,0,0);assert(back==11);
 page=2;field.generic.flags=0;field.field.buffer[0]=0;UI_WebConfigAction(4,0,0);assert(!field.field.buffer[0]);
-page=21;UI_WebConfigAction(4,0,0);assert(!strcmp(field.field.buffer,"accel"));UI_WebConfigAction(6,0,0);assert(back==12);}
+page=21;UI_WebConfigAction(4,0,0);assert(!strcmp(field.field.buffer,"accel"));UI_WebConfigAction(6,0,0);assert(back==12);
+page=CONFIG_PAGE_SHOWROOM;field.field.buffer[0]=0;field.field.cursor=0;
+UI_WebConfigAction(4,0,0);assert(!strcmp(field.field.buffer,"accel")&&field.field.cursor==5);}
 }
 '''
  run_c(harness)
