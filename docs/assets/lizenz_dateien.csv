@@ -113,7 +113,7 @@ botfiles/weapons.c,4064,Bot-Dateien,Text/Code,OpenArena,,B
 default.cfg,1426,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 demos/benchmark.dm_71,489790,Benchmark-Aufnahmen,Demos,eigen (laut Projekt),,
 demos/benchmark_sun.dm_71,541376,Benchmark-Aufnahmen,Demos,eigen (laut Projekt),,
-documents/credits.txt,3446,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
+documents/credits.txt,3932,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 documents/license.docx,10886,documents,Sonstiges,unbekannt,,F
 documents/license.txt,15148,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 documents/LINUXNOTES.txt,481,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -305,7 +305,6 @@ gfx/misc/teleportEffect2.jpg,2591,Oberfläche gfx,Oberfläche,OpenArena,,A
 gfx/misc/tracer2.jpg,386,Oberfläche gfx,Oberfläche,OpenArena,,A
 gfx/misc/watersprayfan.png,22435,Oberfläche gfx,Oberfläche,unbekannt,,G
 gfx/misc/waterspraypuff.png,38035,Oberfläche gfx,Oberfläche,unbekannt,,G
-gfx/paintshop/stickers/BarlowCondensed-OFL.txt,4376,Oberfläche gfx,Oberfläche,unbekannt,,
 gfx/paintshop/stickers/ach_accuracy.png,32360,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_assists.png,33105,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_autoball.png,34492,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
@@ -329,6 +328,7 @@ gfx/paintshop/stickers/ach_team.png,33668,Oberfläche gfx,Oberfläche,eigen (lau
 gfx/paintshop/stickers/ach_wins.png,23343,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_zones.png,29934,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/arrow.png,2640,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
+gfx/paintshop/stickers/BarlowCondensed-OFL.txt,4376,Oberfläche gfx,Oberfläche,unbekannt,,
 gfx/paintshop/stickers/bolt.png,8696,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/burst.png,11964,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/burst_boom.png,36887,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
@@ -1417,6 +1417,14 @@ menu/tab/name.tga,10592,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/ping.tga,8789,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/score.tga,8867,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/time.tga,7992,Oberfläche menu,Oberfläche,eigen (alter Name),,E
+menu/ui/autumn_disc.png,378812,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/autumn_leaf.png,3910,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_clouds.png,101735,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_lightning.png,10999,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/spring_disc.png,358863,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/spring_petal.png,2550,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/summer_disc.png,304561,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/summer_mote.png,1557,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_baynumbers.png,4276,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_glow.png,3740,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_grate.png,170,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
@@ -1430,6 +1438,8 @@ menu/ui/web_showroom.png,26184,Eigene generierte Dateien (Oberfläche),Oberfläc
 menu/ui/web_softshadow.png,4125,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_stripes.png,80,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_turntable.png,33702,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/winter_disc.png,512066,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/winter_powder.png,631837,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 models/ammo/grenade1.md3,1076,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/ammo/rocket/rocket.md3,8668,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/ammo/rocket/rocket.tga,164045,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
@@ -1972,6 +1982,7 @@ models/players/alpine/red.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/redhglass.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/redhglass_t.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/redhlite.tga,4140,Auto alpine,Autos,unbekannt,,F
+models/players/alpine/showroom_snow.md3,88320,Auto alpine,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/alpine/stomped.skin,677,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/stomped.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/stompedflite.tga,4140,Auto alpine,Autos,unbekannt,,F
@@ -2006,6 +2017,7 @@ models/players/bountyhunter/redline.skin,263,Auto bountyhunter,Autos,unbekannt,,
 models/players/bountyhunter/redline_main.tga,580848,Auto bountyhunter,Autos,unbekannt,,F
 models/players/bountyhunter/sheriff.skin,263,Auto bountyhunter,Autos,unbekannt,,F
 models/players/bountyhunter/sheriff_main.tga,608523,Auto bountyhunter,Autos,unbekannt,,F
+models/players/bountyhunter/showroom_snow.md3,94080,Auto bountyhunter,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/bountyhunter/wheel.md3,60100,Auto bountyhunter,Autos,unbekannt,,F
 models/players/camaro/animation.cfg,10,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/black.skin,2659,Auto camaro,Autos,unbekannt,,F
@@ -2088,6 +2100,7 @@ models/players/camaro/rally88_lines1.tga,113201,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/rally88_lines2.tga,58596,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/rally88_mirror.tga,55792,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/red.skin,2627,Auto camaro,Autos,unbekannt,,F
+models/players/camaro/showroom_snow.md3,74724,Auto camaro,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/camaro/wheel.md3,2876,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/white.skin,2659,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/yellow.skin,2675,Auto camaro,Autos,unbekannt,,F
@@ -2126,6 +2139,7 @@ models/players/cobra/rally88.skin,661,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/rally88_main.tga,147335,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/red.skin,645,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/red_main.tga,63541,Auto cobra,Autos,unbekannt,,F
+models/players/cobra/showroom_snow.md3,99828,Auto cobra,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/cobra/wheel.md3,90164,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/yellow.skin,657,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/yellow_main.tga,65505,Auto cobra,Autos,unbekannt,,F
@@ -2164,6 +2178,7 @@ models/players/cutlass/rally88.skin,600,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/rally88_main.tga,152168,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/red.skin,584,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/red_main.tga,55445,Auto cutlass,Autos,unbekannt,,F
+models/players/cutlass/showroom_snow.md3,78744,Auto cutlass,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/cutlass/trim.tga,460060,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/wheel.md3,146896,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/yellow.skin,596,Auto cutlass,Autos,unbekannt,,F
@@ -2202,6 +2217,7 @@ models/players/db12/rally88.skin,886,Auto db12,Autos,unbekannt,,F
 models/players/db12/rally88_main.tga,164802,Auto db12,Autos,unbekannt,,F
 models/players/db12/red.skin,862,Auto db12,Autos,unbekannt,,F
 models/players/db12/red_main.tga,62737,Auto db12,Autos,unbekannt,,F
+models/players/db12/showroom_snow.md3,49704,Auto db12,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/db12/wheel.md3,94516,Auto db12,Autos,unbekannt,,F
 models/players/db12/yellow.skin,880,Auto db12,Autos,unbekannt,,F
 models/players/db12/yellow_main.tga,64789,Auto db12,Autos,unbekannt,,F
@@ -2249,6 +2265,7 @@ models/players/gravelord/rally88.skin,566,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/rally88.tga,741005,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/red.skin,562,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/red.tga,1048620,Auto gravelord,Autos,unbekannt,,F
+models/players/gravelord/showroom_snow.md3,65904,Auto gravelord,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/gravelord/wheel.md3,2876,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/windows.tga,66075,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/yellow.skin,571,Auto gravelord,Autos,unbekannt,,F
@@ -2290,6 +2307,7 @@ models/players/gremlin/rally88.skin,211,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally88.tga,524458,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/red.skin,207,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/red.tga,1048620,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/showroom_snow.md3,126444,Auto gremlin,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/gremlin/under.tga,6188,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/wheel.md3,2876,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/white.skin,209,Auto gremlin,Autos,unbekannt,,F
@@ -2330,6 +2348,7 @@ models/players/gt500/rally88.skin,658,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/rally88_main.tga,164802,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/red.skin,642,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/red_main.tga,62737,Auto gt500,Autos,unbekannt,,F
+models/players/gt500/showroom_snow.md3,41256,Auto gt500,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/gt500/wheel.md3,98068,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/yellow.skin,654,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/yellow_main.tga,64789,Auto gt500,Autos,unbekannt,,F
@@ -2367,6 +2386,7 @@ models/players/gtr/rally88.skin,796,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/rally88_main.tga,165155,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/red.skin,772,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/red_main.tga,63218,Auto gtr,Autos,unbekannt,,F
+models/players/gtr/showroom_snow.md3,71592,Auto gtr,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/gtr/wheel.md3,185716,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/yellow.skin,790,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/yellow_main.tga,64919,Auto gtr,Autos,unbekannt,,F
@@ -2510,6 +2530,7 @@ models/players/macdaddy/rally88_main.tga,490370,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/red.skin,430,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/red_hlites.tga,3116,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/red_main.tga,1048620,Auto macdaddy,Autos,unbekannt,,F
+models/players/macdaddy/showroom_snow.md3,112728,Auto macdaddy,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/macdaddy/tlites.tga,4140,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/tlites_g.tga,3116,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/tlites_hitormiss.tga,4140,Auto macdaddy,Autos,unbekannt,,F
@@ -2617,6 +2638,7 @@ models/players/mini/roof.tga,65580,Auto mini,Autos,unbekannt,,F
 models/players/mini/roof_uj.tga,65580,Auto mini,Autos,unbekannt,,F
 models/players/mini/roof_vaporwave.tga,19700,Auto mini,Autos,unbekannt,,F
 models/players/mini/roof_yellow.tga,65580,Auto mini,Autos,unbekannt,,F
+models/players/mini/showroom_snow.md3,99144,Auto mini,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/mini/telefragged.skin,693,Auto mini,Autos,unbekannt,,F
 models/players/mini/telefragged_glass.tga,65580,Auto mini,Autos,unbekannt,,F
 models/players/mini/telefragged_glass_r.tga,65580,Auto mini,Autos,unbekannt,,F
@@ -2697,6 +2719,7 @@ models/players/murcielago/red_under.tga,32812,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/redhot.skin,857,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/redstripe.skin,883,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/redstripe_main.tga,1048620,Auto murcielago,Autos,unbekannt,,F
+models/players/murcielago/showroom_snow.md3,77772,Auto murcielago,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/murcielago/silver.skin,865,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/silver_main.tga,1048620,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/silver_under.tga,32812,Auto murcielago,Autos,unbekannt,,F
@@ -2742,6 +2765,7 @@ models/players/mustang/rally88.skin,640,Auto mustang,Autos,unbekannt,,F
 models/players/mustang/rally88_main.tga,1048620,Auto mustang,Autos,unbekannt,,F
 models/players/mustang/red.skin,620,Auto mustang,Autos,unbekannt,,F
 models/players/mustang/red_main.tga,1048620,Auto mustang,Autos,unbekannt,,F
+models/players/mustang/showroom_snow.md3,92460,Auto mustang,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/mustang/tlite.tga,32812,Auto mustang,Autos,unbekannt,,F
 models/players/mustang/under.tga,12332,Auto mustang,Autos,unbekannt,,F
 models/players/mustang/wheel.md3,2876,Auto mustang,Autos,unbekannt,,F
@@ -2871,6 +2895,7 @@ models/players/raptor/rally88_parts.tga,48982,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/red.skin,700,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/red.tga,1048620,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/red_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
+models/players/raptor/showroom_snow.md3,102672,Auto raptor,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/raptor/tlites.tga,1580,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/under.tga,6188,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/webdog.skin,735,Auto raptor,Autos,unbekannt,,F
@@ -2943,6 +2968,7 @@ models/players/reaper/shack.tga,1048620,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/shack_parts.tga,262188,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/shack_tlites.tga,32812,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/shacknews.skin,419,Auto reaper,Autos,unbekannt,,F
+models/players/reaper/showroom_snow.md3,46692,Auto reaper,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/reaper/tlites.tga,32812,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/tlites_blue.tga,32812,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/tlites_green.tga,32812,Auto reaper,Autos,unbekannt,,F
@@ -2985,6 +3011,7 @@ models/players/ridgeback/rally88.skin,590,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/rally88_main.tga,156025,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/red.skin,574,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/red_main.tga,59072,Auto ridgeback,Autos,unbekannt,,F
+models/players/ridgeback/showroom_snow.md3,47340,Auto ridgeback,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/ridgeback/wheel.md3,81604,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/yellow.skin,586,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/yellow_main.tga,60783,Auto ridgeback,Autos,unbekannt,,F
@@ -3020,6 +3047,7 @@ models/players/roadster/rally44_main.tga,463449,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally88.skin,443,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally88_main.tga,494014,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/red.skin,391,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/showroom_snow.md3,72960,Auto roadster,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/roadster/tbh.skin,391,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/wheel.md3,2876,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/yellow.skin,394,Auto roadster,Autos,unbekannt,,F
@@ -3069,6 +3097,7 @@ models/players/sidepipe/rally88.skin,567,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/rally88.tga,520438,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/red.skin,547,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/red.tga,1048620,Auto sidepipe,Autos,unbekannt,,F
+models/players/sidepipe/showroom_snow.md3,115716,Auto sidepipe,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/sidepipe/tranny.tga,16428,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/under.tga,6188,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/wheel.md3,2876,Auto sidepipe,Autos,unbekannt,,F
@@ -3109,6 +3138,7 @@ models/players/skyline/rally88.skin,682,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/rally88_main.tga,174428,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/red.skin,666,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/red_main.tga,60858,Auto skyline,Autos,unbekannt,,F
+models/players/skyline/showroom_snow.md3,60648,Auto skyline,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/skyline/tlite.tga,371919,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/trim.tga,11442,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/under.tga,11875,Auto skyline,Autos,unbekannt,,F
@@ -3159,6 +3189,7 @@ models/players/slingshot/red.skin,431,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/red_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/roof.tga,65580,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/roof_grey.tga,65580,Auto slingshot,Autos,unbekannt,,F
+models/players/slingshot/showroom_snow.md3,103488,Auto slingshot,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/slingshot/tbh.skin,356,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/tbh_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/tbh_roof.tga,65580,Auto slingshot,Autos,unbekannt,,F
@@ -3229,6 +3260,7 @@ models/players/viper/rally88_f_lites.tga,6151,Auto viper,Autos,unbekannt,,F
 models/players/viper/rally88_r_lites.tga,4997,Auto viper,Autos,unbekannt,,F
 models/players/viper/red.skin,557,Auto viper,Autos,unbekannt,,F
 models/players/viper/red.tga,1048620,Auto viper,Autos,unbekannt,,F
+models/players/viper/showroom_snow.md3,79740,Auto viper,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
 models/players/viper/stripe_blue.skin,607,Auto viper,Autos,unbekannt,,F
 models/players/viper/stripe_blue.tga,1048620,Auto viper,Autos,unbekannt,,F
 models/players/viper/stripe_red.skin,599,Auto viper,Autos,unbekannt,,F
@@ -3776,6 +3808,17 @@ models/rearfire/rf_oil.tga,49196,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/rf_smoke.md3,2228,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/rf_smoke.tga,49196,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/yellow.skin,76,Modelle rearfire,Modelle,unbekannt,,F
+models/showroom/candle.md3,14196,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/christmas.md3,284948,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/egg_blue.md3,10644,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/egg_gold.md3,10644,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/egg_mint.md3,10644,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/egg_rose.md3,10644,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/holiday_palette.png,36762,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/pumpkin.md3,66828,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/pumpkin.png,72506,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/rabbit_fur.md3,119444,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
+models/showroom/rabbit_ivory.md3,119444,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/carbuild/build_showroom_holidays.py,
 models/test/sphere01.md3,3204,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
 models/test/sphere01.tga,12332,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
 models/test/sphere02.md3,3204,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
@@ -3951,6 +3994,7 @@ scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen 
 scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+scripts/q3r_garage_rooms.shader,4665,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_koth.shader,1635,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lanterns.shader,2613,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lavafalls.arena,377,Karte q3r_lavafalls,Karten,unbekannt,,F
@@ -3979,6 +4023,7 @@ scripts/q3r_school_05.arena,457,Karte q3r_school_05,Karten,eigen (generiert),too
 scripts/q3r_school_06.arena,477,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_07.arena,479,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_08.arena,424,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_showroom_holidays.shader,881,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 scripts/q3r_sk1.arena,351,Karte q3r_sk1,Karten,unbekannt,,F
 scripts/q3r_sundown.arena,203,Karte q3r_sundown,Karten,unbekannt,,F
 scripts/q3r_sundown.shader,3771,Karte q3r_sundown,Karten,unbekannt,,F
@@ -3989,7 +4034,6 @@ scripts/q3r_trophy.shader,588,"Skripte, Shader, Konfiguration",Text/Code,eigen (
 scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_valley.arena,365,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
-scripts/q3r_garage_rooms.shader,1648,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/shaderlist.txt,560,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4255,6 +4299,7 @@ sound/weapons/rocket/rocklx1a.ogg,16401,OpenArena-Dateien (Sounds),Sounds,OpenAr
 sound/weapons/shotgun/sshotf1b.ogg,14861,OpenArena-Dateien (Sounds),Sounds,OpenArena,,B
 sound/weapons/weapon_hover.ogg,4873,OpenArena-Dateien (Sounds),Sounds,OpenArena,,B
 sound/weather/rain_loop_heavy.wav,352844,Sounds weather,Sounds,unbekannt,,F
+sound/weather/showroom_thunder.ogg,33801,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
 sound/weather/snow_wind_loop.wav,441044,Sounds weather,Sounds,unbekannt,,F
 sound/weather/thunder_far.ogg,42367,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
 sound/weather/thunder_mid.ogg,46204,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,

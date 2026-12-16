@@ -75,7 +75,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_three_platform_packages_and_reproducibility(self):
         targets = ["windows-x86_64", "linux-x86_64", "macos-arm64"]
-        args = ["--assets", str(self.base), "--qvm-dir", str(self.vm)]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm)]
         for target in targets: args += ["--target", f"{target}={self.build(target)}"]
         outputs = [self.root / "out1", self.root / "out2"]
         for out in outputs:
@@ -129,7 +129,7 @@ class ReleaseTests(unittest.TestCase):
     def test_missing_asset_blocks_publication(self):
         self.put("textures/demo/plain.tga", b"image").unlink()
         out = self.root / "output"
-        args = ["--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"windows-x86_64={self.build('windows-x86_64')}", "--output", str(out)]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"windows-x86_64={self.build('windows-x86_64')}", "--output", str(out)]
         self.assertEqual(release.main(args), 1); self.assertFalse(out.exists())
 
     def test_version_and_required_binaries(self):
@@ -188,7 +188,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_publish_failure_rolls_back_artifacts(self):
         out = self.root / "output"
-        args = ["--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out)]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out)]
         operation = "rename" if release.os.name == "nt" else "link"
         original = getattr(release.os, operation)
         calls = 0
@@ -203,7 +203,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_dry_run_writes_report_but_no_release(self):
         out, report = self.root / "output", self.root / "report.json"
-        args = ["--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out), "--report", str(report), "--dry-run"]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out), "--report", str(report), "--dry-run"]
         self.assertEqual(release.main(args), 0); self.assertTrue(report.is_file()); self.assertFalse(out.exists())
 
 

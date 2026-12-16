@@ -211,7 +211,7 @@ def package(path: Path, target: str, version: str, files: list[File], prefix: st
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="0.9")
+    parser.add_argument("--version", default="0.9.1")
     parser.add_argument("--assets", type=Path, default=ROOT / "baseq3r")
     parser.add_argument("--policy", type=Path, default=ROOT / "tools/release_policy.json")
     parser.add_argument("--target", action="append", default=[], metavar="PLATFORM-ARCH=BUILD_DIRECTORY")
