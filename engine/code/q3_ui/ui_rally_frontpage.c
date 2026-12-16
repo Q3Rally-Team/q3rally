@@ -202,12 +202,97 @@ void WS_DrawFrontHeader( const wsFrontPage_t *page, const char *title, const cha
 	}
 }
 
+static void WS_DrawShowroomClouds( const wsShowroom_t *room, float azimuth, qboolean night ) {
+	static const vec4_t farDay = { 0.80f, 0.85f, 0.92f, 0.29f };
+	static const vec4_t nearDay = { 0.85f, 0.90f, 0.96f, 0.53f };
+	static const vec4_t farNight = { 0.51f, 0.60f, 0.79f, 0.27f };
+	static const vec4_t nearNight = { 0.63f, 0.71f, 0.90f, 0.48f };
+	const wsRect_t *view = &room->car;
+	qhandle_t clouds = trap_R_RegisterShaderNoMip( "menu/ui/showroom_clouds" );
+	float x = WS_Round( room->box.x ) + 1;
+	float width = WS_Round( room->box.x + room->box.w ) - x - 1;
+	float horizon = azimuth / 360.0f;
+	float farOffset = horizon + 0.000008f * uis.realtime;
+	float nearOffset = horizon + 0.31f + 0.000017f * uis.realtime;
+
+	if ( !clouds || width <= 0 ) return;
+	/* Draw the distant sky before the 3D scene so clouds stay behind the car. */
+	trap_R_SetColor( night ? farNight : farDay );
+	trap_R_DrawStretchPic( x, view->y + view->h * 0.01f, width, view->h * 0.37f,
+	                      farOffset, 0, farOffset + 1.37f, 1, clouds );
+	trap_R_SetColor( night ? nearNight : nearDay );
+	trap_R_DrawStretchPic( x, view->y + view->h * 0.09f, width, view->h * 0.43f,
+	                      nearOffset, 0, nearOffset + 0.93f, 1, clouds );
+	trap_R_SetColor( NULL );
+}
+
+static void WS_DrawShowroomLightning( const wsRect_t *view, float position, float flash ) {
+	qhandle_t bolt, glow;
+	float x, width, tex0;
+	vec4_t sky = { 0.55f, 0.71f, 0.92f, 0 };
+	vec4_t light = { 0.90f, 0.96f, 1.0f, 0 };
+
+	if ( flash <= 0 ) return;
+	bolt = trap_R_RegisterShaderNoMip( "menu/ui/showroom_lightning" );
+	glow = trap_R_RegisterShaderNoMip( "menu/ui/room_glow" );
+	x = view->x + view->w * position;
+	width = view->w * 0.27f;
+	if ( width > view->h * 0.58f ) width = view->h * 0.58f;
+	tex0 = position < 0.5f ? 0 : 1;
+	sky[3] = flash * 0.30f;
+	light[3] = flash;
+
+	trap_R_SetColor( sky );
+	trap_R_DrawStretchPic( x - view->w * 0.18f, view->y, view->w * 0.36f, view->h * 0.45f,
+	                      0, 0, 1, 1, glow );
+	trap_R_SetColor( light );
+	trap_R_DrawStretchPic( x - width * 0.5f, view->y + view->h * 0.06f, width, view->h * 0.46f,
+	                      tex0, 0, 1 - tex0, 1, bolt );
+	trap_R_SetColor( NULL );
+}
+
 void WS_DrawShowroom( const wsShowroom_t *room, const char *vehicle, const char *status,
                       playerInfo_t *car, float azimuth, float elevation, float distance ) {
+	static const vec4_t ambience[SHOWROOM_SEASON_COUNT] = {
+		{ 0.00f, 0.00f, 0.00f, 0.00f },
+		{ 0.22f, 0.43f, 0.69f, 0.35f },
+		{ 0.22f, 0.58f, 0.34f, 0.52f },
+		{ 0.95f, 0.66f, 0.24f, 0.48f },
+		{ 0.72f, 0.28f, 0.10f, 0.52f }
+	};
+	static const vec4_t halloweenShade = { 0.014f, 0.009f, 0.026f, 0.66f };
+	static const vec4_t halloweenGlow = { 0.80f, 0.32f, 0.075f, 0.58f };
+	static const vec4_t nightShade = { 0.012f, 0.020f, 0.045f, 0.62f };
+	static const vec4_t nightGlow = { 0.25f, 0.40f, 0.74f, 0.42f };
+	static const vec4_t overcastGlow = { 0.44f, 0.55f, 0.66f, 0.45f };
 	wsTextStyle_t body;
 
 	WS_BodyStyle( &body );
 	WS_DrawSection( &room->box, qtrue );
+	if ( car && ( car->showroomHoliday == SHOWROOM_HALLOWEEN || car->showroomNight ) ) {
+		qboolean halloween = car->showroomHoliday == SHOWROOM_HALLOWEEN;
+		const wsRect_t *box = &room->box, *view = &room->car;
+		qhandle_t glow = trap_R_RegisterShaderNoMip( "menu/ui/room_glow" );
+		WS_FillRect( box->x + 1, box->y + 1, box->w - 2, box->h - 2, halloween ? halloweenShade : nightShade );
+		trap_R_SetColor( halloween ? halloweenGlow : nightGlow );
+		trap_R_DrawStretchPic( view->x, view->y + view->h * 0.22f, view->w, view->h * 0.78f, 0, 0, 1, 1, glow );
+		trap_R_SetColor( NULL );
+	} else if ( car && ( car->showroomSeason != SHOWROOM_CLASSIC || car->showroomWeather != SHOWROOM_WEATHER_NONE ) ) {
+		const wsRect_t *view = &room->car;
+		const float *tint = ambience[car->showroomSeason];
+		qhandle_t glow = trap_R_RegisterShaderNoMip( "menu/ui/room_glow" );
+		if ( car->showroomWeather == SHOWROOM_WEATHER_CLEAR ) tint = ambience[SHOWROOM_SUMMER];
+		else if ( car->showroomWeather != SHOWROOM_WEATHER_NONE && car->showroomWeather != SHOWROOM_WEATHER_SNOW ) tint = overcastGlow;
+		trap_R_SetColor( tint );
+		trap_R_DrawStretchPic( view->x, view->y, view->w, view->h, 0, 0, 1, 1, glow );
+		trap_R_SetColor( NULL );
+	}
+	if ( car && ( car->showroomWeather == SHOWROOM_WEATHER_CLOUD || car->showroomWeather == SHOWROOM_WEATHER_STORM ) ) {
+		WS_DrawShowroomClouds( room, azimuth, car->showroomNight );
+	}
+	if ( car && car->showroomWeather == SHOWROOM_WEATHER_STORM ) {
+		WS_DrawShowroomLightning( &room->car, car->showroomLightningPosition, car->showroomLightning );
+	}
 	WS_DrawLabel( room->x, room->labelY, wsShowroomLabel, &room->labelLines );
 	WS_DrawLines( &room->vehicleStyle, room->x, room->vehicleY, vehicle, &room->vehicleLines, wsWhite );
 	WS_DrawLines( &body, room->x, room->statusY, status, &room->statusLines, wsWhite );

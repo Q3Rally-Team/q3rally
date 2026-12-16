@@ -850,7 +850,6 @@ void Q3ROptions_MenuInit( void ) {
 	s_q3roptions.back.style					= UI_LEFT | UI_SMALLFONT;
 
 
-
 	Menu_AddItem( &s_q3roptions.menu, ( void * ) &s_q3roptions.transmissionMode );
 	Menu_AddItem( &s_q3roptions.menu, ( void * ) &s_q3roptions.manualShift );
 	Menu_AddItem( &s_q3roptions.menu, ( void * ) &s_q3roptions.atomspheric );
@@ -1023,4 +1022,111 @@ menuframework_s *UI_WebRallyOptionsMenu( void ) {
     if ( uis.activemenu != &s_q3roptions.menu ) return NULL;
 
     return &s_q3roptions.menu;
+}
+
+enum { SHOWROOM_MODE, SHOWROOM_HOLIDAYS, SHOWROOM_SAVE_LOCATION };
+
+static struct {
+	menuframework_s menu;
+	menulist_s mode;
+	menuradiobutton_s holidays;
+	menufield_s location;
+	menutext_s save;
+	qboolean invalidLocation;
+} showroomSettings;
+
+static const char *showroomModes[] = { "Off", "Seasons", "Live weather", NULL };
+static const char *const showroomModeValues[] = { "off", "seasons", "live" };
+
+static void UI_ShowroomSettingsEvent( void *ptr, int event ) {
+	menucommon_s *item = ptr;
+	const unsigned char *p;
+	if ( event != QM_ACTIVATED ) return;
+	switch ( item->id ) {
+	case SHOWROOM_MODE:
+		trap_Cvar_Set( "ui_showroomMode", showroomModeValues[showroomSettings.mode.curvalue] );
+		break;
+	case SHOWROOM_HOLIDAYS:
+		trap_Cvar_Set( "ui_showroomHoliday", showroomSettings.holidays.curvalue ? "auto" : "off" );
+		break;
+	case SHOWROOM_SAVE_LOCATION:
+		showroomSettings.invalidLocation = qfalse;
+		for ( p = (const unsigned char *)showroomSettings.location.field.buffer; *p; p++ ) {
+			if ( *p < 32 || ( *p >= 127 && *p < 160 ) || *p == '"' || *p == ';' || *p == '\\' ) {
+				showroomSettings.invalidLocation = qtrue;
+				return;
+			}
+		}
+		trap_Cvar_Set( "ui_showroomLocation", showroomSettings.location.field.buffer );
+		break;
+	}
+}
+
+void UI_ShowroomSettings( void ) {
+	char value[64];
+
+	memset( &showroomSettings, 0, sizeof( showroomSettings ) );
+	showroomSettings.menu.fullscreen = qtrue;
+	showroomSettings.menu.wrapAround = qtrue;
+
+	showroomSettings.mode.generic.type = MTYPE_SPINCONTROL;
+	showroomSettings.mode.generic.name = "Showroom mode";
+	showroomSettings.mode.generic.id = SHOWROOM_MODE;
+	showroomSettings.mode.generic.callback = UI_ShowroomSettingsEvent;
+	showroomSettings.mode.itemnames = showroomModes;
+	Menu_AddItem( &showroomSettings.menu, &showroomSettings.mode );
+	trap_Cvar_VariableStringBuffer( "ui_showroomMode", value, sizeof( value ) );
+	showroomSettings.mode.curvalue = !Q_stricmp( value, "off" ) ? 0 : !Q_stricmp( value, "live" ) ? 2 : 1;
+
+	showroomSettings.holidays.generic.type = MTYPE_RADIOBUTTON;
+	showroomSettings.holidays.generic.name = "Holiday decorations";
+	showroomSettings.holidays.generic.id = SHOWROOM_HOLIDAYS;
+	showroomSettings.holidays.generic.callback = UI_ShowroomSettingsEvent;
+	Menu_AddItem( &showroomSettings.menu, &showroomSettings.holidays );
+	trap_Cvar_VariableStringBuffer( "ui_showroomHoliday", value, sizeof( value ) );
+	showroomSettings.holidays.curvalue = Q_stricmp( value, "off" ) != 0;
+
+	showroomSettings.location.generic.type = MTYPE_FIELD;
+	showroomSettings.location.generic.name = "City or postal code";
+	showroomSettings.location.field.widthInChars = 28;
+	showroomSettings.location.field.maxchars = 63;
+	Menu_AddItem( &showroomSettings.menu, &showroomSettings.location );
+	trap_Cvar_VariableStringBuffer( "ui_showroomLocation", showroomSettings.location.field.buffer, 64 );
+	showroomSettings.location.field.cursor = strlen( showroomSettings.location.field.buffer );
+
+	showroomSettings.save.generic.type = MTYPE_PTEXT;
+	showroomSettings.save.generic.id = SHOWROOM_SAVE_LOCATION;
+	showroomSettings.save.generic.callback = UI_ShowroomSettingsEvent;
+	showroomSettings.save.string = "Save location";
+	Menu_AddItem( &showroomSettings.menu, &showroomSettings.save );
+	UI_PushMenu( &showroomSettings.menu );
+}
+
+menuframework_s *UI_WebShowroomSettings( void ) {
+	return uis.activemenu == &showroomSettings.menu ? &showroomSettings.menu : NULL;
+}
+
+const char *UI_ShowroomSettingsDescription( void ) {
+	static int lastFrame = -1;
+	static char description[512];
+	char status[192], saved[64];
+	if ( lastFrame != uis.realtime ) {
+		lastFrame = uis.realtime;
+		status[0] = '\0';
+		trap_Cvar_VariableStringBuffer( "ui_showroomLocation", saved, sizeof( saved ) );
+		if ( showroomSettings.invalidLocation ) {
+			Q_strncpyz( status, "Enter a city or postal code without quotation marks, semicolons or backslashes.", sizeof( status ) );
+		} else if ( strcmp( showroomSettings.location.field.buffer, saved ) ) {
+			Q_strncpyz( status, "Save location to apply your edit.", sizeof( status ) );
+		} else if ( showroomSettings.mode.curvalue == 2 ) {
+			trap_Cvar_VariableStringBuffer( "cl_showroomWeatherStatus", status, sizeof( status ) );
+		} else if ( saved[0] ) {
+			Q_strncpyz( status, "Location saved locally. Live weather is off.", sizeof( status ) );
+		}
+		Com_sprintf( description, sizeof( description ),
+		             "Off hides all showroom effects. Live weather uses Open-Meteo (open-meteo.com) and sends your saved city or postal code. "
+		             "Add a country code to narrow the search, for example Bonn, DE. Save an empty location to clear it.%s%s",
+		             status[0] ? "\n" : "", status );
+	}
+	return description;
 }

@@ -1,0 +1,15 @@
+#ifndef SHOWROOM_WEATHER_H
+#define SHOWROOM_WEATHER_H
+
+/* The client publishes the current condition to the menu VM. */
+typedef enum {
+	SHOWROOM_WEATHER_NONE,
+	SHOWROOM_WEATHER_CLEAR,
+	SHOWROOM_WEATHER_CLOUD,
+	SHOWROOM_WEATHER_FOG,
+	SHOWROOM_WEATHER_RAIN,
+	SHOWROOM_WEATHER_SNOW,
+	SHOWROOM_WEATHER_STORM
+} showroomWeather_t;
+
+#endif

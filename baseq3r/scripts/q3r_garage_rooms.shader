@@ -30,6 +30,187 @@ menu/ui/room_turntable
 	}
 }
 
+// The winter disc sits between the metal and the contact shadow.
+menu/ui/winter_disc
+{
+	nopicmip
+	cull none
+	sort 7.5
+	{
+		clampmap menu/ui/winter_disc.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/winter_powder
+{
+	nopicmip
+	polygonOffset
+	sort 9
+	// Illuminate the bulk beneath the granular surface. At full depth the
+	// cap obscures the paint even along its curved edges.
+	{
+		clampmap menu/ui/web_ramp_h.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen lightingDiffuse
+		alphaGen entity
+	}
+	{
+		map menu/ui/winter_powder.png
+		tcGen vector ( 0.016 0 0 ) ( 0 0.016 0 )
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen entity
+		alphaGen snow
+	}
+}
+
+menu/ui/winter_flake
+{
+	nopicmip
+	entityMergable
+	cull none
+	sort 10
+	{
+		clampmap menu/ui/web_softshadow.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/spring_disc
+{
+	nopicmip
+	cull none
+	sort 7.5
+	{
+		clampmap menu/ui/spring_disc.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/spring_petal
+{
+	nopicmip
+	entityMergable
+	cull none
+	sort 10
+	{
+		clampmap menu/ui/spring_petal.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/summer_disc
+{
+	nopicmip
+	cull none
+	sort 7.5
+	{
+		clampmap menu/ui/summer_disc.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/summer_mote
+{
+	nopicmip
+	entityMergable
+	cull none
+	sort 10
+	{
+		clampmap menu/ui/summer_mote.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/autumn_disc
+{
+	nopicmip
+	cull none
+	sort 7.5
+	{
+		clampmap menu/ui/autumn_disc.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/autumn_leaf
+{
+	nopicmip
+	entityMergable
+	cull none
+	sort 10
+	{
+		clampmap menu/ui/autumn_leaf.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_clouds
+{
+	nopicmip
+	nomipmaps
+	{
+		map menu/ui/showroom_clouds.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_lightning
+{
+	nopicmip
+	nomipmaps
+	{
+		clampmap menu/ui/showroom_lightning.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_weather_sheen
+{
+	nopicmip
+	cull none
+	sort 7.7
+	{
+		clampmap menu/ui/web_glow.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_weather_mist
+{
+	nopicmip
+	cull none
+	sort 9.8
+	{
+		clampmap menu/ui/web_glow.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
 menu/ui/room_shadow
 {
 	nopicmip

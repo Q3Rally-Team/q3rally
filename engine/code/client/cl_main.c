@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "client.h"
 #include "cl_update.h"
+#include "cl_showroom_weather.h"
 #include "cl_update_util.h"
 #include <limits.h>
 
@@ -1323,6 +1324,7 @@ void CL_ShutdownAll(qboolean shutdownRef)
 	if(clc.demorecording)
 		CL_StopRecord_f();
 
+	CL_ShowroomWeather_Shutdown();
 #ifdef USE_CURL
 	CL_UpdateVersionCheck_Shutdown();
 	CL_cURL_Shutdown();
@@ -2253,6 +2255,7 @@ void CL_DownloadsComplete( void ) {
 	// if we downloaded with cURL
 	if(clc.cURLUsed) { 
 		clc.cURLUsed = qfalse;
+		CL_ShowroomWeather_Shutdown();
 		CL_cURL_Shutdown();
 		if( clc.cURLDisconnected ) {
 			if(clc.downloadRestart) {
@@ -3139,6 +3142,7 @@ void CL_Frame ( int msec ) {
 #endif
 
         CL_UpdateVersionCheck_Frame();
+	CL_ShowroomWeather_Frame();
 	// Q3RALLY DOWNLOADS START
 	CL_DL_Frame();
 	// Q3RALLY DOWNLOADS END
@@ -3844,6 +3848,7 @@ void CL_Init( void ) {
         cl_motdString = Cvar_Get( "cl_motdString", "", CVAR_ROM );
 
         CL_UpdateVersionCheck_Register();
+	CL_ShowroomWeather_Register();
 
 	Cvar_Get( "cl_maxPing", "800", CVAR_ARCHIVE );
 

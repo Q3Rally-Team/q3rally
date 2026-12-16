@@ -196,6 +196,11 @@ vec4 CalcColor(vec3 position, vec3 normal)
 		color.a *= color.a;
 		color.a *= color.a;
 	}
+	else if (u_AlphaGen == AGEN_SNOW)
+	{
+		color.a *= smoothstep(0.25, 0.90, normal.z);
+		color.rgb *= 0.72 + 0.28 * max(normal.z, 0.0);
+	}
 	else if (u_AlphaGen == AGEN_PORTAL)
 	{
 		color.a = clamp(length(viewer) / u_PortalRange, 0.0, 1.0);

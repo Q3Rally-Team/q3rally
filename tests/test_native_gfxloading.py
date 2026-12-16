@@ -1112,6 +1112,12 @@ def test_font_atlases_and_art_are_complete():
     for art in ('web_stripes', 'web_showroom', 'web_progress_track', 'web_progress_fill'):
         assert f'menu/ui/{art}\n' in shaders
         assert (ROOT / f'baseq3r/menu/ui/{art}.png').is_file()
+    rooms = (ROOT / 'baseq3r/scripts/q3r_garage_rooms.shader').read_text()
+    for name in ('winter_disc', 'winter_powder', 'winter_flake', 'spring_disc', 'spring_petal',
+                 'summer_disc', 'summer_mote', 'autumn_disc', 'autumn_leaf', 'showroom_clouds', 'showroom_lightning'):
+        shader = rooms.split(f'menu/ui/{name}\n', 1)[1].split('\n}', 1)[0]
+        textures = re.findall(r'(?:clamp)?map (menu/ui/\S+\.png)', shader)
+        assert textures and all((ROOT / 'baseq3r' / tex).is_file() for tex in textures)
     for license in ('Barlow-OFL.txt', 'BarlowCondensed-OFL.txt', 'ShareTechMono-OFL.txt'):
         assert (fonts / license).is_file()
 

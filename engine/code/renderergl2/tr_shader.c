@@ -1256,6 +1256,10 @@ static qboolean ParseStage( shaderStage_t *stage, char **text )
 			{
 				stage->alphaGen = AGEN_VERTEX;
 			}
+			else if ( !Q_stricmp( token, "snow" ) )
+			{
+				stage->alphaGen = AGEN_SNOW;
+			}
 			else if ( !Q_stricmp( token, "lightingSpecular" ) )
 			{
 				stage->alphaGen = AGEN_LIGHTING_SPECULAR;
@@ -2374,6 +2378,7 @@ static void ComputeVertexAttribs(void)
 
 		switch(pStage->alphaGen)
 		{
+			case AGEN_SNOW:
 			case AGEN_LIGHTING_SPECULAR:
 				shader.vertexAttribs |= ATTR_NORMAL;
 				break;
@@ -2649,6 +2654,7 @@ static int CollapseStagesToGLSL(void)
 
 			switch(pStage->alphaGen)
 			{
+				case AGEN_SNOW:
 				case AGEN_LIGHTING_SPECULAR:
 				case AGEN_PORTAL:
 					skip = qtrue;

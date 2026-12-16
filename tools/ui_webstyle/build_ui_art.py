@@ -7,6 +7,8 @@ The native screens draw what the WebUI gets from CSS (garage.css):
                        the distance along the gradient line
   web_showroom.png     .showroom: radial-gradient(ellipse at center, #38302c,
                        #141414 75%) in box-relative coordinates
+  showroom_clouds.png  horizontally repeating cloud bank with transparent edges
+  showroom_lightning.png  forked lightning with a soft halo in alpha
   web_progress_*.png   Chrome's dark <progress>, as it paints it on a #171717
                        section: columns 0-3 left cap, 4 middle, 12-15 right cap
   web_scrollbar.png    Chrome's dark scrollbar, white with coverage in alpha:
@@ -26,15 +28,18 @@ q3_ui/ui_players.c) lay these on the floor of their 3D scenes:
   web_glow.png         a pool of light: white, alpha falling off (added)
   web_turntable.png    the showroom's turntable: a dark disc with fine rings
                        and an orange rim, clear outside
+  winter_disc.png      powder with breaks over the metal rim
+  winter_powder.png    tileable snow with deposition order in alpha
   web_grate.png        the paint booth's floor grate, one tile
   web_baynumbers.png   1 2 3 4 for the bays' floors, Barlow Condensed Bold
 """
 from __future__ import annotations
 import argparse
 import math
+import random
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'baseq3r/menu/ui'
@@ -195,6 +200,171 @@ def turntable(size: int = 512) -> Image.Image:
     return image
 
 
+def winter_snow(output: Path, size: int = 512) -> None:
+    """Bake a periodic, multiscale drift field in model space."""
+    rng = random.Random(193)
+    field = [0.0] * (size * size)
+    for cells, weight in ((4, .31), (8, .25), (16, .2), (32, .16),
+                          (64, .13), (128, .11), (256, .1), (512, .16)):
+        grid = [rng.randrange(256) for _ in range(cells * cells)]
+        # Wrap two samples on each side for seamless bicubic interpolation.
+        tile = Image.new('L', (cells + 4, cells + 4))
+        tile.putdata([grid[(y % cells) * cells + x % cells]
+                      for y in range(-2, cells + 2) for x in range(-2, cells + 2)])
+        layer = tile.resize((size, size), Image.Resampling.BICUBIC,
+                            box=(2, 2, cells + 2, cells + 2))
+        for i, value in enumerate(layer.getdata()):
+            field[i] += (value - 128) * weight
+
+    powder = Image.new('RGBA', (size, size))
+    disc = Image.new('RGBA', (size, size))
+    half = (size - 1) / 2
+    for i, drift in enumerate(field):
+        x, y = i % size, i // size
+        shade = round(218 + drift * .24 + rng.gauss(0, 9))
+        rgb = (shade - 13, shade, shade + 16)
+        powder.putpixel((x, y), rgb + (round(151 + 1.65 * drift),))
+        r = math.hypot(x - half, y - half) / half
+        rim = max(0, 1 - abs(r - .965) * 40)
+        opacity = min(255, 247 + drift * .8 - rim * 180)
+        edge = max(0, min(1, (1 - r + drift * .00035) * 110))
+        disc.putpixel((x, y), rgb + (round(opacity * edge),))
+    powder.save(output / 'winter_powder.png')
+    disc.save(output / 'winter_disc.png')
+
+
+def showroom_seasons(output: Path, size: int = 512) -> None:
+    """Make petals, leaves and dust, plus the three warm-season turntables."""
+    rng = random.Random(273)
+
+    petal = Image.new('RGBA', (128, 128))
+    draw = ImageDraw.Draw(petal)
+    draw.polygon([(34, 96), (26, 73), (30, 48), (47, 28), (65, 27),
+                  (77, 35), (95, 31), (104, 49), (103, 70), (84, 89), (58, 100)],
+                 fill='#df98b7')
+    draw.polygon([(34, 96), (40, 65), (57, 48), (77, 35), (94, 34),
+                  (100, 50), (96, 68), (79, 85), (55, 96)], fill='#ffe0e9')
+    draw.line([(35, 95), (51, 82), (67, 69), (77, 53)], fill='#fff4f3', width=3)
+
+    leaf = Image.new('RGBA', (128, 128))
+    draw = ImageDraw.Draw(leaf)
+    outline = [(57, 95), (39, 101), (37, 89), (17, 79), (27, 66), (15, 44),
+               (45, 50), (42, 29), (54, 35), (67, 12), (78, 35), (88, 30),
+               (84, 56), (112, 42), (101, 63), (110, 75), (91, 83), (88, 95), (70, 93)]
+    draw.polygon(outline, fill='#d36a27')
+    draw.polygon([(57, 95), (67, 12), *outline[10:]], fill='#f8b34e')
+    draw.line([(60, 110), (63, 81), (67, 24)], fill='#7a442c', width=4)
+    for tip in [(23, 50), (44, 71), (102, 51), (89, 73)]:
+        draw.line([(63, 83), tip], fill='#b66a36', width=2)
+
+    mote = radial(64, lambda r: max(0, 1 - r) ** 1.8)
+    petal.resize((64, 64), Image.Resampling.LANCZOS).save(output / 'spring_petal.png')
+    leaf.resize((64, 64), Image.Resampling.LANCZOS).save(output / 'autumn_leaf.png')
+    mote.save(output / 'summer_mote.png')
+
+    half = (size - 1) / 2
+    for name, base, highlight in (
+        ('spring', (37, 68, 51), (93, 126, 74)),
+        ('summer', (89, 62, 40), (182, 135, 77)),
+        ('autumn', (64, 42, 38), (116, 71, 45)),
+    ):
+        disc = Image.new('RGBA', (size, size))
+        for y in range(size):
+            v = y / half - 1
+            for x in range(size):
+                u = x / half - 1
+                r = math.hypot(u, v)
+                if r > 1:
+                    continue
+                # Light crossing the deck on the diagonal, with finer dappled highlights.
+                light = math.exp(-((u + .55 * v + .2) / .56) ** 2)
+                light *= .76 + .24 * math.cos(8 * v - 4 * u + math.sin(11 * u))
+                grain = rng.gauss(0, 2.8)
+                tint = tuple(round(a + light * (b - a) + grain) for a, b in zip(base, highlight))
+                grooves = -6 if ((r * 11) % 1) < .045 else 0
+                opacity = min(1, (1 - r) * 90)
+                # Let the original orange rim and bevel through.
+                if r > .936:
+                    opacity *= max(0, (1 - r) / .064) ** 2
+                disc.putpixel((x, y), tuple(c + grooves for c in tint) + (round(217 * opacity),))
+
+        if name != 'summer':
+            scatter = Image.new('RGBA', disc.size)
+            source = petal if name == 'spring' else leaf
+            count, scale = (125, 29) if name == 'spring' else (90, 43)
+            for _ in range(count):
+                angle = rng.uniform(0, math.tau)
+                radius = half * rng.uniform(.26, .88)
+                width = round(scale * rng.uniform(.45, 1.0))
+                piece = source.rotate(rng.randrange(360), Image.Resampling.BICUBIC)
+                piece = piece.resize((width, width), Image.Resampling.LANCZOS)
+                x = round(half + radius * math.cos(angle) - width / 2)
+                y = round(half + radius * math.sin(angle) - width / 2)
+                scatter.alpha_composite(piece, (x, y))
+            disc = Image.alpha_composite(disc, scatter)
+        disc.save(output / f'{name}_disc.png')
+
+
+def showroom_clouds(width: int = 1024, height: int = 256) -> Image.Image:
+    """Build a seamless cloud bank with a soft silhouette and lit tops."""
+    rng = random.Random(402)
+    field = [0.0] * (width * height)
+    for cols, rows, weight in ((5, 3, .50), (11, 5, .28), (23, 10, .15),
+                               (47, 21, .08), (95, 43, .04), (191, 85, .022)):
+        values = [rng.randrange(256) for _ in range(cols * rows)]
+        tile = Image.new('L', (cols + 4, rows + 4))
+        tile.putdata([values[(y % rows) * cols + x % cols]
+                      for y in range(-2, rows + 2) for x in range(-2, cols + 2)])
+        layer = tile.resize((width, height), Image.Resampling.BICUBIC,
+                            box=(2, 2, cols + 2, rows + 2))
+        for i, pixel in enumerate(layer.getdata()):
+            field[i] += (pixel / 255 - .5) * weight
+
+    def density(x: int, y: int) -> float:
+        u, v = x / width, y / (height - 1)
+        bank = .45 + .072 * math.sin(math.tau * u) + .032 * math.sin(math.tau * 3 * u)
+        falloff = .24 - 1.53 * (v - bank) ** 2
+        edge = max(0, min(1, v * 9, (1 - v) * 9))
+        return max(0, min(1, (field[y * width + x] + falloff - .065) * 4)) * edge
+
+    image = Image.new('RGBA', (width, height))
+    for y in range(height):
+        for x in range(width):
+            coverage = density(x, y)
+            shadeAbove = density((x + 7) % width, max(0, y - 10))
+            rim = max(0, coverage - shadeAbove)
+            shade = round(205 - 50 * coverage + 55 * rim + 12 * (1 - y / height))
+            image.putpixel((x, y), (shade - 6, shade, shade + 7, round(255 * coverage)))
+    return image
+
+
+def showroom_lightning() -> Image.Image:
+    """Draw a branched bolt with a narrow core and a diffuse halo."""
+    core = Image.new('L', (256, 256))
+    draw = ImageDraw.Draw(core)
+    paths = (
+        (5, 245, [(142, 8), (124, 45), (140, 62), (111, 101), (118, 119),
+                  (98, 144), (104, 162), (80, 188), (83, 208), (66, 236), (68, 249)]),
+        (3, 188, [(111, 101), (148, 112), (159, 134), (184, 145),
+                  (178, 165), (207, 183), (216, 205)]),
+        (3, 186, [(124, 45), (103, 55), (89, 73), (69, 74),
+                  (62, 94), (41, 106)]),
+        (2, 160, [(104, 162), (133, 178), (137, 199), (155, 221)]),
+        (2, 153, [(159, 134), (171, 126), (190, 130), (201, 124)]),
+    )
+    for width, opacity, points in paths:
+        for i, (start, end) in enumerate(zip(points, points[1:])):
+            progress = i / max(1, len(points) - 2)
+            strength = opacity * (1 - 0.62 * progress)
+            draw.line((start, end), fill=round(strength),
+                      width=max(1, round(width * (1 - 0.75 * progress))))
+    halo = core.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(6))
+    alpha = ImageChops.lighter(core, halo.point(lambda value: value // 2))
+    image = Image.new('RGBA', core.size, (212, 231, 255))
+    image.putalpha(alpha)
+    return image
+
+
 def grate(size: int = 64) -> Image.Image:
     image = Image.new('RGBA', (size, size), (0x1a, 0x1a, 0x1b, 255))
     for i in range(size):
@@ -234,6 +404,10 @@ def main() -> None:
     soft_shadow().save(args.output / 'web_softshadow.png', optimize=True)
     glow().save(args.output / 'web_glow.png', optimize=True)
     turntable().save(args.output / 'web_turntable.png', optimize=True)
+    winter_snow(args.output)
+    showroom_seasons(args.output)
+    showroom_clouds().save(args.output / 'showroom_clouds.png', optimize=True)
+    showroom_lightning().save(args.output / 'showroom_lightning.png', optimize=True)
     grate().save(args.output / 'web_grate.png', optimize=True)
     bay_numbers().save(args.output / 'web_baynumbers.png', optimize=True)
 

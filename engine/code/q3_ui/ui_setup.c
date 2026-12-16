@@ -46,8 +46,9 @@ logic remains unchanged while each screen is migrated separately.
 #define ID_DEFAULTS             17
 #define ID_BACK                 18
 #define ID_DISPLAY              19
+#define ID_SHOWROOM             20
 
-#define CONFIG_CATEGORY_COUNT   8
+#define CONFIG_CATEGORY_COUNT   9
 #define CONFIG_FRAME_X          24
 #define CONFIG_FRAME_Y          20
 #define CONFIG_FRAME_WIDTH      592
@@ -55,7 +56,7 @@ logic remains unchanged while each screen is migrated separately.
 #define CONFIG_LIST_X           40
 #define CONFIG_LIST_Y           152
 #define CONFIG_LIST_WIDTH       202
-#define CONFIG_LIST_HEIGHT      268
+#define CONFIG_LIST_HEIGHT      280
 #define CONFIG_ROW_X            ( CONFIG_LIST_X + 16 )
 #define CONFIG_ROW_WIDTH        ( CONFIG_LIST_WIDTH - 32 )
 #define CONFIG_ROW_HEIGHT       UI_FRONTEND_BUTTON_HEIGHT
@@ -88,7 +89,8 @@ static const int configCategoryIds[CONFIG_CATEGORY_COUNT] = {
     ID_SOUND,
     ID_NETWORK,
     ID_GAME,
-    ID_Q3ROPTIONS
+    ID_Q3ROPTIONS,
+    ID_SHOWROOM
 };
 
 static const char *configCategoryLabels[CONFIG_CATEGORY_COUNT] = {
@@ -99,7 +101,8 @@ static const char *configCategoryLabels[CONFIG_CATEGORY_COUNT] = {
     "Sound",
     "Network",
     "Game options",
-    "Q3R options"
+    "Q3R options",
+    "Showroom weather"
 };
 
 static const char *configCategoryDescriptions[CONFIG_CATEGORY_COUNT][2] = {
@@ -110,7 +113,8 @@ static const char *configCategoryDescriptions[CONFIG_CATEGORY_COUNT][2] = {
     { "Balance music, effects and", "voice feedback." },
     { "Set connection, rate and", "server behavior." },
     { "Adjust gameplay rules and", "match preferences." },
-    { "Configure Q3Rally driving, HUD", "and vehicle behavior." }
+    { "Configure Q3Rally driving, HUD", "and vehicle behavior." },
+    { "Choose seasonal effects,", "holiday decorations and live weather." }
 };
 
 static vec4_t configTextColor = UI_FRONTEND_COLOR_TEXT;
@@ -278,6 +282,9 @@ static void UI_SetupMenu_OpenCategory( int id ) {
     case ID_Q3ROPTIONS:
         UI_Q3ROptionsMenu();
         break;
+    case ID_SHOWROOM:
+        UI_ShowroomSettings();
+        break;
     }
 }
 
@@ -397,6 +404,7 @@ static menuframework_s *WebConfig_Menu( int *page ) {
     if ( (menu = UI_WebNetworkMenu()) ) { *page = 5; return menu; }
     if ( (menu = UI_WebPreferencesMenu()) ) { *page = 6; return menu; }
     if ( (menu = UI_WebRallyOptionsMenu()) ) { *page = 7; return menu; }
+    if ( (menu = UI_WebShowroomSettings()) ) { *page = CONFIG_PAGE_SHOWROOM; return menu; }
     if ( (menu = UI_WebDriverInfoMenu()) ) { *page = 8; return menu; }
     if ( (menu = UI_WebBenchmarkMenu()) ) { *page = CONFIG_PAGE_BENCHMARK; return menu; }
     if ( (menu = UI_WebPauseMenu()) ) { *page = 10; return menu; }
@@ -485,6 +493,7 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
         else if ( page == 16 ) text = "Register offline profile";
         else if ( page == CONFIG_PAGE_VOTE ) text = "Call a vote";
         else if ( page == CONFIG_PAGE_BENCHMARK ) text = "Benchmark";
+        else if ( page == CONFIG_PAGE_SHOWROOM ) text = "Showroom weather";
         else if ( page >= 17 ) { static const char *steps[] = {"Create your driver", "Make it yours", "Offline Ladder", "Ready to race"}; text = steps[page - 17]; }
         else text = page == 2 ? UI_WebGraphicsTitle() : titles[page];
         break;
@@ -510,6 +519,7 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
     case 4:
         if ( page == CONFIG_PAGE_VOTE ) text = UI_WebVoteDescription();
         else if ( page == CONFIG_PAGE_BENCHMARK ) text = UI_WebBenchmarkDescription();
+        else if ( page == CONFIG_PAGE_SHOWROOM ) text = UI_ShowroomSettingsDescription();
         else if ( page >= 16 ) text = page == 21 ? UI_WebDemoSaveDescription() : page == 16 ? UI_WebLadderWizardDescription() : UI_WebProfileWizardDescription();
         else if ( page == 9 || UI_WebControlsConfirm() ) {
             text = UI_WebConfirmQuestion();
@@ -554,7 +564,7 @@ void UI_WebConfigAction( int action, int index, int value ) {
     } else if ( (action == 3 || action == 5) && item->type == MTYPE_ACTION ) UI_WebControlsBind( index, action == 5 ? -1 : value );
     else if ( action == 4 && page == 1 && item->type == MTYPE_FIELD ) {
         char text[128]; trap_Cvar_VariableStringBuffer( "ui_webconfig_text", text, sizeof( text ) ); UI_WebControlsSearch( text );
-    } else if ( action == 4 && page >= 16 && item->type == MTYPE_FIELD ) {
+    } else if ( action == 4 && ( ( page >= 16 && page <= 21 ) || page == CONFIG_PAGE_SHOWROOM ) && item->type == MTYPE_FIELD ) {
         menufield_s *field = (menufield_s *)item;
         char text[128]; int limit = field->field.maxchars + 1;
         trap_Cvar_VariableStringBuffer( "ui_webconfig_text", text, sizeof( text ) );

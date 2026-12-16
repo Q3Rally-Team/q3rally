@@ -721,6 +721,13 @@ static void ComputeColors( shaderStage_t *pStage )
 	case AGEN_WAVEFORM:
 		RB_CalcWaveAlpha( &pStage->alphaWave, ( unsigned char * ) tess.svars.colors );
 		break;
+	case AGEN_SNOW:
+		// Entity alpha controls accumulation on upward-facing model surfaces.
+		for ( i = 0; i < tess.numVertexes; i++ ) {
+			float slope = Com_Clamp( 0.0f, 1.0f, (tess.normal[i][2] - 0.25f) / 0.65f );
+			tess.svars.colors[i][3] = backEnd.currentEntity->e.shaderRGBA[3] * slope * slope * (3 - 2 * slope);
+		}
+		break;
 	case AGEN_LIGHTING_SPECULAR:
 		RB_CalcSpecularAlpha( ( unsigned char * ) tess.svars.colors );
 		break;
