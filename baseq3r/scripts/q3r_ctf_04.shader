@@ -102,7 +102,7 @@ textures/q3r_ctf_04/pool
 	q3r_waterFresnel 0.08 4
 	q3r_waterSpecular 1.2
 	{
-		map textures/liquids/pool3d_5c2.tga
+		map textures/liquids/pool3d_5c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -110,7 +110,7 @@ textures/q3r_ctf_04/pool
 		tcmod scroll -.05 .001
 	}
 	{
-		map textures/liquids/pool3d_6c2.tga
+		map textures/liquids/pool3d_6c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -118,14 +118,14 @@ textures/q3r_ctf_04/pool
 		tcmod scroll .025 -.001
 	}
 	{
-		map textures/liquids/pool3d_3c2.tga
+		map textures/liquids/pool3d_3c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .25 .5
 		tcmod scroll .001 .025
 	}
 	{
-		map textures/liquids/pool3d_4b2.tga
+		map textures/liquids/pool3d_4b2.jpg
 		blendfunc add
 		tcmod scale .125 .125
 		rgbgen identity
@@ -146,7 +146,7 @@ textures/q3r_ctf_04/pool_side
 	tesssize 64
 	deformVertexes wave 100 sin 1 1 1 .1
 	{
-		map textures/liquids/pool3d_5c2.tga
+		map textures/liquids/pool3d_5c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -154,7 +154,7 @@ textures/q3r_ctf_04/pool_side
 		tcmod scroll -.05 .001
 	}
 	{
-		map textures/liquids/pool3d_6c2.tga
+		map textures/liquids/pool3d_6c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -162,14 +162,14 @@ textures/q3r_ctf_04/pool_side
 		tcmod scroll .025 -.001
 	}
 	{
-		map textures/liquids/pool3d_3c2.tga
+		map textures/liquids/pool3d_3c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .25 .5
 		tcmod scroll .001 .025
 	}
 	{
-		map textures/liquids/pool3d_4b2.tga
+		map textures/liquids/pool3d_4b2.jpg
 		blendfunc add
 		tcmod scale .125 .125
 		rgbgen identity

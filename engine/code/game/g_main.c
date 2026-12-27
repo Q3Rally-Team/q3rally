@@ -244,7 +244,7 @@ static cvarTable_t		gameCvarTable[] = {
 	// latched vars
 // STONELANCE - change default
 //	{ &g_gametype, "g_gametype", "0", CVAR_SERVERINFO | CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
-	{ &g_gametype, "g_gametype", "1", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },
+	{ &g_gametype, "g_gametype", "0", CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse  },	/* the engine registers it with 0 first */
 // END
 
 	{ &g_maxclients, "sv_maxclients", "8", CVAR_SERVERINFO | CVAR_LATCH | CVAR_ARCHIVE, 0, qfalse  },
@@ -1610,7 +1610,9 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
                         payload->dragBestOf = G_DragMatchBestOf();
                 }
         } else {
-                if ( level.startRaceTime || level.finishRaceTime || level.numberOfLaps || g_trackReversed.integer ) {
+                /* Hot Potato runs on the race clock as its match clock: no warning */
+                if ( payload->gametype != GT_HOTPOTATO &&
+                     ( level.startRaceTime || level.finishRaceTime || level.numberOfLaps || g_trackReversed.integer ) ) {
                         Com_Printf( "Ladder: warning - race fields set in non-race mode %s; neutralizing payload fields\n",
                                 payload->mode );
                 }
@@ -3300,9 +3302,12 @@ void CheckExitRules( void ) {
 
 				if ( noRamSeconds <= 10 &&
 					noRamSeconds != cl->derbyNoRamWarningSecond ) {
-					trap_SendServerCommand( i, va(
-						"cp \"NO RAM! HIT AN OPPONENT - %d\"",
-						noRamSeconds ) );
+					{
+						char *cmd = va( "cp \"NO RAM! HIT AN OPPONENT - %d\"", noRamSeconds );
+
+						trap_SendServerCommand( i, cmd );
+						G_SendToFollowers( i, cmd );	/* and who watches him */
+					}
 					cl->derbyNoRamWarningSecond = noRamSeconds;
 				}
 			} else {
@@ -3341,6 +3346,10 @@ void CheckExitRules( void ) {
 		const char	*mode = g_gametype.integer == GT_HOTPOTATO ? "Hot Potato" : "the last car standing";
 
 		G_HotPotato_Frame();
+		/* a blast in there ranks again (player_die), and CalculateRanks comes
+		 * back through here: the winner may be out already */
+		if ( level.finishRaceTime )
+			return;
 
 		for ( i=0, count = 0 ; i< g_maxclients.integer ; i++ ) {
 			cl = level.clients + i;

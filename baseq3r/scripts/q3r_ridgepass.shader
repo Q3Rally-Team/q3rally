@@ -15,7 +15,7 @@ textures/q3r_ridgepass/sky
 	q3r_haze 0.70 0.74 0.82 6500	// Q3Rally: cold mountain haze
 	q3r_colorLut gfx/luts/cold	// Q3Rally: colour grading
 	{
-		map textures/skies/dimclouds.tga
+		map textures/skies/dimclouds.jpg
 		tcMod scroll 0.01 0.005
 		tcMod scale 2 2
 		blendFunc GL_ONE GL_ONE

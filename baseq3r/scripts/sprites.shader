@@ -7,7 +7,7 @@ gfx/misc/tracer
 {
 	cull disable
 	{
-		map gfx/misc/tracer2.tga
+		map gfx/misc/tracer2.jpg
 		blendfunc add
 	}
 }
@@ -19,7 +19,7 @@ oldgfx/damage/bullet_mrk
 {
         polygonoffset
         {
-                map gfx/damage/bullet_mrk.tga
+                map gfx/damage/bullet_mrk.jpg
 		blendfunc gl_zero gl_one_minus_src_color
 		rgbGen Vertex
 	}

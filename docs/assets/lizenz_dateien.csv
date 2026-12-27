@@ -920,7 +920,7 @@ maps/q3r_dm02.map,514595,Karte q3r_dm02,Karten,unbekannt,,F
 maps/q3r_downtown.aas,907600,Karte q3r_downtown,Karten,unbekannt,,F
 maps/q3r_downtown.bpd,1456,Karte q3r_downtown,Karten,unbekannt,,F
 maps/q3r_downtown.bsp,10064504,Karte q3r_downtown,Karten,unbekannt,,F
-maps/q3r_downtown.map,2101536,Karte q3r_downtown,Karten,unbekannt,,F
+maps/q3r_downtown.map,2101530,Karte q3r_downtown,Karten,unbekannt,,F
 maps/q3r_drag_airfield.bsp,1796496,Karte q3r_drag_airfield,Karten,eigen (generiert),tools/maptools,
 maps/q3r_drag_airfield.map,181334,Karte q3r_drag_airfield,Karten,eigen (generiert),tools/maptools,
 maps/q3r_drag_night.bsp,1521836,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
@@ -1644,10 +1644,12 @@ models/mapobjects/carmodels/raptor2/under.tga,6188,Modelle mapobjects/carmodels,
 models/mapobjects/carmodels/reaper/body.md3,16652,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/reaper/main.tga,786971,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/reaper/parts.tga,262683,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
+models/mapobjects/carmodels/reaper/rim_mm_m11_2.tga,16428,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/reaper/tlites.tga,25115,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/facias.tga,24620,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/facias_g.tga,24620,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/orange.tga,1049115,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
+models/mapobjects/carmodels/sidepipe/rim_bbs_delta.tga,16428,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/sidepipe_mapmodel.md3,227740,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/tranny.tga,16428,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
 models/mapobjects/carmodels/sidepipe/under.tga,6188,Modelle mapobjects/carmodels,Modelle,unbekannt,,F
@@ -2083,16 +2085,16 @@ models/mapobjects/woodpole/pole_75.md3,852,Modelle mapobjects/woodpole,Modelle,u
 models/mapobjects/woodpole/pole_cap.md3,1076,Modelle mapobjects/woodpole,Modelle,unbekannt,,F
 models/mapobjects/woodpole/polew.script,239,Modelle mapobjects/woodpole,Modelle,unbekannt,,F
 models/mapobjects/woodpole/wood01.tga,98348,Modelle mapobjects/woodpole,Modelle,unbekannt,,F
-models/misc/telep.md3,1924,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
+models/misc/telep.md3,1788,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/players/alpine/animation.cfg,10,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/blue.skin,754,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/blue.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/bluehglass.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/bluehglass_t.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/bluehlite.tga,4140,Auto alpine,Autos,unbekannt,,F
-models/players/alpine/body.md3,286676,Auto alpine,Autos,unbekannt,,F
-models/players/alpine/body_1.md3,136920,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
-models/players/alpine/body_2.md3,80464,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/alpine/body.md3,286608,Auto alpine,Autos,unbekannt,,F
+models/players/alpine/body_1.md3,136852,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/alpine/body_2.md3,80396,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/alpine/fff.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/fffflite.tga,4140,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/fffhglass.tga,16428,Auto alpine,Autos,unbekannt,,F
@@ -2171,9 +2173,9 @@ models/players/alpine/wreck/bumper_r.md3,18604,Autowracks,Autos,eigen (generiert
 models/players/alpine/wreck/door_l.md3,2252,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/alpine/wreck/door_r.md3,2312,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/alpine/wreck/hood.md3,19524,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/alpine/wreck/wreck.md3,213936,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/alpine/wreck/wreck.md3,213868,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/alpine/wreck/wreck_inner.md3,62420,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/alpine/yellow.skin,670,Auto alpine,Autos,unbekannt,,F
+models/players/alpine/yellow.skin,769,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/yellow.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/yellowhglass.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/yellowhglass_t.tga,16428,Auto alpine,Autos,unbekannt,,F
@@ -3141,9 +3143,9 @@ models/players/raptor/black_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/blue.skin,739,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/blue.tga,1048620,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/blue_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
-models/players/raptor/body.md3,240452,Auto raptor,Autos,unbekannt,,F
-models/players/raptor/body_1.md3,106560,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
-models/players/raptor/body_2.md3,48284,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/raptor/body.md3,240112,Auto raptor,Autos,unbekannt,,F
+models/players/raptor/body_1.md3,106220,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/raptor/body_2.md3,47944,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/raptor/dreamcast.skin,794,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/dreamcast.tga,1048620,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/dreamcast_parts.tga,82475,Auto raptor,Autos,unbekannt,,F
@@ -3212,13 +3214,13 @@ models/players/raptor/webdog_lites.tga,6188,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/webdog_lites2.tga,6188,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/webdog_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/wheel.md3,2876,Auto raptor,Autos,unbekannt,,F
-models/players/raptor/wreck/boot.md3,7940,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/raptor/wreck/bumper_f.md3,24124,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/raptor/wreck/boot.md3,7872,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/raptor/wreck/bumper_f.md3,23988,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/wreck/bumper_r.md3,17980,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/wreck/door_l.md3,1796,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/wreck/door_r.md3,1796,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/wreck/hood.md3,13772,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/raptor/wreck/wreck.md3,180044,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/raptor/wreck/wreck.md3,179772,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/wreck/wreck_inner.md3,64012,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/raptor/yellow.skin,753,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/yellow.tga,1048620,Auto raptor,Autos,unbekannt,,F
@@ -3352,11 +3354,11 @@ models/players/ridgeback/wreck/wreck_inner.md3,74528,Autowracks,Autos,eigen (gen
 models/players/ridgeback/yellow.skin,586,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/yellow_main.tga,60783,Auto ridgeback,Autos,unbekannt,,F
 models/players/roadster/animation.cfg,10,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/blue.skin,521,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/body.md3,467452,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/body_1.md3,228452,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
-models/players/roadster/body_2.md3,124952,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
-models/players/roadster/green.skin,522,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/blue.skin,568,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/body.md3,466236,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/body_1.md3,227788,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/roadster/body_2.md3,124288,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/roadster/green.skin,570,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_blue.tga,590363,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_green.tga,590363,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_pqde.tga,590363,Auto roadster,Autos,unbekannt,,F
@@ -3370,8 +3372,8 @@ models/players/roadster/icon_rally88.tga,213702,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_red.tga,590363,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_tbh.tga,590363,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_yellow.tga,590363,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/pqde.skin,521,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/ps2.skin,520,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/pqde.skin,568,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/ps2.skin,566,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally01.skin,572,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally01_main.tga,417399,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally07.skin,572,Auto roadster,Autos,unbekannt,,F
@@ -3384,19 +3386,19 @@ models/players/roadster/rally44.skin,572,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally44_main.tga,463449,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally88.skin,572,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/rally88_main.tga,494014,Auto roadster,Autos,unbekannt,,F
-models/players/roadster/red.skin,520,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/red.skin,566,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/showroom_snow.md3,72960,Auto roadster,Autos,eigen (generiert),tools/carbuild/build_showroom_snow.py,
-models/players/roadster/tbh.skin,520,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/tbh.skin,566,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/wheel.md3,2876,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/wreck/boot.md3,33988,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/roadster/wreck/bumper_f.md3,33028,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/roadster/wreck/bumper_r.md3,32708,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/roadster/wreck/bumper_r.md3,32180,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/roadster/wreck/door_l.md3,8392,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/roadster/wreck/door_r.md3,7460,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/roadster/wreck/hood.md3,34964,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/roadster/wreck/wreck.md3,330136,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/roadster/wreck/wreck.md3,329000,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/roadster/wreck/wreck_inner.md3,68036,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/roadster/yellow.skin,523,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/yellow.skin,572,Auto roadster,Autos,unbekannt,,F
 models/players/sidepipe/animation.cfg,10,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/blue.skin,584,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/blue.tga,1048620,Auto sidepipe,Autos,unbekannt,,F
@@ -3513,9 +3515,9 @@ models/players/skyline/yellow.skin,678,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/yellow_main.tga,62460,Auto skyline,Autos,unbekannt,,F
 models/players/slingshot/blue.skin,562,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/blue_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
-models/players/slingshot/body.md3,252660,Auto slingshot,Autos,unbekannt,,F
-models/players/slingshot/body_1.md3,123044,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
-models/players/slingshot/body_2.md3,67216,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/slingshot/body.md3,251444,Auto slingshot,Autos,unbekannt,,F
+models/players/slingshot/body_1.md3,122380,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/slingshot/body_2.md3,66552,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/slingshot/glass.tga,4140,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/green.skin,563,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/green_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
@@ -3567,11 +3569,11 @@ models/players/slingshot/under.tga,98348,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/wheel.md3,2876,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/wreck/boot.md3,17788,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/wreck/bumper_f.md3,17876,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/slingshot/wreck/bumper_r.md3,22604,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/slingshot/wreck/bumper_r.md3,21964,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/wreck/door_l.md3,4100,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/wreck/door_r.md3,4100,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/wreck/hood.md3,18292,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/slingshot/wreck/wreck.md3,175476,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/slingshot/wreck/wreck.md3,174452,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/wreck/wreck_inner.md3,68504,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/slingshot/yellow.skin,563,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/yellow_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
@@ -4438,8 +4440,8 @@ models/weaphits/bfg.md3,1564,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/bfg.tga,49691,Modelle weaphits,Modelle,OpenArena,,B
 models/weaphits/bfg2.tga,49691,Modelle weaphits,Modelle,OpenArena,,B
 models/weaphits/bfg3.tga,49691,Modelle weaphits,Modelle,OpenArena,,B
-models/weaphits/boom01.md3,604,Modelle weaphits,Modelle,OpenArena,,A
-models/weaphits/bullet.md3,580,Modelle weaphits,Modelle,OpenArena,,A
+models/weaphits/boom01.md3,536,Modelle weaphits,Modelle,OpenArena,,A
+models/weaphits/bullet.md3,512,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/bullet_0000.tga,65554,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/bullet_0001.tga,65554,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/bullet_0002.tga,65554,Modelle weaphits,Modelle,OpenArena,,A
@@ -4451,7 +4453,7 @@ models/weaphits/bullet_0007.tga,65554,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/crackle.md3,604,Modelle weaphits,Modelle,eigen (generiert),tools/texbuild/build_models.py,C
 models/weaphits/electric.jpg,6075,Modelle weaphits,Modelle,eigen (generiert),tools/texbuild,C
 models/weaphits/plasring.tga,197147,Modelle weaphits,Modelle,OpenArena,,A
-models/weaphits/ring02.md3,1540,Modelle weaphits,Modelle,OpenArena,,A
+models/weaphits/ring02.md3,1472,Modelle weaphits,Modelle,OpenArena,,A
 models/weaphits/rlboom/rlboom_1.jpg,1703,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/weaphits/rlboom/rlboom_2.jpg,1996,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/weaphits/rlboom/rlboom_3.jpg,3127,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
@@ -4563,12 +4565,12 @@ scripts/ely_darkcity.shader,503,"Skripte, Shader, Konfiguration",Text/Code,unbek
 scripts/ely_sunset.shader,539,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/example.script,1899,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/garage-bays.shader,187,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
-scripts/gfx.shader,38141,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
+scripts/gfx.shader,38705,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/heads.shader,5668,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/helmets,F
 scripts/liquids.shader,10942,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-scripts/mapobjects.shader,7469,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+scripts/mapobjects.shader,8100,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/plates.shader,6741,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-scripts/powerups.shader,22487,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+scripts/powerups.shader,23177,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_arenas.txt,0,"Skripte, Shader, Konfiguration",Text/Code,OpenArena,,A
 scripts/q3r_babel.arena,297,Karte q3r_babel,Karten,unbekannt,,F
 scripts/q3r_battlecanyon.arena,274,Karte q3r_battlecanyon,Karten,unbekannt,,F
@@ -4655,7 +4657,7 @@ scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt
 scripts/startlight.shader,1246,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/telestecki.shader,3952,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/test.arena,142,Karte test,Karten,unbekannt,,F
-scripts/weapons.shader,28189,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+scripts/weapons.shader,28267,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/wrecks.shader,260,Autowracks,Autos,eigen,,
 server_ctf_rotation.cfg,1756,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_example.cfg,14507,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -5468,7 +5470,7 @@ textures/q3r_funland/sign_schiessbude_glow.jpg,30895,Karte q3r_funland,Karten,ei
 textures/q3r_funland/stripes_by.jpg,19742,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_funland/stripes_rw.jpg,18989,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_funland/targets.jpg,26239,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
-textures/q3r_glass/darkglass.tga,45894,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
+textures/q3r_glass/darkglass.tga,45920,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_glass/glass03.jpg,39816,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_glass/plainglass.tga,49196,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_ground/pebble01.jpg,83831,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F

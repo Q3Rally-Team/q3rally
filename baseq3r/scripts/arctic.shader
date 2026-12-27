@@ -25,7 +25,7 @@ textures/arctic/arc_skybox3
 	q3r_colorLut gfx/luts/cold	// Q3Rally: colour grading look of the maps with this sky
 
 	{
-		map textures/skies/dimclouds.tga
+		map textures/skies/dimclouds.jpg
 		blendFunc add
 		tcMod scroll 0.05 0.05
 		tcMod scale 3 3
@@ -103,7 +103,7 @@ textures/arctic/icicle1_4
 
 textures/arctic/light2_1_1k
 {
-	qer_editorimage textures/arctic/light2_1.tga
+	qer_editorimage textures/arctic/light2_1.jpg
 	surfaceparm nomarks
 	q3map_surfacelight 1000
 
@@ -112,19 +112,19 @@ textures/arctic/light2_1_1k
 		rgbGen identity
 	}
 	{
-		map textures/arctic/light2_1.tga
+		map textures/arctic/light2_1.jpg
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
 	{
-		map textures/arctic/light2_1.blend.tga
+		map textures/arctic/light2_1.blend.jpg
 		blendfunc GL_ONE GL_ONE
 	}
 }
 
 textures/arctic/light2_1_1k_pulse
 {
-	qer_editorimage textures/arctic/light2_1.tga
+	qer_editorimage textures/arctic/light2_1.jpg
 	surfaceparm nomarks
 	q3map_surfacelight 1000
 
@@ -133,12 +133,12 @@ textures/arctic/light2_1_1k_pulse
 		rgbGen identity
 	}
 	{
-		map textures/arctic/light2_1.tga
+		map textures/arctic/light2_1.jpg
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
 	{
-		map textures/arctic/light2_1.blend.tga
+		map textures/arctic/light2_1.blend.jpg
 		rgbGen wave sin 0.2 0.8 1 1
 		blendfunc GL_ONE GL_ONE
 	}

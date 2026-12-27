@@ -9,7 +9,7 @@
 
 textures/skies/hellsky
 {
-	qer_editorimage textures/skies/dimclouds.tga
+	qer_editorimage textures/skies/dimclouds.jpg
 	surfaceparm noimpact
 	surfaceparm nomarks
 	surfaceparm nolightmap
@@ -22,7 +22,7 @@ textures/skies/hellsky
 	q3r_colorLut gfx/luts/warm	// Q3Rally: colour grading look of the maps with this sky
 
 	{
-		map textures/skies/dimclouds.tga
+		map textures/skies/dimclouds.jpg
 		tcMod scroll 0.05 0
 		tcMod scale 2 2
 		depthWrite
@@ -111,7 +111,7 @@ textures/q3r_skies/clouds
 
 textures/skies/pjbasesky_arena1_sky
 {
-	qer_editorimage textures/skies/hellsky.tga
+	qer_editorimage textures/skies/hellsky.jpg
 	surfaceparm noimpact
 	surfaceparm nolightmap
 	q3map_globaltexture
@@ -122,13 +122,13 @@ textures/skies/pjbasesky_arena1_sky
 	skyparms - 512 -
 	
 	{
-		map textures/skies/dimclouds.tga
+		map textures/skies/dimclouds.jpg
 		tcMod scroll 0.01 0.01
 		tcMod scale 3 3
 		depthWrite
 	}
 	{
-		map textures/skies/hellsky.tga
+		map textures/skies/hellsky.jpg
 		blendfunc GL_ONE GL_ONE
 		tcMod scroll -0.01 -0.01
 		tcMod scale 5 5
@@ -249,13 +249,13 @@ textures/skies/tim_dm3_red
 	//lightning
 
 	{
-		map textures/skies/killsky_1.tga
+		map textures/skies/killsky_1.jpg
 		tcMod scroll 0.05 .1
 		tcMod scale 2 2
 		depthWrite
 	}
 	{
-		map textures/skies/killsky_2.tga
+		map textures/skies/killsky_2.jpg
 		blendfunc GL_ONE GL_ONE
 		tcMod scroll 0.05 0.06
 		tcMod scale 3 2

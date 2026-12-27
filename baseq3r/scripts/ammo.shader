@@ -7,14 +7,14 @@
 models/items/fuelcan_box
 {
     {
-        map models/items/envmapfuelcan.tga
+        map models/items/envmapfuelcan.jpg
         rgbGen identity
         tcMod rotate 12
         tcMod turb 0 0.5 0 0.5
         tcMod scroll 1 0.5
     }
     {
-        map models/items/fuelcanfluid.tga
+        map models/items/fuelcanfluid.jpg
         blendfunc add
         rgbGen identity
         tcMod scroll 0.5 0
@@ -26,7 +26,7 @@ models/items/fuelcan_box
         rgbGen lightingDiffuse
     }
     {
-        map models/items/fuelcan-glow.tga
+        map models/items/fuelcan-glow.jpg
         blendfunc gl_one_minus_dst_color gl_src_alpha
         rgbGen wave noise 0 1 0 5
     }
@@ -35,14 +35,14 @@ models/items/fuelcan_box
 models/powerups/holdable/medkit_box
 {
 	{
-		map models/powerups/holdable/envmapmedkit.tga
+		map models/powerups/holdable/envmapmedkit.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/holdable/medkitfluid.tga
+		map models/powerups/holdable/medkitfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -54,7 +54,7 @@ models/powerups/holdable/medkit_box
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/holdable/medkit-glow.tga
+		map models/powerups/holdable/medkit-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -63,14 +63,14 @@ models/powerups/holdable/medkit_box
 models/powerups/holdable/teleporter_box
 {
 	{
-		map models/powerups/holdable/envmapteleporter.tga
+		map models/powerups/holdable/envmapteleporter.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/holdable/teleporterfluid.tga
+		map models/powerups/holdable/teleporterfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -82,7 +82,7 @@ models/powerups/holdable/teleporter_box
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/holdable/teleporter-glow.tga
+		map models/powerups/holdable/teleporter-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -95,14 +95,14 @@ models/powerups/holdable/teleporter_box
 models/powerups/ammo/bfgammo_new
 {
 	{
-		map models/powerups/ammo/envmapbfg.tga
+		map models/powerups/ammo/envmapbfg.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/ammo/bfgfluid.tga
+		map models/powerups/ammo/bfgfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -114,7 +114,7 @@ models/powerups/ammo/bfgammo_new
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/ammo/bfgammo-glow.tga
+		map models/powerups/ammo/bfgammo-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -130,7 +130,7 @@ models/powerups/ammo/bfgammo2
 models/powerups/ammo/grenammo_new
 {
        {
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
 		blendfunc GL_ONE GL_ZERO
                 rgbGen identity
@@ -152,14 +152,14 @@ models/powerups/ammo/grenammo2
 models/powerups/ammo/lighammo_new
 {
 	{
-		map models/powerups/ammo/envmapligh.tga
+		map models/powerups/ammo/envmapligh.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/ammo/lighfluid.tga
+		map models/powerups/ammo/lighfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -171,7 +171,7 @@ models/powerups/ammo/lighammo_new
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/ammo/lighammo-glow.tga
+		map models/powerups/ammo/lighammo-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -187,7 +187,7 @@ models/powerups/ammo/lighammo2
 models/powerups/ammo/machammo_new
 {
        {
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
 		blendfunc GL_ONE GL_ZERO
                 rgbGen identity
@@ -209,14 +209,14 @@ models/powerups/ammo/machammo2
 models/powerups/ammo/plasammo_new
 {
 	{
-		map models/powerups/ammo/envmapplas.tga
+		map models/powerups/ammo/envmapplas.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/ammo/plasfluid.tga
+		map models/powerups/ammo/plasfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -228,7 +228,7 @@ models/powerups/ammo/plasammo_new
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/ammo/plasammo-glow.tga
+		map models/powerups/ammo/plasammo-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -244,7 +244,7 @@ models/powerups/ammo/plasammo2
 models/powerups/ammo/railammo1
 {
 	{
-		map textures/effects/envmaprail.tga
+		map textures/effects/envmaprail.jpg
 		rgbGen lightingDiffuse
 		tcGen environment 
 	}
@@ -252,14 +252,14 @@ models/powerups/ammo/railammo1
 models/powerups/ammo/railammo_new
 {
 	{
-		map textures/effects/envmaprail.tga
+		map textures/effects/envmaprail.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
 		tcMod scroll 1 0.5
 	}
 	{
-		map models/powerups/ammo/railfluid.tga
+		map models/powerups/ammo/railfluid.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 0.5 0
@@ -271,7 +271,7 @@ models/powerups/ammo/railammo_new
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/ammo/railammo-glow.tga
+		map models/powerups/ammo/railammo-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}
@@ -287,7 +287,7 @@ models/powerups/ammo/railammo2
 models/powerups/ammo/rockammo_new
 {
        {
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
 		blendfunc GL_ONE GL_ZERO
                 rgbGen identity
@@ -309,7 +309,7 @@ models/powerups/ammo/rockammo2
 models/powerups/ammo/shotammo_new
 {
        {
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
 		blendfunc GL_ONE GL_ZERO
                 rgbGen identity
@@ -332,7 +332,7 @@ models/powerups/ammo/shotammo2
 models/powerups/ammo/flameammo_new
 {
 	{
-		map textures/effects/tinfx2d.tga
+		map textures/effects/tinfx2d.jpg
 		rgbGen identity
 		tcMod rotate 12
 		tcMod turb 0 0.5 0 0.5
@@ -351,7 +351,7 @@ models/powerups/ammo/flameammo_new
 		rgbGen lightingDiffuse
 	}
 	{
-		map models/powerups/ammo/flameammo-glow.tga
+		map models/powerups/ammo/flameammo-glow.jpg
 		blendfunc gl_one_minus_dst_color gl_src_alpha
 		rgbGen wave noise 0 1 0 5 
 	}

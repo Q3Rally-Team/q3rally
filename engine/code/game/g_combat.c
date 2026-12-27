@@ -621,6 +621,10 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
                          * the blasts a car survived */
                         if ( meansOfDeath != MOD_HOTPOTATO )
                                 AddScore( attacker, self->r.currentOrigin, -1 );
+                        else	/* no score, but the car is out: rank again, or the
+                                 * order stays as it was before the blast (the last
+                                 * bomb left the winner behind the car it blew up) */
+                                CalculateRanks();
 		} else {
 			/* Autoball: a demolition is worth 10, crashes and the like nothing extra */
 			AddScore( attacker, self->r.currentOrigin,

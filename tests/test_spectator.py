@@ -141,3 +141,48 @@ def test_follower_keeps_his_own_score_and_place():
     assert 'cl->ps.persistant[' not in board
     assert 'G_ClientOwnPosition( cl ),' in board
     assert 'G_FollowRestoreOwn( client );' in read('engine', 'code', 'game', 'g_client.c')
+
+
+def test_followers_get_the_derby_messages():
+    """Who watches a Derby driver sees his hit toasts and his NO RAM
+    warning, also for a bot (a bot's hits are only worked out when someone
+    watches it)."""
+    a = read('engine', 'code', 'game', 'g_active.c')
+    assert 'int G_SendToFollowers( int clientNum, const char *cmd ) {' in a
+    assert 'qboolean G_HasFollowers( int clientNum ) {' in a
+    flush = a[a.index('static void G_DerbyFlushHit( gentity_t *ent ) {'):]
+    flush = flush[:flush.index('\n}\n')]
+    assert "if ( !( ent->r.svFlags & SVF_BOT ) )" in flush
+    assert 'G_SendToFollowers( ent - g_entities, cmd );' in flush
+    note = a[a.index('static void G_DerbyNoteHit('):]
+    note = note[:note.index('\n}\n')]
+    assert '( attacker->r.svFlags & SVF_BOT ) && !G_HasFollowers( attacker->s.number )' in note
+    m = read('engine', 'code', 'game', 'g_main.c')
+    noram = m[m.index('"cp \\"NO RAM! HIT AN OPPONENT - %d\\""'):]
+    assert 'G_SendToFollowers( i, cmd );' in noram[:300]
+
+
+def test_director_shows_the_blast():
+    """A car that has just gone out (the bomb, a wreck, the finish line) stays
+    on screen for its explosion: the director does not cut away for a while,
+    and the hold ends before the wreck turns into an observer."""
+    d = ACTIVE[ACTIVE.index('static void G_SpectatorDirector'):ACTIVE.index('G_Spectator_BombPassed')]
+    assert 'level.clients[cur].finishRaceTime' in d and 'DIRECTOR_OUT_HOLD' in d
+    hold = int(re.search(r'#define DIRECTOR_OUT_HOLD\s+(\d+)', ACTIVE).group(1))
+    observer = int(re.search(r'#define RACE_OBSERVER_DELAY\s+(\d+)',
+                             read('engine', 'code', 'game', 'bg_public.h')).group(1))
+    assert 2000 <= hold < observer
+    # the hold comes before the search for a better car
+    assert d.index('DIRECTOR_OUT_HOLD') < d.index('G_SpectatorInterest( i )')
+
+
+def test_no_lap_record_for_the_car_followed():
+    """Out and following another car, the player's cgame sees that car's
+    number: its finish is no lap record of his. Derby, LCS and Hot Potato have
+    no laps at all."""
+    r = read('engine', 'code', 'cgame', 'cg_rally_racetools.c')
+    own = r[r.index('static qboolean CG_OwnLapRecord'):]
+    own = own[:own.index('\n}\n')]
+    assert 'PMF_FOLLOW' in own and 'BG_GametypeIsLastStanding( cgs.gametype )' in own
+    assert r.count('CG_OwnLapRecord( client )') == 2
+    assert 'if ( client == cg.snap->ps.clientNum ) {\n\t\t\tCG_GhostKeepBestSplits' not in r

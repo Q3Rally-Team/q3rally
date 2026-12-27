@@ -8,7 +8,7 @@ models/flags/n_flag
 	deformVertexes wave 80 sin 2 8 0 3 
 	deformVertexes wave 20 square 0 2 0.5 0.2 
 	{
-		map textures/sfx/proto_zzztwhite.tga
+		map textures/sfx/proto_zzztwhite.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
