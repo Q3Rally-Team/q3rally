@@ -80,6 +80,18 @@ Fixed:
 - Stadium scoreboard (rally_scoreboard): shows the four team scores in
   4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
   over the race time. The glyph texture has ten more letters.
+- Main menu showroom weather: the car is shaded with the room's light
+  (overcast, rain, storm, night) and turns on its head and tail lights at
+  night, in fog and in storms (pool of light on the floor, beams in fog);
+  clouds as soft layers in the sky above the car that fade out at the
+  sides, lit by lightning; rain in depth (thin far drops, long faint near
+  ones) with ripples and splashes on the turntable and a wet floor at any
+  camera height; sun shafts and motes on clear days and in summer; stars on
+  clear nights; fog banks drifting through the room with a haze over it; a
+  firmer snowflake, no flakes right in front of the lens, and the snow cap
+  stays on the flat top of the car (nothing on the nose and bumpers); its
+  rim slopes onto the paint over six cells and stays opaque, so thick snow
+  no longer looks transparent from the side.
 
 v0.9.1
 

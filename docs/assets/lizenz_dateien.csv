@@ -1442,7 +1442,12 @@ menu/ui/web_showroom.png,26184,Eigene generierte Dateien (Oberfläche),Oberfläc
 menu/ui/web_softshadow.png,4125,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_stripes.png,80,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_turntable.png,33702,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_beam.png,3381,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_pool.png,3573,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_ripple.png,7159,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/showroom_shaft.png,2359,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/winter_disc.png,512066,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/winter_flake.png,1114,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/winter_powder.png,631837,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 models/ammo/grenade1.md3,1076,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/ammo/rocket/rocket.md3,8668,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A

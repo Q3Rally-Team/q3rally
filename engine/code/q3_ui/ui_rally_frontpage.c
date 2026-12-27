@@ -202,27 +202,90 @@ void WS_DrawFrontHeader( const wsFrontPage_t *page, const char *title, const cha
 	}
 }
 
-static void WS_DrawShowroomClouds( const wsShowroom_t *room, float azimuth, qboolean night ) {
-	static const vec4_t farDay = { 0.80f, 0.85f, 0.92f, 0.29f };
-	static const vec4_t nearDay = { 0.85f, 0.90f, 0.96f, 0.53f };
-	static const vec4_t farNight = { 0.51f, 0.60f, 0.79f, 0.27f };
-	static const vec4_t nearNight = { 0.63f, 0.71f, 0.90f, 0.48f };
+static void WS_DrawCloudLayer( qhandle_t clouds, float x, float width, float y, float h,
+                               float s0, float span, const vec4_t color ) {
+	vec4_t c;
+	c[0] = color[0] > 1 ? 1 : color[0];
+	c[1] = color[1] > 1 ? 1 : color[1];
+	c[2] = color[2] > 1 ? 1 : color[2];
+	c[3] = color[3];
+	trap_R_SetColor( c );
+	trap_R_DrawStretchPic( x, y, width, h, s0, 0, s0 + span, 1, clouds );
+}
+
+static void WS_DrawShowroomClouds( const wsShowroom_t *room, float azimuth, qboolean night,
+                                   qboolean storm, float flash ) {
+	vec4_t sky = { 0.30f, 0.34f, 0.40f, 0.40f };
+	vec4_t far = { 0.74f, 0.79f, 0.86f, 0.30f };
+	vec4_t mid = { 0.80f, 0.85f, 0.91f, 0.42f };
+	vec4_t near = { 0.86f, 0.90f, 0.95f, 0.55f };
 	const wsRect_t *view = &room->car;
 	qhandle_t clouds = trap_R_RegisterShaderNoMip( "menu/ui/showroom_clouds" );
+	qhandle_t ramp = trap_R_RegisterShaderNoMip( "menu/ui/web_ramp_v" );
 	float x = WS_Round( room->box.x ) + 1;
 	float width = WS_Round( room->box.x + room->box.w ) - x - 1;
 	float horizon = azimuth / 360.0f;
-	float farOffset = horizon + 0.000008f * uis.realtime;
-	float nearOffset = horizon + 0.31f + 0.000017f * uis.realtime;
+	float drift = 0.000001f * uis.realtime;
+	float shade = night ? 0.55f : storm ? 0.62f : 1.0f;
+	int i;
 
 	if ( !clouds || width <= 0 ) return;
-	/* Draw the distant sky before the 3D scene so clouds stay behind the car. */
-	trap_R_SetColor( night ? farNight : farDay );
-	trap_R_DrawStretchPic( x, view->y + view->h * 0.01f, width, view->h * 0.37f,
-	                      farOffset, 0, farOffset + 1.37f, 1, clouds );
-	trap_R_SetColor( night ? nearNight : nearDay );
-	trap_R_DrawStretchPic( x, view->y + view->h * 0.09f, width, view->h * 0.43f,
-	                      nearOffset, 0, nearOffset + 0.93f, 1, clouds );
+	for ( i = 0; i < 3; i++ ) {
+		far[i] *= shade; mid[i] *= shade; near[i] *= shade;
+		if ( night ) { far[i] *= 0.9f + 0.1f * i; mid[i] *= 0.9f + 0.1f * i; near[i] *= 0.9f + 0.1f * i; }
+		sky[i] *= storm ? 0.55f : night ? 0.45f : 1.0f;
+	}
+	/* a lightning flash lights the clouds from inside */
+	for ( i = 0; i < 3; i++ ) {
+		far[i] += 0.5f * flash; mid[i] += 0.6f * flash; near[i] += 0.7f * flash;
+	}
+	if ( storm ) { far[3] += 0.12f; mid[3] += 0.14f; near[3] += 0.12f; sky[3] = 0.52f; }
+
+	/* Drawn before the 3D scene: the sky stays behind the car. Overcast sky
+	 * at the top, fading towards the turntable. */
+	if ( ramp ) {
+		trap_R_SetColor( sky );
+		/* web_ramp_v is clear at the top: draw it upside down, from the box's top */
+		trap_R_DrawStretchPic( x, room->box.y + 1, width, view->y - room->box.y + view->h * 0.5f, 0, 1, 1, 0, ramp );
+	}
+	WS_DrawCloudLayer( clouds, x, width, view->y + view->h * 0.04f, view->h * 0.24f,
+	                   horizon * 0.6f + 3.0f * drift, 1.6f, far );
+	WS_DrawCloudLayer( clouds, x, width, view->y + view->h * 0.07f, view->h * 0.28f,
+	                   horizon * 0.8f + 0.37f + 6.0f * drift, 1.2f, mid );
+	WS_DrawCloudLayer( clouds, x, width, view->y, view->h * 0.30f,
+	                   horizon + 0.71f + 11.0f * drift, 0.9f, near );
+	/* fade the sky into the room's background at both sides */
+	{
+		static const vec4_t background = { 0.078f, 0.078f, 0.078f, 1.0f };
+		qhandle_t fade = trap_R_RegisterShaderNoMip( "menu/ui/web_ramp_h" );
+		float edge = width * 0.16f;
+		if ( fade ) {
+			trap_R_SetColor( background );
+			trap_R_DrawStretchPic( x, room->box.y + 1, edge, room->box.h - 2, 0, 0, 1, 1, fade );
+			trap_R_DrawStretchPic( x + width - edge, room->box.y + 1, edge, room->box.h - 2, 1, 0, 0, 1, fade );
+		}
+	}
+	trap_R_SetColor( NULL );
+}
+
+/* a clear night: stars above the room, twinkling a little */
+static void WS_DrawShowroomStars( const wsShowroom_t *room ) {
+	const wsRect_t *view = &room->car;
+	qhandle_t star = trap_R_RegisterShaderNoMip( "menu/ui/showroom_star" );
+	int i, seed = 911;
+	vec4_t c = { 0.92f, 0.95f, 1.0f, 0 };
+
+	if ( !star ) return;
+	for ( i = 0; i < 70; i++ ) {
+		float u = Q_random( &seed ), v = Q_random( &seed ), size = 1.5f + 3.2f * Q_random( &seed ) * Q_random( &seed );
+		float twinkle = 0.65f + 0.35f * sin( uis.realtime * 0.0013f * ( 1.0f + Q_random( &seed ) ) + i * 1.3f );
+		float edge = u < 0.5f ? u : 1.0f - u;
+		c[3] = twinkle * ( 1.0f - v ) * ( edge > 0.1f ? 1.0f : edge / 0.1f ) * 0.9f;
+		v *= 0.42f;
+		trap_R_SetColor( c );
+		trap_R_DrawStretchPic( room->box.x + u * room->box.w - size, view->y + v * view->h - size,
+		                      2 * size, 2 * size, 0, 0, 1, 1, star );
+	}
 	trap_R_SetColor( NULL );
 }
 
@@ -287,8 +350,22 @@ void WS_DrawShowroom( const wsShowroom_t *room, const char *vehicle, const char 
 		trap_R_DrawStretchPic( view->x, view->y, view->w, view->h, 0, 0, 1, 1, glow );
 		trap_R_SetColor( NULL );
 	}
-	if ( car && ( car->showroomWeather == SHOWROOM_WEATHER_CLOUD || car->showroomWeather == SHOWROOM_WEATHER_STORM ) ) {
-		WS_DrawShowroomClouds( room, azimuth, car->showroomNight );
+	if ( car && car->showroomWeather == SHOWROOM_WEATHER_FOG ) {
+		/* haze over the whole room, so the fog does not end at the 3D view */
+		static const vec4_t haze = { 0.62f, 0.66f, 0.70f, 0.40f };
+		const wsRect_t *box = &room->box;
+		trap_R_SetColor( haze );
+		trap_R_DrawStretchPic( box->x + 1, box->y + 1, box->w - 2, box->h - 2, 0, 0, 1, 1,
+		                       trap_R_RegisterShaderNoMip( "menu/ui/room_glow" ) );
+		trap_R_SetColor( NULL );
+	}
+	if ( car && car->showroomWeather == SHOWROOM_WEATHER_CLEAR && car->showroomNight ) {
+		WS_DrawShowroomStars( room );
+	}
+	if ( car && ( car->showroomWeather == SHOWROOM_WEATHER_CLOUD || car->showroomWeather == SHOWROOM_WEATHER_STORM
+	              || car->showroomWeather == SHOWROOM_WEATHER_RAIN ) ) {
+		WS_DrawShowroomClouds( room, azimuth, car->showroomNight, car->showroomWeather == SHOWROOM_WEATHER_STORM,
+		                       car->showroomLightning );
 	}
 	if ( car && car->showroomWeather == SHOWROOM_WEATHER_STORM ) {
 		WS_DrawShowroomLightning( &room->car, car->showroomLightningPosition, car->showroomLightning );

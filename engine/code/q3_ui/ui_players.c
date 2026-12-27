@@ -2339,11 +2339,11 @@ typedef struct {
 
 static const showroomSeasonArt_t showroomSeasonArt[SHOWROOM_SEASON_COUNT] = {
 	{ NULL, NULL, 0, 0, 0, 0, { 255, 255, 255 }, { 1.00f, 0.95f, 0.90f } },
-	{ "menu/ui/winter_disc", "menu/ui/winter_flake", 320, 0.19f, 0.22f, 1.00f,
+	{ "menu/ui/winter_disc", "menu/ui/winter_flake", 360, 0.19f, 0.22f, 0.80f,
 	  { 222, 237, 255 }, { 0.82f, 0.95f, 1.00f } },
 	{ "menu/ui/spring_disc", "menu/ui/spring_petal", 196, 0.13f, 0.52f, 1.70f,
 	  { 255, 238, 246 }, { 0.89f, 1.00f, 0.86f } },
-	{ "menu/ui/summer_disc", "menu/ui/summer_mote", 144, 0.072f, 0.83f, 0.78f,
+	{ "menu/ui/summer_disc", "menu/ui/summer_mote", 200, 0.072f, 0.83f, 1.15f,
 	  { 255, 222, 139 }, { 1.00f, 0.86f, 0.59f } },
 	{ "menu/ui/autumn_disc", "menu/ui/autumn_leaf", 174, 0.17f, 0.78f, 2.45f,
 	  { 255, 241, 220 }, { 1.00f, 0.73f, 0.54f } }
@@ -2412,6 +2412,8 @@ static void UI_AddShowroomParticles( const refdef_t *view, const vec3_t center, 
 		depth = DotProduct( delta, view->viewaxis[0] );
 		if ( depth <= radius * 0.4f ) continue;
 		fade = Com_Clamp( 0, 1, depth / radius - 0.4f );
+		/* flakes right in front of the lens read as dust on it */
+		if ( season == SHOWROOM_WINTER ) fade *= Com_Clamp( 0, 1, ( depth / radius - 0.9f ) * 1.2f );
 		fade *= Com_Clamp( 0, 1, 7 * (1 - fabs( DotProduct( delta, view->viewaxis[2] ) ) / (depth * halfHeight)) );
 		fade *= Com_Clamp( 0, 1, 9 * (1 - fabs( DotProduct( delta, view->viewaxis[1] ) ) / (depth * halfWidth)) );
 		if ( fade <= 0 ) continue;
@@ -2549,56 +2551,299 @@ static void UI_AddShowroomHoliday( showroomHoliday_t holiday, const vec3_t cente
 	}
 }
 
+/* -------------------------------------------------------------------------
+   Showroom weather. The room has no world: everything is quads and sprites
+   in the car's model space (car at the origin, forward +x unless its lamp
+   tags say otherwise).
+   ------------------------------------------------------------------------- */
+
+typedef struct {
+	vec3_t	head[4], tail[4];
+	int		numHead, numTail;
+	vec3_t	forward;			/* horizontal, unit */
+} showroomLamps_t;
+
+static int UI_VehicleTags( qhandle_t model, const char *prefix, vec3_t out[4] ) {
+	orientation_t tag;
+	int i, n = 0;
+
+	for ( i = 1; i <= 4; i++ ) {
+		trap_CM_LerpTag( &tag, model, 0, 0, 1.0f, va( "%s%d", prefix, i ) );
+		if ( VectorLength( tag.origin ) == 0.0f && tag.axis[0][0] == 1.0f && tag.axis[2][2] == 1.0f ) continue;
+		VectorCopy( tag.origin, out[n] );
+		n++;
+	}
+	return n;
+}
+
+static void UI_VehicleLamps( const playerInfo_t *pi, const vec3_t mins, const vec3_t maxs, showroomLamps_t *lamps ) {
+	vec3_t head, tail;
+	int i;
+
+	memset( lamps, 0, sizeof( *lamps ) );
+	lamps->numHead = UI_VehicleTags( pi->bodyModel, "tag_hlite", lamps->head );
+	lamps->numTail = UI_VehicleTags( pi->bodyModel, "tag_blite", lamps->tail );
+	VectorSet( lamps->forward, 1, 0, 0 );
+	if ( lamps->numHead && lamps->numTail ) {
+		VectorClear( head );
+		VectorClear( tail );
+		for ( i = 0; i < lamps->numHead; i++ ) VectorAdd( head, lamps->head[i], head );
+		for ( i = 0; i < lamps->numTail; i++ ) VectorAdd( tail, lamps->tail[i], tail );
+		VectorScale( head, 1.0f / lamps->numHead, head );
+		VectorScale( tail, 1.0f / lamps->numTail, tail );
+		VectorSubtract( head, tail, lamps->forward );
+		lamps->forward[2] = 0;
+		if ( VectorNormalize( lamps->forward ) < 1.0f ) VectorSet( lamps->forward, 1, 0, 0 );
+	}
+	if ( !lamps->numHead ) {
+		/* no tags: two lamps at the front corners */
+		float z = mins[2] + 0.38f * ( maxs[2] - mins[2] ), y = 0.33f * ( maxs[1] - mins[1] );
+		VectorSet( lamps->head[0], maxs[0], y, z );
+		VectorSet( lamps->head[1], maxs[0], -y, z );
+		lamps->numHead = 2;
+	}
+}
+
+/* a sprite facing the camera */
+static void UI_RoomSprite( qhandle_t shader, const refdef_t *view, const vec3_t at, float size, const byte color[4] ) {
+	vec3_t a, b;
+	VectorScale( view->viewaxis[1], size, a );
+	VectorScale( view->viewaxis[2], size, b );
+	UI_RoomQuad( shader, at, a, b, 0, 0, 1, 1, color );
+}
+
+/* a quad from start along dir (length), as wide as width at its middle,
+ * turned to face the camera */
+static void UI_RoomBeam( qhandle_t shader, const refdef_t *view, const vec3_t start, const vec3_t dir,
+                         float length, float width, const byte color[4] ) {
+	vec3_t center, a, b, toEye;
+	VectorMA( start, 0.5f * length, dir, center );
+	VectorScale( dir, 0.5f * length, a );
+	VectorSubtract( view->vieworg, center, toEye );
+	CrossProduct( dir, toEye, b );
+	if ( VectorNormalize( b ) < 0.001f ) return;
+	VectorScale( b, 0.5f * width, b );
+	UI_RoomQuad( shader, center, a, b, 0, 0, 1, 1, color );
+}
+
+/* the whole view multiplied by a color (overcast, rain, night), or a color
+ * laid over it; full in the middle and none at the view's edges, so the room
+ * around the view (2D, outside the 3D scene) shows no border. edge: the color
+ * at the edges (white for a multiply, alpha 0 for the others). */
+static void UI_ShadeView( const refdef_t *view, qhandle_t shader, float r, float g, float b, float alpha,
+                          qboolean multiply ) {
+	static const float stopX[4] = { -1.0f, -0.62f, 0.62f, 1.0f };
+	static const float stopY[4] = { -1.0f, -0.55f, 0.45f, 1.0f };   /* bottom to top */
+	vec3_t center, p[4][4];
+	byte color[4][4][4];
+	float d = 6.0f;
+	float halfH = tan( DEG2RAD( view->fov_y ) * 0.5f ) * d * 1.02f;
+	float halfW = tan( DEG2RAD( view->fov_x ) * 0.5f ) * d * 1.02f;
+	int i, j, k;
+
+	VectorMA( view->vieworg, d, view->viewaxis[0], center );
+	for ( i = 0; i < 4; i++ ) {
+		for ( j = 0; j < 4; j++ ) {
+			float w = ( i == 0 || i == 3 || j == 0 || j == 3 ) ? 0.0f : 1.0f;
+			float c[4];
+			VectorMA( center, -stopX[i] * halfW, view->viewaxis[1], p[i][j] );
+			VectorMA( p[i][j], stopY[j] * halfH, view->viewaxis[2], p[i][j] );
+			c[0] = multiply ? 1.0f + ( r - 1.0f ) * w : r;
+			c[1] = multiply ? 1.0f + ( g - 1.0f ) * w : g;
+			c[2] = multiply ? 1.0f + ( b - 1.0f ) * w : b;
+			c[3] = multiply ? 1.0f : alpha * w;
+			for ( k = 0; k < 4; k++ ) color[i][j][k] = UI_RoomAlpha( c[k] );
+		}
+	}
+	for ( i = 0; i < 3; i++ ) {
+		for ( j = 0; j < 3; j++ ) {
+			UI_Poly4( shader, p[i][j], p[i + 1][j], p[i + 1][j + 1], p[i][j + 1],
+			          color[i][j], color[i + 1][j], color[i + 1][j + 1], color[i][j + 1] );
+		}
+	}
+}
+
+/* head and tail lights on, a pool of light in front of the car; in fog
+ * also the beams */
+static void UI_AddShowroomCarLights( const refdef_t *view, const showroomLamps_t *lamps, const vec3_t mins,
+                                     const vec3_t maxs, float radius, float strength, float beams ) {
+	qhandle_t lamp = trap_R_RegisterShader( "menu/ui/showroom_lamp" );
+	qhandle_t pool = trap_R_RegisterShader( "menu/ui/showroom_pool" );
+	qhandle_t beam = trap_R_RegisterShader( "menu/ui/showroom_beam" );
+	byte head[4] = { 255, 241, 214, 0 }, tail[4] = { 255, 40, 28, 0 }, light[4] = { 255, 236, 200, 0 };
+	vec3_t front, dir;
+	float length = maxs[0] - mins[0], width = maxs[1] - mins[1];
+	int i;
+
+	if ( strength <= 0 ) return;
+	head[3] = UI_RoomAlpha( 0.95f * strength );
+	tail[3] = UI_RoomAlpha( 0.80f * strength );
+	for ( i = 0; i < lamps->numHead; i++ ) {
+		UI_RoomSprite( lamp, view, lamps->head[i], radius * 0.085f, head );
+	}
+	for ( i = 0; i < lamps->numTail; i++ ) {
+		UI_RoomSprite( lamp, view, lamps->tail[i], radius * 0.055f, tail );
+	}
+	if ( lamps->numHead ) {
+		VectorClear( front );
+		for ( i = 0; i < lamps->numHead; i++ ) VectorAdd( front, lamps->head[i], front );
+		VectorScale( front, 1.0f / lamps->numHead, front );
+		/* the pool: from the bumper forward, on the floor */
+		{
+			vec3_t at, a, b;
+			VectorMA( front, 0.62f * length, lamps->forward, at );
+			at[2] = mins[2] + 0.08f;
+			VectorScale( lamps->forward, 0.70f * length, a );
+			VectorSet( b, -lamps->forward[1], lamps->forward[0], 0 );
+			VectorScale( b, 0.55f * width, b );
+			light[3] = UI_RoomAlpha( 0.32f * strength );
+			UI_RoomQuad( pool, at, a, b, 0, 0, 1, 1, light );
+		}
+		if ( beams > 0 ) {
+			VectorCopy( lamps->forward, dir );
+			dir[2] = -0.08f;
+			VectorNormalize( dir );
+			light[3] = UI_RoomAlpha( beams * strength );
+			for ( i = 0; i < lamps->numHead; i++ ) {
+				UI_RoomBeam( beam, view, lamps->head[i], dir, radius * 1.2f, radius * 0.38f, light );
+			}
+		}
+	}
+}
+
+/* rings where drops hit the floor, and the drop's short splash */
+static void UI_AddRainRipples( const refdef_t *view, const vec3_t center, float radius, const vec3_t mins,
+                               const vec3_t maxs, int count ) {
+	qhandle_t ring = trap_R_RegisterShader( "menu/ui/showroom_ripple" );
+	qhandle_t soft = trap_R_RegisterShader( "menu/ui/showroom_weather_mist" );
+	byte color[4] = { 214, 230, 246, 0 }, splash[4] = { 205, 222, 240, 0 };
+	float seconds = view->time * 0.001f;
+	int i, seed = 4711;
+
+	for ( i = 0; i < count; i++ ) {
+		float angle = Q_random( &seed ) * 2 * M_PI, dist = sqrt( Q_random( &seed ) ) * 1.3f * radius;
+		float rate = 1.1f + Q_random( &seed ) * 0.9f;
+		float t = Q_random( &seed ) + seconds * rate;
+		int cycle = (int)t;
+		float p = t - cycle, x, y, z = mins[2] + 0.07f;
+		/* a new spot every cycle */
+		angle += cycle * 2.39996f;
+		x = center[0] + cos( angle ) * dist;
+		y = center[1] + sin( angle ) * dist;
+		if ( x > mins[0] && x < maxs[0] && y > mins[1] && y < maxs[1] ) continue;
+		color[3] = UI_RoomAlpha( 0.85f * ( 1 - p ) * ( 1 - p ) );
+		UI_FloorQuad( ring, x, y, z, radius * ( 0.015f + 0.075f * p ), radius * ( 0.015f + 0.075f * p ), 0, color );
+		if ( p < 0.22f ) {
+			vec3_t at, a, b;
+			VectorSet( at, x, y, z + radius * 0.018f * ( 1 + p * 3 ) );
+			VectorScale( view->viewaxis[1], radius * 0.012f, a );
+			VectorSet( b, 0, 0, radius * 0.02f );
+			splash[3] = UI_RoomAlpha( 0.5f * ( 1 - p / 0.22f ) );
+			UI_RoomQuad( soft, at, a, b, 0, 0, 1, 1, splash );
+		}
+	}
+}
+
+/* shafts of sunlight falling past the car from behind */
+static void UI_AddSunShafts( const refdef_t *view, const vec3_t center, float radius, float strength ) {
+	qhandle_t shaft = trap_R_RegisterShader( "menu/ui/showroom_shaft" );
+	byte color[4] = { 255, 214, 150, 0 };
+	float seconds = view->time * 0.001f;
+	vec3_t dir, at;
+	int i;
+
+	if ( strength <= 0 ) return;
+	/* from the top right of the view down to the bottom left */
+	VectorScale( view->viewaxis[2], -1.0f, dir );
+	VectorMA( dir, 0.42f, view->viewaxis[1], dir );
+	VectorNormalize( dir );
+	for ( i = 0; i < 4; i++ ) {
+		float sway = 0.5f + 0.5f * sin( seconds * ( 0.21f + 0.07f * i ) + i * 1.7f );
+		VectorMA( center, radius * 1.25f, view->viewaxis[0], at );
+		VectorMA( at, radius * ( -0.9f + 0.62f * i + 0.12f * sway ), view->viewaxis[1], at );
+		VectorMA( at, -radius * 1.6f, dir, at );
+		at[2] += radius * 0.25f;
+		color[3] = UI_RoomAlpha( strength * ( 0.07f + 0.08f * sway ) );
+		UI_RoomBeam( shaft, view, at, dir, radius * 3.4f, radius * ( 0.22f + 0.1f * ( i & 1 ) ), color );
+	}
+}
+
 static void UI_AddShowroomWeather( const refdef_t *view, const vec3_t center, float radius,
                                   const vec3_t mins, const vec3_t maxs, float elevation,
-                                  showroomWeather_t weather ) {
-	vec3_t point, across, streak;
+                                  showroomWeather_t weather, qboolean night ) {
+	vec3_t point, across, streak, delta;
 	float seconds = view->time * 0.001f;
 	qhandle_t soft;
 	int i, seed = 907;
 
+	if ( weather == SHOWROOM_WEATHER_CLEAR && !night ) {
+		UI_AddSunShafts( view, center, radius, 1.0f );
+		return;
+	}
+
 	if ( weather == SHOWROOM_WEATHER_FOG ) {
-		byte mist[4] = { 175, 193, 205, 43 };
+		byte mist[4] = { 182, 194, 204, 0 };
 		soft = trap_R_RegisterShader( "menu/ui/showroom_weather_mist" );
 		if ( !soft ) return;
-		VectorScale( view->viewaxis[1], radius * 1.48f, across );
-		VectorScale( view->viewaxis[2], radius * 0.25f, streak );
-		for ( i = -2; i <= 2; i++ ) {
-			VectorMA( center, i * radius * 0.43f, view->viewaxis[0], point );
-			VectorMA( point, radius * sin( seconds * 0.23f + i ) * 0.55f, view->viewaxis[1], point );
-			point[2] = mins[2] + radius * ( 0.26f + 0.07f * ( i + 2 ) );
+		/* banks drifting through the room, in front of and behind the car */
+		for ( i = 0; i < 9; i++ ) {
+			float depth = -1.1f + 0.33f * i;
+			float drift = sin( seconds * ( 0.09f + 0.013f * i ) + i * 2.1f );
+			VectorMA( center, depth * radius, view->viewaxis[0], point );
+			VectorMA( point, radius * 0.3f * drift, view->viewaxis[1], point );
+			point[2] = mins[2] + radius * ( 0.12f + 0.05f * ( i % 4 ) );
+			VectorScale( view->viewaxis[1], radius * ( 0.8f + 0.15f * ( i % 3 ) ), across );
+			VectorScale( view->viewaxis[2], radius * ( 0.20f + 0.05f * ( i % 2 ) ), streak );
+			mist[3] = UI_RoomAlpha( depth < 0 ? 0.10f : 0.26f );
 			UI_RoomQuad( soft, point, across, streak, 0, 0, 1, 1, mist );
 		}
+		/* ground fog over the turntable */
+		mist[3] = UI_RoomAlpha( 0.34f );
+		UI_FloorQuad( soft, center[0], center[1], mins[2] + 0.6f, radius * 1.5f, radius * 1.5f, 0, mist );
 		return;
 	}
 
 	if ( weather == SHOWROOM_WEATHER_RAIN || weather == SHOWROOM_WEATHER_STORM ) {
 		qboolean storm = weather == SHOWROOM_WEATHER_STORM;
 		byte rain[4] = { 176, 206, 233, 255 };
-		const byte wet[4] = { 87, 136, 183, 162 };
+		const byte wet[4] = { 87, 136, 183, 150 };
 		float halfX = maxs[0] - mins[0], halfY = maxs[1] - mins[1];
-		int drops = storm ? 320 : 210;
+		float slope = storm ? 0.72f : 0.35f;
+		int drops = storm ? 420 : 300;
 
 		soft = trap_R_RegisterShader( "menu/ui/showroom_weather_mist" );
 		if ( !soft ) return;
-		VectorScale( view->viewaxis[1], radius * 0.008f, across );
-		VectorSet( streak, radius * ( storm ? -0.084f : -0.039f ), 0, radius * 0.105f );
 		for ( i = 0; i < drops; i++ ) {
-			float x = Q_crandom( &seed ) * 1.7f;
-			float y = Q_crandom( &seed ) * 1.7f;
+			float x = Q_crandom( &seed ) * 1.8f;
+			float y = Q_crandom( &seed ) * 1.8f;
 			float phase = Q_random( &seed ) + seconds * ( 0.83f + Q_random( &seed ) * 0.47f );
-			float slope = storm ? 0.72f : 0.35f;
+			float depth, near, far, len;
 			phase -= (int)phase;
 			VectorSet( point, center[0] + radius * ( x + slope * phase ),
 			           center[1] + radius * y, mins[2] + radius * ( 2.45f - 2.45f * phase ) );
-			if ( point[2] < maxs[2] + streak[2] && point[0] > mins[0] && point[0] < maxs[0] &&
+			if ( point[2] < maxs[2] + radius * 0.1f && point[0] > mins[0] && point[0] < maxs[0] &&
 			     point[1] > mins[1] && point[1] < maxs[1] ) continue;
-			rain[3] = UI_RoomAlpha( ( storm ? 0.74f : 0.59f ) * Com_Clamp( 0, 1, 12 * phase * ( 1 - phase ) ) );
+			VectorSubtract( point, view->vieworg, delta );
+			depth = DotProduct( delta, view->viewaxis[0] );
+			if ( depth < radius * 0.5f ) continue;
+			/* about the same width on screen at any distance; near drops
+			 * longer and fainter (motion blur), far ones fainter too */
+			near = Com_Clamp( 0, 1, ( radius * 2.0f - depth ) / radius );
+			far = Com_Clamp( 0, 1, ( depth - radius * 2.8f ) / ( radius * 1.5f ) );
+			VectorScale( view->viewaxis[1], depth * ( storm ? 0.0021f : 0.0017f ), across );
+			len = radius * ( storm ? 0.10f : 0.08f ) * ( 1 + 0.9f * near );
+			VectorSet( streak, -len * slope * 0.8f, 0, len );
+			rain[3] = UI_RoomAlpha( ( storm ? 0.62f : 0.50f ) * ( 1 - 0.55f * near ) * ( 1 - 0.5f * far )
+			                        * Com_Clamp( 0, 1, 12 * phase * ( 1 - phase ) ) );
 			UI_RoomQuad( soft, point, across, streak, 0, 0, 1, 1, rain );
 		}
-		if ( elevation > 0 ) {
+		UI_AddRainRipples( view, center, radius, mins, maxs, storm ? 46 : 32 );
+		/* the wet turntable shines under the lights at any camera height */
+		{
 			qhandle_t sheen = trap_R_RegisterShader( "menu/ui/showroom_weather_sheen" );
-			UI_FloorQuad( sheen, center[0], center[1], mins[2] + 0.02f, 0.45f * halfX, 0.66f * halfY, 24, wet );
+			UI_FloorQuad( sheen, center[0], center[1], mins[2] + 0.02f, 0.55f * halfX, 0.75f * halfY, 24, wet );
+			UI_FloorQuad( sheen, center[0] - 0.35f * halfX, center[1] + 0.3f * halfY, mins[2] + 0.03f,
+			              0.25f * halfX, 0.12f * halfY, 24, wet );
 		}
 	}
 }
@@ -2631,13 +2876,48 @@ void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, 
 	if ( season == SHOWROOM_WINTER && pi->showroomSnow > 0 ) {
 		UI_AddSnowCover( pi->showroomSnowModel, pi->showroomSnow );
 	}
-	UI_AddShowroomParticles( &refdef, center, radius, mins, maxs, season );
+	/* clear weather: the summer's motes in the sunlight */
+	UI_AddShowroomParticles( &refdef, center, radius, mins, maxs,
+	                         weather == SHOWROOM_WEATHER_CLEAR && !pi->showroomNight ? SHOWROOM_SUMMER : season );
 	UI_AddShowroomHoliday( holiday, center, radius, mins[2] + 0.09f, time );
-	UI_AddShowroomWeather( &refdef, center, radius, mins, maxs, elevationDegrees, weather );
+	UI_AddShowroomWeather( &refdef, center, radius, mins, maxs, elevationDegrees, weather, pi->showroomNight );
+	if ( weather == SHOWROOM_WEATHER_NONE && season == SHOWROOM_SUMMER ) {
+		UI_AddSunShafts( &refdef, center, radius, 0.7f );
+	}
 
-	if ( weather != SHOWROOM_WEATHER_NONE && pi->showroomNight ) roomLight *= 0.38f;
-	else if ( weather == SHOWROOM_WEATHER_CLOUD || weather == SHOWROOM_WEATHER_FOG ) roomLight *= 0.69f;
-	else if ( weather == SHOWROOM_WEATHER_RAIN || weather == SHOWROOM_WEATHER_STORM ) roomLight *= 0.54f;
+	/* the room's light: the car gets the same as the floor (the renderer
+	 * lights models in a scene without a world at a fixed level, so the
+	 * view is multiplied after the car), then the car's own lights on top */
+	if ( stage == VEHICLE_STAGE_SHOWROOM && weather != SHOWROOM_WEATHER_NONE ) {
+		qhandle_t shade = trap_R_RegisterShader( "menu/ui/showroom_shade" );
+		showroomLamps_t lamps;
+		qboolean lightsOn = pi->showroomNight || weather == SHOWROOM_WEATHER_FOG || weather == SHOWROOM_WEATHER_STORM;
+
+		if ( pi->showroomNight ) UI_ShadeView( &refdef, shade, 0.42f, 0.48f, 0.64f, 1, qtrue );
+		else if ( weather == SHOWROOM_WEATHER_STORM ) UI_ShadeView( &refdef, shade, 0.62f, 0.66f, 0.74f, 1, qtrue );
+		else if ( weather == SHOWROOM_WEATHER_RAIN ) UI_ShadeView( &refdef, shade, 0.76f, 0.80f, 0.86f, 1, qtrue );
+		else if ( weather == SHOWROOM_WEATHER_CLOUD ) UI_ShadeView( &refdef, shade, 0.86f, 0.88f, 0.92f, 1, qtrue );
+		else if ( weather == SHOWROOM_WEATHER_FOG ) UI_ShadeView( &refdef, shade, 0.84f, 0.86f, 0.89f, 1, qtrue );
+		if ( weather == SHOWROOM_WEATHER_FOG ) {
+			/* a veil in front of everything: less contrast */
+			UI_ShadeView( &refdef, trap_R_RegisterShader( "menu/ui/showroom_veil" ), 0.70f, 0.74f, 0.78f, 0.20f, qfalse );
+		}
+		if ( pi->showroomLightning > 0 ) {
+			UI_ShadeView( &refdef, trap_R_RegisterShader( "menu/ui/showroom_flash" ), 0.70f, 0.80f, 1.0f,
+			              0.40f * pi->showroomLightning, qfalse );
+		}
+		if ( lightsOn ) {
+			UI_VehicleLamps( pi, mins, maxs, &lamps );
+			UI_AddShowroomCarLights( &refdef, &lamps, mins, maxs, radius, pi->showroomNight ? 1.0f : 0.7f,
+			                         weather == SHOWROOM_WEATHER_FOG ? 0.34f
+			                         : pi->showroomNight && weather != SHOWROOM_WEATHER_CLEAR ? 0.15f : 0.0f );
+		}
+	}
+
+	/* the view is also shaded above: the lights dim only a little */
+	if ( weather != SHOWROOM_WEATHER_NONE && pi->showroomNight ) roomLight *= 0.6f;
+	else if ( weather == SHOWROOM_WEATHER_CLOUD || weather == SHOWROOM_WEATHER_FOG ) roomLight *= 0.85f;
+	else if ( weather == SHOWROOM_WEATHER_RAIN || weather == SHOWROOM_WEATHER_STORM ) roomLight *= 0.75f;
 	else if ( weather == SHOWROOM_WEATHER_CLEAR ) keyLight = showroomSeasonArt[SHOWROOM_SUMMER].keyLight;
 
 	/* key and fill like the showroom (three.js units scaled to the car) */
