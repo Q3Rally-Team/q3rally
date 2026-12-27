@@ -103,6 +103,38 @@ Fixed:
 - Race intro camera runs smoothly: the planned path is evenly spaced,
   smoothed with symmetric windows and played back on a spline (the first
   version jolted every few frames).
+- Roadside objects (rally_scripted_object) brought to life: 23 ready-made
+  objects as rally_prop_* in Radiant (cones, posts, barrels, wooden pole,
+  cactus; the old rally_misc_* names map onto them). Impact and destroy
+  sounds play; cars ramming objects with health damage them; hazard barrels
+  work: the explosive barrel explodes (chain reactions), oil, radiation,
+  poison and fire barrels leak after a hard hit; moved objects go back to
+  their spot and destroyed ones respawn when nobody is near. Template sizes
+  now match the models. Docs: docs/roadside-objects.md.
+- New roadside objects: straw bales (square and round), tyres and tyre
+  stacks (black, red/white), water-filled barriers (red, white), chevron
+  curve markers (left, right) and a wooden crate that breaks into boards.
+  New impact sounds for straw, rubber, water barriers, wood and signs.
+  Props placed with an angle no longer spawn tipped over (Bullet), a car
+  pushing an object plays its sound once instead of every few frames, and
+  crate debris leaves no blood on the floor.
+- Stacked objects fall when the one below is destroyed or reset: crates on
+  a broken crate no longer hang in the air (Bullet and legacy solver).
+- Bullet prop physics runs at 1/32 scale internally: its tolerances were
+  tuned for metres and lost contacts in game units. Crate and tyre stacks no
+  longer fall over by themselves, bales no longer creep down slopes, sliding
+  objects no longer sink into the floor, round model hulls stay put, and
+  hull props use only their hull vertices. The Autoball behaves the same.
+- Objects at rest no longer fill every snapshot: idle network traffic with
+  100 props dropped from about 1.9 KB to 0.2 KB per snapshot.
+- A prop placed slightly into the floor no longer spawns below the world.
+- Bullet: no solid brush is left out any more (corner pieces like a three-
+  sided slope were missing, props fell through them), and the Bullet world
+  is only built on maps that use it (saves about 0.1 s loading on Riviera).
+- Docs: docs/bullet-physics.md.
+- Shots, missiles and spawn checks that start inside a physics prop now
+  notice it (a rocket fired from inside a hay bale explodes there instead of
+  passing through); car movement is deliberately unchanged.
 
 v0.9.1
 

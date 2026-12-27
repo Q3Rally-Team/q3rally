@@ -311,6 +311,104 @@ def thunder(sr=22050, seconds=6.5, seed=90, kind='near'):
 
 
 # target loudness (RMS) of each file, so the mix in the game stays as it was
+
+# ---------------------------------------------------------------- roadside objects (sound/props/)
+def _oneshot_noise(n, sr, lo, hi, seed, tilt=0.0):
+    """Band noise for one-shots (the periodic noise is fine: the envelope ends at zero)."""
+    return band_noise(n, sr, lo, hi, seed, tilt)
+
+
+def _ring(n, sr, freqs, decays, amps, seed, drop=0.0):
+    """Sum of decaying sines (modes of a struck body); drop: pitch falls by this
+    fraction over the first 50 ms (a soft body giving way)."""
+    t = np.arange(n) / sr
+    rng = RNG(seed)
+    out = np.zeros(n)
+    for f, d, a in zip(freqs, decays, amps):
+        bend = 1 + drop * np.exp(-t / 0.05)
+        ph = 2 * np.pi * np.cumsum(f * bend) / sr + rng.uniform(0, 2 * np.pi)
+        out += a * np.sin(ph) * np.exp(-t / d)
+    fade = np.ones(n)                          # soft start and end: no clicks
+    k = max(1, int(0.0015 * sr))
+    fade[:k] = np.linspace(0, 1, k)
+    m = max(1, n // 10)
+    fade[-m:] = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, m))
+    return out * fade
+
+
+def straw_hit(sr=22050, seconds=0.45):
+    """A car into a straw bale: a dull, padded thump and the rustle of straw."""
+    n = int(sr * seconds)
+    thump = _oneshot_noise(n, sr, 50, 420, 301) * env_exp(n, sr, 0.004, 0.06)
+    body = _ring(n, sr, [72, 118], [0.07, 0.05], [0.8, 0.4], 302, drop=0.35)
+    rustle = _oneshot_noise(n, sr, 1800, 7000, 303, tilt=-2) * env_exp(n, sr, 0.01, 0.14)
+    rustle *= 0.6 + 0.4 * slow(n, sr, 40, 304, 0.8)
+    return 1.0 * thump + 0.7 * body + 0.32 * rustle
+
+
+def tyre_hit(sr=22050, seconds=0.5):
+    """Rubber: a springy, hollow thud (a stack of tyres bouncing)."""
+    n = int(sr * seconds)
+    body = _ring(n, sr, [96, 158, 250], [0.11, 0.07, 0.04], [1.0, 0.45, 0.2], 311, drop=0.25)
+    slap = _oneshot_noise(n, sr, 200, 2500, 312) * env_exp(n, sr, 0.002, 0.018)
+    second = np.zeros(n)                       # the tyres settle a moment later
+    place(second, 0.35 * _ring(n // 2, sr, [120, 190], [0.06, 0.04], [1.0, 0.4], 313, drop=0.2),
+          int(0.13 * sr), wrap=False)
+    return body + 0.5 * slap + second
+
+
+def water_barrier_hit(sr=22050, seconds=0.75):
+    """Water-filled plastic barrier: a hollow plastic thunk and the water sloshing inside."""
+    n = int(sr * seconds)
+    knock = _ring(n, sr, [165, 310, 540, 980], [0.09, 0.06, 0.035, 0.02], [1.0, 0.6, 0.35, 0.15], 321)
+    click = _oneshot_noise(n, sr, 600, 5000, 322) * env_exp(n, sr, 0.001, 0.012)
+    slosh = _oneshot_noise(n, sr, 250, 1600, 323, tilt=-3)
+    t = np.arange(n) / sr
+    surge = np.exp(-((t - 0.16) / 0.09) ** 2) + 0.55 * np.exp(-((t - 0.38) / 0.11) ** 2)
+    slosh *= surge * (0.6 + 0.4 * slow(n, sr, 18, 324, 0.9))
+    return knock + 0.4 * click + 0.55 * slosh
+
+
+def wood_hit(sr=22050, seconds=0.35):
+    """A knock on a wooden crate."""
+    n = int(sr * seconds)
+    knock = _ring(n, sr, [210, 455, 830, 1460], [0.05, 0.03, 0.018, 0.01], [1.0, 0.7, 0.4, 0.2], 331)
+    tap = _oneshot_noise(n, sr, 800, 6000, 332) * env_exp(n, sr, 0.0008, 0.008)
+    return knock + 0.5 * tap
+
+
+def wood_break(sr=22050, seconds=0.9):
+    """A crate smashed: a sharp crack, splintering, boards clattering down."""
+    n = int(sr * seconds)
+    rng = RNG(341)
+    crack = _oneshot_noise(n, sr, 400, 8000, 342) * env_exp(n, sr, 0.0005, 0.025)
+    crack += 0.8 * _ring(n, sr, [190, 420, 760], [0.05, 0.03, 0.02], [1.0, 0.6, 0.3], 343)
+    out = 1.2 * crack
+    for k in range(14):                        # splinters
+        pos = int(rng.uniform(0.005, 0.12) * sr)
+        m = int(0.02 * sr)
+        ev = _oneshot_noise(m, sr, 1500, 9000, 350 + k) * env_exp(m, sr, 0.0003, 0.004)
+        place(out, rng.uniform(0.2, 0.5) * ev, pos, wrap=False)
+    for k in range(7):                         # boards landing
+        pos = int(rng.uniform(0.18, 0.7) * sr)
+        m = int(0.12 * sr)
+        f0 = rng.uniform(170, 320)
+        ev = _ring(m, sr, [f0, f0 * 2.2, f0 * 3.9], [0.03, 0.018, 0.01], [1.0, 0.5, 0.25], 370 + k)
+        place(out, rng.uniform(0.2, 0.45) * ev * (1 - pos / n), pos, wrap=False)
+    return out
+
+
+def sign_hit(sr=22050, seconds=0.7):
+    """A thin metal sign on a post: a bright, wobbling clang."""
+    n = int(sr * seconds)
+    t = np.arange(n) / sr
+    ring = _ring(n, sr, [430, 1190, 2350, 3700], [0.2, 0.12, 0.07, 0.04], [1.0, 0.7, 0.35, 0.2], 381)
+    ring *= 1 + 0.35 * np.sin(2 * np.pi * 9 * t)
+    hit = _oneshot_noise(n, sr, 1000, 7000, 382) * env_exp(n, sr, 0.0005, 0.01)
+    rattle = _ring(n, sr, [95], [0.08], [1.0], 383)
+    return ring + 0.6 * hit + 0.4 * rattle
+
+
 SOUNDS = [
     ('sound/world/lava1.ogg', lava, 22050, 0.099, 50),
     ('sound/world/fireloud.ogg', fire, 44100, 0.047, 96),
@@ -330,6 +428,13 @@ SOUNDS = [
     ('sound/weather/thunder_mid.ogg', lambda sr: thunder(sr, 7.0, 93, 'mid'), 22050, 0.080, 56),
     ('sound/weather/thunder_far.ogg', lambda sr: thunder(sr, 7.5, 95, 'far'), 22050, 0.065, 48),
     ('sound/weather/showroom_thunder.ogg', lambda sr: thunder(sr, 6.0, 103, 'far'), 22050, 0.021, 48),
+    # roadside objects (models/mapobjects/q3r_props/*.script): impacts and breaking
+    ('sound/props/straw_hit.ogg', straw_hit, 22050, 0.140, 64),
+    ('sound/props/tyre_hit.ogg', tyre_hit, 22050, 0.150, 64),
+    ('sound/props/water_barrier_hit.ogg', water_barrier_hit, 22050, 0.130, 64),
+    ('sound/props/wood_hit.ogg', wood_hit, 22050, 0.130, 64),
+    ('sound/props/wood_break.ogg', wood_break, 22050, 0.150, 64),
+    ('sound/props/sign_hit.ogg', sign_hit, 22050, 0.110, 64),
 ]
 
 

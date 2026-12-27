@@ -581,6 +581,39 @@ void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t h
 }
 
 /*
+==================
+CG_LaunchDebris
+
+Debris of a destroyed map object (boards of a crate): tumbles, bounces,
+leaves no blood or oil marks.
+==================
+*/
+void CG_LaunchDebris( vec3_t origin, vec3_t velocity, qhandle_t hModel ) {
+	localEntity_t	*le;
+	refEntity_t		*re;
+	vec3_t			angles;
+
+	le = CG_AllocLocalEntity();
+	re = &le->refEntity;
+	le->leType = LE_FRAGMENT;
+	le->startTime = cg.time;
+	le->endTime = le->startTime + 5000 + random() * 3000;
+	VectorCopy( origin, re->origin );
+	angles[0] = random() * 360;
+	angles[1] = random() * 360;
+	angles[2] = random() * 360;
+	AnglesToAxis( angles, re->axis );
+	re->hModel = hModel;
+	le->pos.trType = TR_GRAVITY;
+	VectorCopy( origin, le->pos.trBase );
+	VectorCopy( velocity, le->pos.trDelta );
+	le->pos.trTime = cg.time;
+	le->bounceFactor = 0.35f;
+	le->leBounceSoundType = LEBS_NONE;
+	le->leMarkType = LEMT_NONE;
+}
+
+/*
 ===================
 CG_GibPlayer
 

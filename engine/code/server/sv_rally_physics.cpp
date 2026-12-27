@@ -23,6 +23,7 @@ extern "C" {
 #include "sv_rally_physics.h"
 #include "../thirdparty/bullet3-3.25/src/btBulletDynamicsCommon.h"
 #include "../thirdparty/bullet3-3.25/src/LinearMath/btAlignedObjectArray.h"
+#include "../thirdparty/bullet3-3.25/src/LinearMath/btConvexHullComputer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,6 +34,17 @@ namespace {
 static const int RALLY_PHYSICS_MAX_HULL_VERTS = 4096;
 static const float RALLY_PHYSICS_FIXED_STEP = 1.0f / 120.0f;
 static const float RALLY_PHYSICS_MAX_FRAME = 0.1f;
+/* Bullet's built-in tolerances (contact breaking 0.02, collision margin 0.04,
+ * penetration slop) assume metre-sized units. Run in game units the props are
+ * 5..60 units big and those tolerances shrink to fractions of a millimetre:
+ * contacts are dropped and re-made every step, stacks drift apart, boxes tip
+ * over on landing and bales creep down slopes. The world is therefore
+ * simulated at 1/RALLY_PHYSICS_SCALE; all conversions happen in this file. */
+static const float RALLY_PHYSICS_SCALE = 32.0f;			/* game units per Bullet unit */
+static const float RALLY_PHYSICS_INV_SCALE = 1.0f / RALLY_PHYSICS_SCALE;
+static const float RALLY_PHYSICS_MARGIN = 0.04f;		/* Bullet units (1.28 game units) */
+static const float SLEEP_LIN = 0.25f;	/* Bullet units/s: 8 game units/s */
+static const float SLEEP_ANG = 0.3f;	/* rad/s */
 
 struct rallyBody_t {
 	btRigidBody *body;
@@ -84,11 +96,14 @@ static void AnglesToQuaternion( const vec3_t angles, btQuaternion &rotation ) {
 	float cp = cosf(p), sp = sinf(p);
 	float cy = cosf(y), sy = sinf(y);
 	float cr = cosf(r), sr = sinf(r);
+	/* yaw about z, then pitch about y, then roll about x: the exact inverse
+	 * of QuaternionToAngles below (yaw used to turn the body about y, so a
+	 * prop placed with "angle" 180 spawned upside down) */
 	rotation.setValue(
-		cy * sp * cr + sy * cp * sr,
-		sy * cp * cr - cy * sp * sr,
-		cy * cp * sr - sy * sp * cr,
-		cy * cp * cr + sy * sp * sr );
+		sr * cp * cy - cr * sp * sy,
+		cr * sp * cy + sr * cp * sy,
+		cr * cp * sy - sr * sp * cy,
+		cr * cp * cy + sr * sp * sy );
 	rotation.normalize();
 }
 
@@ -112,11 +127,23 @@ static void QuaternionToAngles( const btQuaternion &rotation, vec3_t angles ) {
 		1.0f - 2.0f * ( y * y + z * z ) ) * toDegrees;
 }
 
+/* positions, lengths, velocities and impulses: scaled */
 static btVector3 VectorToBullet( const vec3_t value ) {
-	return btVector3( value[0], value[1], value[2] );
+	return btVector3( value[0], value[1], value[2] ) * RALLY_PHYSICS_INV_SCALE;
 }
 
 static void VectorFromBullet( const btVector3 &value, vec3_t out ) {
+	out[0] = value.x() * RALLY_PHYSICS_SCALE;
+	out[1] = value.y() * RALLY_PHYSICS_SCALE;
+	out[2] = value.z() * RALLY_PHYSICS_SCALE;
+}
+
+/* directions (normals) and angular velocity: not scaled */
+static btVector3 DirToBullet( const vec3_t value ) {
+	return btVector3( value[0], value[1], value[2] );
+}
+
+static void DirFromBullet( const btVector3 &value, vec3_t out ) {
 	out[0] = value.x();
 	out[1] = value.y();
 	out[2] = value.z();
@@ -128,9 +155,13 @@ static float PlaneDistance( const cplane_t *plane, const btVector3 &point ) {
 }
 
 static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btVector3> &points,
-	btVector3 &center ) {
+	btVector3 &center, float inset ) {
 	int i, j, k, l;
-	qboolean outwardNormals = qtrue;
+	/* Brush side planes in a BSP always face outwards. (This used to be
+	 * guessed from the bounding box centre, which lies outside e.g. a corner
+	 * tetrahedron; all plane tests were then inverted and the solid brush was
+	 * left out of Bullet.) */
+	const qboolean outwardNormals = qtrue;
 	float epsilon = 0.1f;
 
 	center.setValue(
@@ -139,18 +170,6 @@ static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btV
 		( brush->bounds[0][2] + brush->bounds[1][2] ) * 0.5f );
 	if ( brush->numsides < 4 || !brush->sides )
 		return qfalse;
-
-	for ( i = 0; i < brush->numsides; i++ ) {
-		const cplane_t *plane = brush->sides[i].plane;
-		float centerDistance;
-		if ( !plane )
-			continue;
-		centerDistance = PlaneDistance( plane, center );
-		if ( centerDistance > epsilon ) {
-			outwardNormals = qfalse;
-			break;
-		}
-	}
 
 	for ( i = 0; i < brush->numsides; i++ ) {
 		for ( j = i + 1; j < brush->numsides; j++ ) {
@@ -163,22 +182,25 @@ static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btV
 				qboolean valid = qtrue;
 				if ( !p1 || !p2 || !p3 )
 					continue;
-				n1 = VectorToBullet( p1->normal );
-				n2 = VectorToBullet( p2->normal );
-				n3 = VectorToBullet( p3->normal );
+				n1 = DirToBullet( p1->normal );
+				n2 = DirToBullet( p2->normal );
+				n3 = DirToBullet( p3->normal );
 				n2n3 = n2.cross( n3 );
 				determinant = n1.dot( n2n3 );
 				if ( fabsf( determinant ) < 1e-4f )
 					continue;
-				point = ( n2n3 * p1->dist + n3.cross( n1 ) * p2->dist +
-					n1.cross( n2 ) * p3->dist ) / determinant;
+				{
+					float s = outwardNormals ? -inset : inset;	/* move each plane inwards */
+					point = ( n2n3 * ( p1->dist + s ) + n3.cross( n1 ) * ( p2->dist + s ) +
+						n1.cross( n2 ) * ( p3->dist + s ) ) / determinant;
+				}
 
 				for ( l = 0; l < brush->numsides; l++ ) {
 					const cplane_t *plane = brush->sides[l].plane;
 					float distance;
 					if ( l == i || l == j || l == k || !plane )
 						continue;
-					distance = PlaneDistance( plane, point );
+					distance = PlaneDistance( plane, point ) + ( outwardNormals ? inset : -inset );
 					if ( ( outwardNormals && distance > epsilon ) ||
 						( !outwardNormals && distance < -epsilon ) ) {
 						valid = qfalse;
@@ -194,7 +216,7 @@ static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btV
 					}
 				}
 				if ( valid )
-					points.push_back( point - center );
+					points.push_back( ( point - center ) * RALLY_PHYSICS_INV_SCALE );
 			}
 		}
 	}
@@ -236,16 +258,27 @@ static void AddBrushWorld( void ) {
 		if ( !isWorldBrush[i] || !( brush->contents & CONTENTS_SOLID ) ||
 			( brush->contents & CONTENTS_TRIGGER ) )
 			continue;
-		if ( !BrushHullPoints( brush, points, center ) )
-			continue;
-
-		shape = new btConvexHullShape();
-		for ( p = 0; p < points.size(); p++ )
-			shape->addPoint( points[p], false );
-		shape->recalcLocalAabb();
-		shape->setMargin( 0.04f );
+		{
+			/* hull shrunk by the margin; Bullet adds the margin back outside,
+			 * so the collision surface is the brush itself (corners rounded) */
+			float minExtent = std::min( brush->bounds[1][0] - brush->bounds[0][0],
+				std::min( brush->bounds[1][1] - brush->bounds[0][1],
+					brush->bounds[1][2] - brush->bounds[0][2] ) );
+			float margin = std::min( RALLY_PHYSICS_MARGIN * RALLY_PHYSICS_SCALE, minExtent * 0.25f );
+			if ( !BrushHullPoints( brush, points, center, margin ) ) {
+				points.clear();
+				margin = 0.0f;
+				if ( !BrushHullPoints( brush, points, center, 0.0f ) )
+					continue;
+			}
+			shape = new btConvexHullShape();
+			for ( p = 0; p < (int)points.size(); p++ )
+				shape->addPoint( points[p], false );
+			shape->recalcLocalAabb();
+			shape->setMargin( std::max( 0.001f, margin * RALLY_PHYSICS_INV_SCALE ) );
+		}
 		childTransform.setIdentity();
-		childTransform.setOrigin( center );
+		childTransform.setOrigin( center * RALLY_PHYSICS_INV_SCALE );
 		rallyWorld->brushes->addChildShape( childTransform, shape );
 		rallyWorld->brushChildren.push_back( shape );
 		validBrushes++;
@@ -358,8 +391,9 @@ static void AddPatchWorld( void ) {
 			if ( facetPoints.size() >= 3 ) {
 				int p;
 				for ( p = 1; p + 1 < facetPoints.size(); p++ ) {
-					rallyWorld->patchMesh->addTriangle( facetPoints[0], facetPoints[p],
-						facetPoints[p + 1], true );
+					rallyWorld->patchMesh->addTriangle( facetPoints[0] * RALLY_PHYSICS_INV_SCALE,
+						facetPoints[p] * RALLY_PHYSICS_INV_SCALE,
+						facetPoints[p + 1] * RALLY_PHYSICS_INV_SCALE, true );
 					triangleCount++;
 				}
 			}
@@ -369,6 +403,7 @@ static void AddPatchWorld( void ) {
 
 	if ( triangleCount > 0 ) {
 		rallyWorld->patchShape = new btBvhTriangleMeshShape( rallyWorld->patchMesh, true, true );
+		rallyWorld->patchShape->setMargin( 0.005f );
 		btRigidBody::btRigidBodyConstructionInfo info( 0.0f, NULL, rallyWorld->patchShape );
 		rallyWorld->patchBody = new btRigidBody( info );
 		rallyWorld->patchBody->setUserIndex( -1 );
@@ -397,11 +432,11 @@ static btCollisionShape *CreateBodyShape( const rallyPhysicsBodyDesc_t *desc,
 		btVector3 sphereMins = VectorToBullet( desc->mins );
 		btVector3 sphereMaxs = VectorToBullet( desc->maxs );
 		btVector3 half = ( sphereMaxs - sphereMins ) * 0.5f;
-		float radius = desc->radius;
+		float radius = desc->radius * RALLY_PHYSICS_INV_SCALE;
 		if ( radius <= 0.0f )
 			radius = std::min( half.x(), std::min( half.y(), half.z() ) );
-		if ( radius < 0.5f )
-			radius = 16.0f;
+		if ( radius < 0.5f * RALLY_PHYSICS_INV_SCALE )
+			radius = 16.0f * RALLY_PHYSICS_INV_SCALE;
 		localOffset = ( sphereMins + sphereMaxs ) * 0.5f;
 		return new btSphereShape( radius );
 	}
@@ -414,11 +449,31 @@ static btCollisionShape *CreateBodyShape( const rallyPhysicsBodyDesc_t *desc,
 			maxPoint.setMax( point );
 		}
 		localOffset = ( minPoint + maxPoint ) * 0.5f;
-		hull = new btConvexHullShape();
-		for ( i = 0; i < numVertices; i++ )
-			hull->addPoint( VectorToBullet( vertices[i] ) - localOffset, false );
-		hull->recalcLocalAabb();
-		hull->setMargin( 0.04f );
+		{
+			/* hull vertices only, shrunk by the margin (Bullet adds it back
+			 * outside): the surface stays where the model is, and GJK walks a
+			 * few dozen points instead of every MD3 vertex */
+			btAlignedObjectArray<btVector3> centred;	/* aligned: Windows x86 */
+			btConvexHullComputer computer;
+			btVector3 size = maxPoint - minPoint;
+			float margin = std::min( RALLY_PHYSICS_MARGIN,
+				0.2f * std::min( size.x(), std::min( size.y(), size.z() ) ) );
+			centred.resize( numVertices );
+			for ( i = 0; i < numVertices; i++ )
+				centred[i] = VectorToBullet( vertices[i] ) - localOffset;
+			hull = new btConvexHullShape();
+			if ( computer.compute( &centred[0].x(), sizeof( btVector3 ), numVertices, margin, 0.25f ) >= 0.0f &&
+				computer.vertices.size() >= 4 ) {
+				for ( i = 0; i < computer.vertices.size(); i++ )
+					hull->addPoint( computer.vertices[i], false );
+				hull->setMargin( margin );
+			} else {
+				for ( i = 0; i < numVertices; i++ )
+					hull->addPoint( centred[i], false );
+				hull->setMargin( 0.001f );
+			}
+			hull->recalcLocalAabb();
+		}
 		return hull;
 	}
 
@@ -426,12 +481,44 @@ static btCollisionShape *CreateBodyShape( const rallyPhysicsBodyDesc_t *desc,
 		btVector3 mins = VectorToBullet( desc->mins );
 		btVector3 maxs = VectorToBullet( desc->maxs );
 		btVector3 halfExtents = ( maxs - mins ) * 0.5f;
-		if ( halfExtents.x() < 0.5f || halfExtents.y() < 0.5f || halfExtents.z() < 0.5f ) {
+		const float tiny = 0.5f * RALLY_PHYSICS_INV_SCALE;
+		btBoxShape *box;
+		if ( halfExtents.x() < tiny || halfExtents.y() < tiny || halfExtents.z() < tiny ) {
 			halfExtents.setValue( 16.0f, 16.0f, 16.0f );
+			halfExtents *= RALLY_PHYSICS_INV_SCALE;
 			mins = -halfExtents;
 		}
 		localOffset = mins + halfExtents;
-		return new btBoxShape( halfExtents );
+		box = new btBoxShape( halfExtents );
+		/* the margin sits inside a box; keep it well below the thinnest side */
+		box->setMargin( std::min( 0.01f,
+			std::min( halfExtents.x(), std::min( halfExtents.y(), halfExtents.z() ) ) * 0.6f ) );
+		return box;
+	}
+}
+
+/* Wakes every dynamic body touching (or resting on) the given body. Bullet
+ * puts resting bodies to sleep; when a body under them is removed or
+ * teleported, nothing else would wake them and a stack would hang in the air. */
+static void WakeBodiesTouching( const btRigidBody *body ) {
+	btVector3 mins, maxs, omins, omaxs;
+	const btVector3 margin( 2.0f * RALLY_PHYSICS_INV_SCALE, 2.0f * RALLY_PHYSICS_INV_SCALE,
+		2.0f * RALLY_PHYSICS_INV_SCALE );
+	if ( !body )
+		return;
+	body->getAabb( mins, maxs );
+	mins -= margin;
+	maxs += margin;
+	for ( int i = 0; i < MAX_GENTITIES; i++ ) {
+		btRigidBody *other = rallyBodies[i].body;
+		if ( !other || other == body || other->getInvMass() <= 0.0f )
+			continue;
+		other->getAabb( omins, omaxs );
+		if ( omins.x() > maxs.x() || omaxs.x() < mins.x() ||
+			omins.y() > maxs.y() || omaxs.y() < mins.y() ||
+			omins.z() > maxs.z() || omaxs.z() < mins.z() )
+			continue;
+		other->activate( true );
 	}
 }
 
@@ -446,10 +533,17 @@ static void DestroyBody( rallyBody_t &entry ) {
 
 } // namespace
 
-extern "C" void SV_RallyPhysics_Init( float gravity ) {
-	if ( rallyWorld )
-		SV_RallyPhysics_Shutdown();
+/* The world (and the static map in it) is built when the first body is
+ * created: maps without props or Autoball pay neither the load time (about
+ * 170 ms on Riviera, 27,700 brush hulls) nor a Bullet query per trace. */
+static qboolean rallyWorldPending;
+static float rallyWorldGravity;
 
+static void BuildWorld( void ) {
+	float gravity = rallyWorldGravity;
+	int startTime = Sys_Milliseconds();
+
+	rallyWorldPending = qfalse;
 	rallyWorld = new rallyWorld_t();
 	rallyWorld->configuration = new btDefaultCollisionConfiguration();
 	rallyWorld->dispatcher = new btCollisionDispatcher( rallyWorld->configuration );
@@ -457,8 +551,8 @@ extern "C" void SV_RallyPhysics_Init( float gravity ) {
 	rallyWorld->solver = new btSequentialImpulseConstraintSolver();
 	rallyWorld->world = new btDiscreteDynamicsWorld( rallyWorld->dispatcher,
 		rallyWorld->broadphase, rallyWorld->solver, rallyWorld->configuration );
-	rallyWorld->world->setGravity( btVector3( 0.0f, 0.0f, -fabsf( gravity ) ) );
-	rallyWorld->world->getSolverInfo().m_numIterations = 12;
+	rallyWorld->world->setGravity( btVector3( 0.0f, 0.0f, -fabsf( gravity ) * RALLY_PHYSICS_INV_SCALE ) );
+	rallyWorld->world->getSolverInfo().m_numIterations = 20;
 	rallyWorld->world->getSolverInfo().m_splitImpulse = true;
 	rallyWorld->world->getSolverInfo().m_splitImpulsePenetrationThreshold = -0.04f;
 	rallyWorld->world->getSolverInfo().m_solverMode |= SOLVER_USE_2_FRICTION_DIRECTIONS;
@@ -467,12 +561,22 @@ extern "C" void SV_RallyPhysics_Init( float gravity ) {
 		rallyBodies[i] = rallyBody_t();
 	AddBrushWorld();
 	AddPatchWorld();
-	Com_Printf( "rally_bullet: initialized (Bullet 3.25, fixed %.2f Hz, gravity %.1f)\n",
-		1.0f / RALLY_PHYSICS_FIXED_STEP, -fabsf( gravity ) );
+	Com_Printf( "rally_bullet: initialized (Bullet 3.25, fixed %.2f Hz, gravity %.1f, %d ms)\n",
+		1.0f / RALLY_PHYSICS_FIXED_STEP, -fabsf( gravity ), Sys_Milliseconds() - startTime );
+}
+
+extern "C" void SV_RallyPhysics_Init( float gravity ) {
+	if ( rallyWorld )
+		SV_RallyPhysics_Shutdown();
+	for ( int i = 0; i < MAX_GENTITIES; i++ )
+		rallyBodies[i] = rallyBody_t();
+	rallyWorldGravity = gravity;
+	rallyWorldPending = qtrue;
 }
 
 extern "C" void SV_RallyPhysics_Shutdown( void ) {
 	int i;
+	rallyWorldPending = qfalse;
 	if ( !rallyWorld )
 		return;
 	for ( i = 0; i < MAX_GENTITIES; i++ )
@@ -510,9 +614,9 @@ static void ClampBodySpeeds( void ) {
 			continue;
 		velocity = entry.body->getLinearVelocity();
 		speedSquared = velocity.length2();
-		if ( speedSquared > entry.maxLinearSpeed * entry.maxLinearSpeed )
-			entry.body->setLinearVelocity( velocity *
-				( entry.maxLinearSpeed / sqrtf( speedSquared ) ) );
+		float maxSpeed = entry.maxLinearSpeed * RALLY_PHYSICS_INV_SCALE;
+		if ( speedSquared > maxSpeed * maxSpeed )
+			entry.body->setLinearVelocity( velocity * ( maxSpeed / sqrtf( speedSquared ) ) );
 	}
 }
 
@@ -538,6 +642,8 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 	btVector3 inertia( 0.0f, 0.0f, 0.0f );
 	btRigidBody::btRigidBodyConstructionInfo info( 0.0f, NULL, NULL );
 	float mass;
+	if ( !rallyWorld && rallyWorldPending && desc )
+		BuildWorld();
 	if ( !rallyWorld || !rallyWorld->world || !desc || entityNum < 0 || entityNum >= MAX_GENTITIES )
 		return qfalse;
 	if ( numVertices < 0 || numVertices > RALLY_PHYSICS_MAX_HULL_VERTS )
@@ -563,13 +669,15 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 		entry->shape, inertia );
 	info.m_restitution = ClampFloat( desc->restitution, 0.0f, 1.0f );
 	info.m_friction = ClampFloat( desc->friction, 0.0f, 2.0f );
-	info.m_rollingFriction = ClampFloat( desc->rollingFriction, 0.0f, 2.0f );
-	info.m_spinningFriction = ClampFloat( desc->spinningFriction, 0.0f, 2.0f );
+	/* rolling and spinning friction carry a length (torque = coefficient x
+	 * normal force): scale them with the world or they would act 32x stronger */
+	info.m_rollingFriction = ClampFloat( desc->rollingFriction, 0.0f, 2.0f ) * RALLY_PHYSICS_INV_SCALE;
+	info.m_spinningFriction = ClampFloat( desc->spinningFriction, 0.0f, 2.0f ) * RALLY_PHYSICS_INV_SCALE;
 	info.m_linearDamping = ClampFloat( desc->linearDamping, 0.0f, 1.0f );
 	info.m_angularDamping = ClampFloat( desc->angularDamping, 0.0f, 1.0f );
 	entry->body = new btRigidBody( info );
 	entry->body->setUserIndex( entityNum );
-	entry->body->setSleepingThresholds( 1.0f, 0.15f );
+	entry->body->setSleepingThresholds( SLEEP_LIN, SLEEP_ANG );
 	entry->body->setDeactivationTime( 0.5f );
 	/* A game ball must react to the very first touch after resting; Bullet's
 	 * island sleeping would otherwise freeze it between contacts. */
@@ -585,9 +693,9 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 		entry->shape->getAabb( btTransform::getIdentity(), aabbMin, aabbMax );
 		float minDimension = std::min( aabbMax.x() - aabbMin.x(),
 			std::min( aabbMax.y() - aabbMin.y(), aabbMax.z() - aabbMin.z() ) );
-		float ccdRadius = std::max( 0.05f, minDimension * 0.2f );
+		float ccdRadius = std::max( 0.05f * RALLY_PHYSICS_INV_SCALE, minDimension * 0.2f );
 		entry->body->setCcdSweptSphereRadius( ccdRadius );
-		entry->body->setCcdMotionThreshold( std::max( 0.1f, ccdRadius * 0.5f ) );
+		entry->body->setCcdMotionThreshold( std::max( 0.1f * RALLY_PHYSICS_INV_SCALE, minDimension ) );
 	}
 	rallyWorld->world->addRigidBody( entry->body );
 	return qtrue;
@@ -596,6 +704,7 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 extern "C" void SV_RallyPhysics_RemoveBody( int entityNum ) {
 	if ( entityNum < 0 || entityNum >= MAX_GENTITIES )
 		return;
+	WakeBodiesTouching( rallyBodies[entityNum].body );
 	DestroyBody( rallyBodies[entityNum] );
 }
 
@@ -612,7 +721,7 @@ extern "C" qboolean SV_RallyPhysics_GetBodyState( int entityNum,
 		entry->localOriginOffset ), state->origin );
 	QuaternionToAngles( transform.getRotation(), state->angles );
 	VectorFromBullet( entry->body->getLinearVelocity(), state->linearVelocity );
-	VectorFromBullet( entry->body->getAngularVelocity(), state->angularVelocity );
+	DirFromBullet( entry->body->getAngularVelocity(), state->angularVelocity );	/* rad/s */
 	state->sleeping = entry->body->getActivationState() == ISLAND_SLEEPING ? qtrue : qfalse;
 	return qtrue;
 }
@@ -633,6 +742,7 @@ extern "C" void SV_RallyPhysics_ResetBody( int entityNum, const vec3_t origin,
 		return;
 	if ( linearVelocity )
 		velocity = VectorToBullet( linearVelocity );
+	WakeBodiesTouching( entry->body );	/* whatever rested on it at the old spot */
 	AnglesToQuaternion( angles, rotation );
 	transform.setIdentity();
 	transform.setRotation( rotation );
@@ -715,7 +825,7 @@ static void StoreTraceResult( trace_t *trace, float fraction,
 	trace->fraction = fraction;
 	for ( i = 0; i < 3; i++ )
 		trace->endpos[i] = start[i] + fraction * ( end[i] - start[i] );
-	VectorFromBullet( normal, trace->plane.normal );
+	DirFromBullet( normal, trace->plane.normal );
 	VectorFromBullet( hitPoint, point );
 	trace->plane.dist = DotProduct( trace->plane.normal, point );
 	trace->plane.type = PlaneTypeForNormal( trace->plane.normal );
@@ -724,6 +834,93 @@ static void StoreTraceResult( trace_t *trace, float fraction,
 	trace->entityNum = entityNum;
 	if ( fraction <= 0.0f )
 		trace->startsolid = qtrue;
+}
+
+/* Bullet's ray and convex sweeps ignore a body the query starts in. This
+ * finds the most deeply overlapped allowed body at one transform. */
+class rallyOverlapCallback_t : public btCollisionWorld::ContactResultCallback {
+public:
+	int passEntityNum;
+	int contentMask;
+	int onlyEntity;
+	int entityNum;
+	btScalar deepest;
+
+	rallyOverlapCallback_t( int pass, int mask, int only ) : passEntityNum( pass ),
+		contentMask( mask ), onlyEntity( only ), entityNum( -1 ),
+		deepest( -0.5f * RALLY_PHYSICS_INV_SCALE ) {}	/* ignore mere touching */
+
+	bool needsCollision( btBroadphaseProxy *proxy ) const override {
+		int num;
+		if ( !TraceBodyAllowed( static_cast<const btCollisionObject *>( proxy->m_clientObject ),
+			passEntityNum, contentMask, &num ) )
+			return false;
+		return onlyEntity < 0 || num == onlyEntity;
+	}
+
+	btScalar addSingleResult( btManifoldPoint &cp, const btCollisionObjectWrapper *a,
+		int, int, const btCollisionObjectWrapper *b, int, int ) override {
+		const btCollisionObject *other = b->getCollisionObject();
+		int num;
+		if ( other->getUserIndex() == -2 )		/* the query object itself */
+			other = a->getCollisionObject();
+		if ( cp.getDistance() < deepest &&
+			TraceBodyAllowed( other, passEntityNum, contentMask, &num ) ) {
+			deepest = cp.getDistance();
+			entityNum = num;
+		}
+		return 0;
+	}
+};
+
+static int OverlappedBody( btCollisionShape *shape, const btTransform &transform,
+	int passEntityNum, int contentMask, int onlyEntity ) {
+	btCollisionObject query;
+	rallyOverlapCallback_t callback( passEntityNum, contentMask, onlyEntity );
+	query.setCollisionShape( shape );
+	query.setWorldTransform( transform );
+	query.setUserIndex( -2 );
+	rallyWorld->world->contactTest( &query, callback );
+	return callback.entityNum;
+}
+
+/* Car movement keeps today's behaviour: a car that a prop was pushed into
+ * must be able to drive out of it instead of getting stuck (allsolid).
+ * Everything else (shots, missiles, props, spawn traces) is told when it
+ * starts inside a prop, as with any other solid. */
+static qboolean WantsStartOverlap( int passEntityNum, int contentMask ) {
+	if ( passEntityNum >= 0 && passEntityNum < MAX_CLIENTS && !( contentMask & CONTENTS_CORPSE ) )
+		return qfalse;
+	return qtrue;
+}
+
+static void ApplyStartOverlap( btCollisionShape *shape, const btTransform &fromTransform,
+	const btTransform &toTransform, const vec3_t start, const vec3_t end,
+	int passEntityNum, int contentMask, qboolean *hit, trace_t *trace ) {
+	int startEntity, endEntity;
+	if ( !WantsStartOverlap( passEntityNum, contentMask ) )
+		return;
+	startEntity = OverlappedBody( shape, fromTransform, passEntityNum, contentMask, -1 );
+	if ( startEntity < 0 )
+		return;
+	if ( !*hit ) {
+		Com_Memset( trace, 0, sizeof( *trace ) );
+		trace->fraction = 1.0f;
+		VectorCopy( end, trace->endpos );
+		trace->entityNum = startEntity;
+		trace->contents = rallyBodies[startEntity].contents;
+		*hit = qtrue;
+	}
+	trace->startsolid = qtrue;
+	endEntity = OverlappedBody( shape, toTransform, passEntityNum, contentMask, startEntity );
+	if ( endEntity == startEntity ) {
+		/* never left the prop */
+		trace->allsolid = qtrue;
+		trace->fraction = 0.0f;
+		VectorCopy( start, trace->endpos );
+		trace->entityNum = startEntity;
+		trace->contents = rallyBodies[startEntity].contents;
+	}
 }
 
 }
@@ -744,29 +941,39 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 	from = VectorToBullet( start );
 	to = VectorToBullet( end );
 	if ( pointTrace ) {
+		qboolean hit = qfalse;
 		rallyRayTraceCallback_t callback( from, to, passEntityNum, contentMask );
+		btSphereShape point( 0.25f * RALLY_PHYSICS_INV_SCALE );
+		btTransform fromTransform, toTransform;
 		rallyWorld->world->rayTest( from, to, callback );
-		if ( !callback.hasHit() || !TraceBodyAllowed( callback.m_collisionObject,
-			passEntityNum, contentMask, &entityNum ) )
-			return qfalse;
-		StoreTraceResult( trace, callback.m_closestHitFraction,
-			callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
-			entityNum );
-		return qtrue;
+		if ( callback.hasHit() && TraceBodyAllowed( callback.m_collisionObject,
+			passEntityNum, contentMask, &entityNum ) ) {
+			StoreTraceResult( trace, callback.m_closestHitFraction,
+				callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
+				entityNum );
+			hit = qtrue;
+		}
+		fromTransform.setIdentity();
+		toTransform.setIdentity();
+		fromTransform.setOrigin( from );
+		toTransform.setOrigin( to );
+		ApplyStartOverlap( &point, fromTransform, toTransform, start, end,
+			passEntityNum, contentMask, &hit, trace );
+		return hit;
 	}
 	{
 		btVector3 centerOffset;
 		btBoxShape shape( btVector3(
-			std::max( 0.001f, ( maxs[0] - mins[0] ) * 0.5f ),
-			std::max( 0.001f, ( maxs[1] - mins[1] ) * 0.5f ),
-			std::max( 0.001f, ( maxs[2] - mins[2] ) * 0.5f ) ) );
+			std::max( 0.001f, ( maxs[0] - mins[0] ) * 0.5f * RALLY_PHYSICS_INV_SCALE ),
+			std::max( 0.001f, ( maxs[1] - mins[1] ) * 0.5f * RALLY_PHYSICS_INV_SCALE ),
+			std::max( 0.001f, ( maxs[2] - mins[2] ) * 0.5f * RALLY_PHYSICS_INV_SCALE ) ) );
 		btSphereShape sphere( shape.getHalfExtentsWithMargin().x() );
 		const btConvexShape *sweep = spherical ?
 			static_cast<const btConvexShape *>( &sphere ) : &shape;
 		btTransform fromTransform, toTransform;
-		centerOffset.setValue( ( maxs[0] + mins[0] ) * 0.5f,
-			( maxs[1] + mins[1] ) * 0.5f,
-			( maxs[2] + mins[2] ) * 0.5f );
+		centerOffset.setValue( ( maxs[0] + mins[0] ) * 0.5f * RALLY_PHYSICS_INV_SCALE,
+			( maxs[1] + mins[1] ) * 0.5f * RALLY_PHYSICS_INV_SCALE,
+			( maxs[2] + mins[2] ) * 0.5f * RALLY_PHYSICS_INV_SCALE );
 		offset = centerOffset;
 		from += offset;
 		to += offset;
@@ -775,15 +982,20 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 		fromTransform.setOrigin( from );
 		toTransform.setOrigin( to );
 		rallyConvexTraceCallback_t callback( from, to, passEntityNum, contentMask );
+		qboolean hit = qfalse;
 		rallyWorld->world->convexSweepTest( sweep, fromTransform,
 			toTransform, callback, 0.0f );
-		if ( !callback.hasHit() || !TraceBodyAllowed( callback.m_hitCollisionObject,
-			passEntityNum, contentMask, &entityNum ) )
-			return qfalse;
-		StoreTraceResult( trace, callback.m_closestHitFraction,
-			callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
-			entityNum );
-		return qtrue;
+		if ( callback.hasHit() && TraceBodyAllowed( callback.m_hitCollisionObject,
+			passEntityNum, contentMask, &entityNum ) ) {
+			StoreTraceResult( trace, callback.m_closestHitFraction,
+				callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
+				entityNum );
+			hit = qtrue;
+		}
+		ApplyStartOverlap( spherical ? static_cast<btCollisionShape *>( &sphere ) :
+			static_cast<btCollisionShape *>( &shape ), fromTransform, toTransform,
+			start, end, passEntityNum, contentMask, &hit, trace );
+		return hit;
 	}
 }
 
@@ -821,7 +1033,7 @@ extern "C" void SV_RallyPhysics_ApplyVehicleContact( int entityNum,
 	body = entry->body;
 	if ( !body || body->getInvMass() <= 0.0f )
 		return;
-	n = VectorToBullet( normal );
+	n = DirToBullet( normal );
 	if ( n.length2() < 1e-6f )
 		return;
 	n.normalize();

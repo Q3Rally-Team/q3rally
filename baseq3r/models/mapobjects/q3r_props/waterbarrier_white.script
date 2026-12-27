@@ -1,0 +1,12 @@
+rally_scripted_object
+{
+	model "models/mapobjects/q3r_props/waterbarrier_white.md3"
+	moveable 1
+	mass 600
+	elasticity 0.1
+	friction 1.0
+	health -1
+	mins -26 -7 0
+	maxs 26 7 22
+	hitsound "sound/props/water_barrier_hit.ogg"
+}

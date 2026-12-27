@@ -130,6 +130,11 @@ void G_RallyPhysics_RunFrame( void ) {
 			continue;
 		if ( !trap_RallyPhysicsGetBodyState( ent->s.number, &state ) )
 			continue;
+		/* a sleeping body does not move: leave the entity state alone so the
+		 * snapshot carries nothing for it (every prop used to change trTime
+		 * every frame, about 1.5 KB per snapshot with 100 props at rest) */
+		if ( state.sleeping && ent->physicsSleeping )
+			continue;
 		VectorCopy( state.origin, ent->s.pos.trBase );
 		VectorCopy( state.origin, ent->s.origin );
 		VectorCopy( state.origin, ent->r.currentOrigin );
@@ -138,8 +143,11 @@ void G_RallyPhysics_RunFrame( void ) {
 		VectorCopy( state.angles, ent->r.currentAngles );
 		VectorCopy( state.linearVelocity, ent->s.pos.trDelta );
 		VectorScale( state.angularVelocity, 57.2957795f, ent->s.apos.trDelta );
-		ent->s.pos.trTime = level.time;
-		ent->s.apos.trTime = level.time;
+		if ( state.sleeping ) {
+			/* exactly at rest: no velocity jitter left in the snapshot */
+			VectorClear( ent->s.pos.trDelta );
+			VectorClear( ent->s.apos.trDelta );
+		}
 		ent->physicsSleeping = state.sleeping;
 		trap_LinkEntity( ent );
 	}
@@ -413,6 +421,36 @@ qboolean SeekToSection( char **pointer, char *str ){
 	return qtrue;
 }
 
+/* hazard names used by scripts and the "hazard" map key */
+static int G_ScriptedObject_HazardByName( const char *name ) {
+	if ( !name || !name[0] || !Q_stricmp( name, "none" ) )
+		return HT_NOTHAZARD;
+	if ( !Q_stricmp( name, "explosive" ) || !Q_stricmp( name, "exp" ) )
+		return HT_EXPLOSIVE;
+	if ( !Q_stricmp( name, "oil" ) )
+		return HT_OIL;
+	if ( !Q_stricmp( name, "bio" ) || !Q_stricmp( name, "radiation" ) )
+		return HT_BIO;
+	if ( !Q_stricmp( name, "poison" ) )
+		return HT_POISON;
+	if ( !Q_stricmp( name, "fire" ) || !Q_stricmp( name, "flame" ) )
+		return HT_FIRE;
+	Com_Printf( "rally_scripted_object: unknown hazard '%s' (use explosive, oil, bio, poison, fire or none)\n", name );
+	return HT_NOTHAZARD;
+}
+
+/* the numbers of the old "type" key in the barrel scripts */
+static int G_ScriptedObject_HazardByLegacyType( int type ) {
+	switch ( type ) {
+	case 1: return HT_EXPLOSIVE;
+	case 2: return HT_POISON;
+	case 3: return HT_BIO;
+	case 4: return HT_FIRE;
+	case 5: return HT_OIL;
+	default: return HT_NOTHAZARD;
+	}
+}
+
 qboolean G_ParseScriptedObject( gentity_t *ent ){
 	char		*text_p;
 	int			len;
@@ -444,6 +482,12 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 	ent->health = 0;
 	ent->maxHealth = 0;
 	ent->s.modelindex = 0;
+	ent->propHitSound = 0;
+	ent->propDestroySound = 0;
+	ent->propHazard = HT_NOTHAZARD;
+	ent->propLastAttacker = -1;
+	ent->propResetMs = 0;
+	ent->propRespawnMs = 0;
 
 	if (!ent->script || ent->script[0] == 0){
 		/* A direct model key is enough for a basic map-authored physics prop. */
@@ -513,10 +557,22 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 			}
 
 			ent->s.weapon = atoi(token);
+			/* legacy hazard numbering; a "hazard" line wins */
+			if ( ent->propHazard == HT_NOTHAZARD )
+				ent->propHazard = G_ScriptedObject_HazardByLegacyType( ent->s.weapon );
 
 			continue;
 		}
+		else if ( !Q_stricmp( token, "hazard" ) ){
+			token = COM_Parse( &text_p );
+			if ( !token )
+				break;
+			ent->propHazard = G_ScriptedObject_HazardByName( token );
+			continue;
+		}
 		else if ( !Q_stricmp( token, "model" ) ){
+			/* drawn by the client; collision is the script's mins/maxs box
+			   unless the map sets a model key (convex hull) */
 			COM_Parse( &text_p );
 		}
 		else if ( !Q_stricmp( token, "deadmodel" ) ){
@@ -591,7 +647,10 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 			continue;
 		}
 		else if ( !Q_stricmp( token, "hitsound" ) ){
-			COM_Parse( &text_p );
+			token = COM_Parse( &text_p );
+			if ( token && token[0] )
+				ent->propHitSound = G_SoundIndex( token );
+			continue;
 		}
 		else if ( !Q_stricmp( token, "presound" ) ){
 			COM_Parse( &text_p );
@@ -600,7 +659,10 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 			COM_Parse( &text_p );
 		}
 		else if ( !Q_stricmp( token, "destroysound" ) ){
-			COM_Parse( &text_p );
+			token = COM_Parse( &text_p );
+			if ( token && token[0] )
+				ent->propDestroySound = G_SoundIndex( token );
+			continue;
 		}
 		else if ( !Q_stricmp( token, "gibs" ) ) {
 			/* skip gibs part of script (it is only used client side) */
@@ -636,10 +698,34 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 	return qtrue;
 }
 
+/* Wakes the props touching this one (a crate stacked on it). Bullet does this
+ * itself in RemoveBody/ResetBody; the legacy solver needs it here. */
+static void G_ScriptedObject_WakeNeighbours( gentity_t *self ) {
+	int touch[MAX_GENTITIES];
+	vec3_t mins, maxs;
+	int i, num;
+
+	if ( G_RallyPhysics_Enabled() )
+		return;
+	VectorSubtract( self->r.absmin, tv( 2, 2, 2 ), mins );
+	VectorAdd( self->r.absmax, tv( 2, 2, 2 ), maxs );
+	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+	for ( i = 0; i < num; i++ ) {
+		gentity_t *other = &g_entities[touch[i]];
+		if ( other != self && other->s.eType == ET_SCRIPTED && other->moveable )
+			G_RallyObject_Wake( other );
+	}
+}
+
+static void G_ScriptedObject_Explode( gentity_t *self, gentity_t *attacker );
+
 void G_ScriptedObject_Destroy( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod ){
 	if (g_developer.integer) Com_Printf("Destroying scripted map object %s\n", self->classname);
+	if ( self->s.eFlags & EF_DEAD )
+		return;
 	if ( G_RallyPhysics_Enabled() )
 		trap_RallyPhysicsRemoveBody( self->s.number );
+	G_ScriptedObject_WakeNeighbours( self );
 
 	self->s.eFlags |= EF_DEAD;
 	self->takedamage = qfalse;
@@ -647,7 +733,19 @@ void G_ScriptedObject_Destroy( gentity_t *self, gentity_t *inflictor, gentity_t 
 	self->r.contents = 0;
 	self->think = NULL;
 	self->nextthink = 0;
+	self->propDeadSince = level.time;
+	self->propLeakUntil = 0;
+	VectorClear( self->s.pos.trDelta );
+	VectorClear( self->s.apos.trDelta );
+	if ( attacker && attacker->client )
+		self->propLastAttacker = attacker->s.number;
+	if ( self->propDestroySound )
+		G_AddEvent( self, EV_GENERAL_SOUND, self->propDestroySound );
 	trap_LinkEntity( self );
+
+	/* last: the blast may destroy other props in turn */
+	if ( self->propHazard == HT_EXPLOSIVE )
+		G_ScriptedObject_Explode( self, attacker );
 }
 
 static float G_ScriptedObject_VehicleContactInverseMass( gentity_t *vehicle ) {
@@ -698,6 +796,342 @@ static void G_ScriptedObject_ApplyVehicleCounterImpulse( gentity_t *vehicle,
 	VectorCopy( body->v, vehicle->s.pos.trDelta );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Roadside behaviour: sounds, hazards, reset                          */
+/* ------------------------------------------------------------------ */
+
+#define PROP_SOUND_MIN_SPEED		120.0f	/* u/s: softer contacts make no sound */
+#define PROP_SOUND_INTERVAL			180		/* ms between two hit sounds of one prop */
+#define PROP_BOUNCE_SOUND_DV		300.0f	/* u/s velocity change that counts as a bounce */
+#define PROP_DAMAGE_MIN_SPEED		150.0f	/* u/s: ramming below this does no damage */
+#define PROP_DAMAGE_PER_SPEED		0.1f	/* damage per u/s above that */
+#define PROP_DAMAGE_INTERVAL		200
+#define PROP_LEAK_MIN_SPEED			250.0f	/* u/s: a ram this hard makes a barrel leak */
+#define PROP_LEAK_TIME				4000	/* ms a barrel leaks after a hit */
+#define PROP_LEAK_INTERVAL			600		/* ms between two puddles or fires */
+#define PROP_POISON_INTERVAL		200
+#define PROP_POISON_DAMAGE			6
+#define PROP_POISON_RADIUS			160.0f
+#define PROP_EXPLOSION_DAMAGE		100
+#define PROP_EXPLOSION_RADIUS		200.0f
+#define PROP_RESET_NEAR				900.0f	/* no reset while a player is this close */
+#define PROP_RESET_MOVED			16.0f	/* units away from home that count as moved */
+#define PROP_RESET_TURNED			20.0f	/* degrees of tilt or turn that count as moved */
+#define PROP_CONTACT_GAP			300		/* ms without car contact that end a push */
+
+void G_ScriptedObject_Think( gentity_t *self );
+
+static qboolean G_ScriptedObject_IsBall( const gentity_t *ent ) {
+	return ent->classname && !Q_stricmp( ent->classname, "autoball_ball" );
+}
+
+static void G_ScriptedObject_HitSound( gentity_t *self, float speed ) {
+	if ( !self->propHitSound || speed < PROP_SOUND_MIN_SPEED || level.time < self->propHitSoundTime )
+		return;
+	G_AddEvent( self, EV_GENERAL_SOUND, self->propHitSound );
+	self->propHitSoundTime = level.time + PROP_SOUND_INTERVAL;
+}
+
+/* A hard hit (ram, shot) makes a hazard barrel leak for a while. */
+void G_ScriptedObject_Disturb( gentity_t *ent, gentity_t *attacker, float strength ) {
+	if ( !ent || ent->s.eType != ET_SCRIPTED || ( ent->s.eFlags & EF_DEAD ) )
+		return;
+	ent->propLastTouchTime = level.time;
+	ent->propRestSince = 0;
+	if ( attacker && attacker->client )
+		ent->propLastAttacker = attacker->s.number;
+	if ( strength < PROP_LEAK_MIN_SPEED )
+		return;
+	switch ( ent->propHazard ) {
+	case HT_OIL:
+	case HT_BIO:
+	case HT_POISON:
+	case HT_FIRE:
+		if ( ent->propLeakUntil < level.time )
+			ent->propLeakNext = level.time;
+		ent->propLeakUntil = level.time + PROP_LEAK_TIME;
+		break;
+	default:
+		break;
+	}
+}
+
+/* Car contact with any prop, static or dynamic: sound, leak, ramming damage. */
+static void G_ScriptedObject_VehicleImpact( gentity_t *self, gentity_t *other, trace_t *trace,
+		const vec3_t vehicleVelocity ) {
+	vec3_t normal, relative;
+	float speed;
+
+	if ( !other->client || ( self->s.eFlags & EF_DEAD ) || G_ScriptedObject_IsBall( self ) )
+		return;
+	VectorCopy( trace->plane.normal, normal );
+	if ( VectorNormalize( normal ) == 0.0f )
+		return;
+	/* the normal points from the car into the prop */
+	VectorSubtract( self->s.pos.trDelta, vehicleVelocity, relative );
+	speed = -DotProduct( relative, normal );
+	if ( speed <= 0.0f )
+		return;
+
+	/* a car pushing a prop touches it every frame: one sound for the push,
+	 * another only when the car hits it clearly harder */
+	if ( level.time - self->propContactTime > PROP_CONTACT_GAP ||
+		speed > self->propContactSoundSpeed * 1.5f + 50.0f ) {
+		if ( self->propHitSound && speed >= PROP_SOUND_MIN_SPEED && level.time >= self->propHitSoundTime )
+			self->propContactSoundSpeed = speed;
+		G_ScriptedObject_HitSound( self, speed );
+	}
+	self->propContactTime = level.time;
+	G_ScriptedObject_Disturb( self, other, speed );
+	if ( self->maxHealth > 0 && self->health > 0 && speed > PROP_DAMAGE_MIN_SPEED &&
+		level.time >= self->propDamageTime ) {
+		int damage = (int)( ( speed - PROP_DAMAGE_MIN_SPEED ) * PROP_DAMAGE_PER_SPEED );
+		self->propDamageTime = level.time + PROP_DAMAGE_INTERVAL;
+		if ( damage > 0 )
+			G_Damage( self, other, other, NULL, trace->endpos, damage,
+				DAMAGE_NO_KNOCKBACK, MOD_VEHICLE_COLLISION );
+	}
+}
+
+/* ground point below a prop, for puddles and fires */
+static void G_ScriptedObject_Ground( gentity_t *self, vec3_t out ) {
+	trace_t trace;
+	vec3_t end;
+	VectorCopy( self->r.currentOrigin, end );
+	end[2] += self->r.mins[2] - 64.0f;
+	trap_Trace( &trace, self->r.currentOrigin, NULL, NULL, end, self->s.number, MASK_SOLID );
+	VectorCopy( trace.endpos, out );
+	out[2] += 2.0f;
+}
+
+static void G_ScriptedObject_Explode( gentity_t *self, gentity_t *attacker ) {
+	gentity_t *blast, *credit;
+	vec3_t center, ground, spot;
+	int i;
+
+	VectorAdd( self->r.mins, self->r.maxs, center );
+	VectorMA( self->r.currentOrigin, 0.5f, center, center );
+	blast = G_TempEntity( center, EV_HAZARD );
+	blast->s.weapon = HT_EXPLOSIVE;
+
+	/* whoever set it off gets the credit */
+	credit = self;
+	if ( attacker && attacker->client )
+		credit = attacker;
+	else if ( self->propLastAttacker >= 0 && self->propLastAttacker < MAX_CLIENTS &&
+		g_entities[self->propLastAttacker].inuse )
+		credit = &g_entities[self->propLastAttacker];
+	G_RadiusDamage( center, credit, PROP_EXPLOSION_DAMAGE, PROP_EXPLOSION_RADIUS, self,
+		MOD_BREAKABLE_SPLASH );
+
+	/* burning fuel around the spot */
+	G_ScriptedObject_Ground( self, ground );
+	CreateFireHazard( self, ground );
+	for ( i = 0; i < 3; i++ ) {
+		VectorCopy( ground, spot );
+		spot[0] += crandom() * 48.0f;
+		spot[1] += crandom() * 48.0f;
+		CreateFireHazard( self, spot );
+	}
+}
+
+static void G_ScriptedObject_Leak( gentity_t *self ) {
+	vec3_t ground;
+
+	if ( self->propLeakUntil <= level.time || ( self->s.eFlags & EF_DEAD ) )
+		return;
+	if ( self->propHazard == HT_POISON && level.time >= self->propPoisonNext ) {
+		G_RadiusDamage_NoKnockBack( self->r.currentOrigin, self, PROP_POISON_DAMAGE,
+			PROP_POISON_RADIUS, self, MOD_POISON );
+		self->propPoisonNext = level.time + PROP_POISON_INTERVAL;
+	}
+	if ( level.time < self->propLeakNext )
+		return;
+	self->propLeakNext = level.time + PROP_LEAK_INTERVAL;
+	G_ScriptedObject_Ground( self, ground );
+	switch ( self->propHazard ) {
+	case HT_OIL:
+		CreateOilHazard( self, ground );
+		break;
+	case HT_BIO:
+		CreateBioHazard( self, ground );
+		break;
+	case HT_POISON:
+		CreatePoisonCloudHazard( self, self->r.currentOrigin );
+		break;
+	case HT_FIRE:
+		CreateFireHazard( self, ground );
+		break;
+	default:
+		break;
+	}
+}
+
+static qboolean G_ScriptedObject_PlayerNear( const vec3_t a, const vec3_t b ) {
+	int i;
+	float limit = PROP_RESET_NEAR * PROP_RESET_NEAR;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		gentity_t *player = &g_entities[i];
+		if ( !player->inuse || !player->client || player->client->pers.connected != CON_CONNECTED )
+			continue;
+		if ( player->client->sess.sessionTeam == TEAM_SPECTATOR )
+			continue;
+		if ( DistanceSquared( player->r.currentOrigin, a ) < limit ||
+			DistanceSquared( player->r.currentOrigin, b ) < limit )
+			return qtrue;
+	}
+	return qfalse;
+}
+
+/* nothing (car, other prop) in the way at home */
+static qboolean G_ScriptedObject_HomeFree( gentity_t *self ) {
+	int list[64], count, i;
+	vec3_t mins, maxs;
+	VectorAdd( self->propHome, self->r.mins, mins );
+	VectorAdd( self->propHome, self->r.maxs, maxs );
+	for ( i = 0; i < 3; i++ ) {
+		mins[i] -= 4.0f;
+		maxs[i] += 4.0f;
+	}
+	count = trap_EntitiesInBox( mins, maxs, list, 64 );
+	for ( i = 0; i < count; i++ ) {
+		gentity_t *other = &g_entities[list[i]];
+		if ( other == self || !other->inuse )
+			continue;
+		if ( other->client || ( other->s.eType == ET_SCRIPTED && other->r.contents ) )
+			return qfalse;
+	}
+	return qtrue;
+}
+
+static void G_ScriptedObject_PlaceAtHome( gentity_t *self ) {
+	G_ScriptedObject_WakeNeighbours( self );	/* whatever rested on it where it was */
+	VectorCopy( self->propHome, self->s.pos.trBase );
+	VectorCopy( self->propHome, self->s.origin );
+	VectorCopy( self->propHome, self->r.currentOrigin );
+	VectorCopy( self->propHomeAngles, self->s.apos.trBase );
+	VectorCopy( self->propHomeAngles, self->s.angles );
+	VectorCopy( self->propHomeAngles, self->r.currentAngles );
+	VectorClear( self->s.pos.trDelta );
+	VectorClear( self->s.apos.trDelta );
+	VectorClear( self->angularMomentum );
+	VectorClear( self->propPrevVelocity );
+	self->s.pos.trTime = level.time;
+	self->s.apos.trTime = level.time;
+	/* no interpolation from where it lay to home */
+	self->s.eFlags ^= EF_TELEPORT_BIT;
+	if ( G_RallyPhysics_Enabled() ) {
+		trap_RallyPhysicsResetBody( self->s.number, self->propHome, self->propHomeAngles, vec3_origin );
+	} else {
+		self->physicsSleeping = qtrue;
+		self->physicsGrounded = qtrue;
+		self->nextthink = 0;
+	}
+	self->propRestSince = 0;
+	self->propLeakUntil = 0;
+	self->propLastTouchTime = level.time;
+	trap_LinkEntity( self );
+}
+
+static void G_ScriptedObject_Respawn( gentity_t *self ) {
+	self->s.eFlags &= ~EF_DEAD;
+	self->r.contents = CONTENTS_BODY;
+	self->health = self->maxHealth;
+	self->takedamage = qtrue;
+	self->moveable = self->propMoveable;
+	self->think = ( self->moveable && !G_RallyPhysics_Enabled() ) ? G_ScriptedObject_Think : NULL;
+	VectorCopy( self->propHome, self->s.pos.trBase );
+	VectorCopy( self->propHomeAngles, self->s.apos.trBase );
+	if ( G_RallyPhysics_Enabled() )
+		G_RallyPhysics_CreateEntity( self );
+	G_ScriptedObject_PlaceAtHome( self );
+}
+
+static qboolean G_ScriptedObject_AwayFromHome( gentity_t *self ) {
+	int i;
+	if ( DistanceSquared( self->r.currentOrigin, self->propHome ) > PROP_RESET_MOVED * PROP_RESET_MOVED )
+		return qtrue;
+	for ( i = 0; i < 3; i++ ) {
+		if ( Q_fabs( AngleSubtract( self->r.currentAngles[i], self->propHomeAngles[i] ) ) > PROP_RESET_TURNED )
+			return qtrue;
+	}
+	return qfalse;
+}
+
+static void G_ScriptedObject_UpdateReset( gentity_t *self ) {
+	qboolean resting;
+
+	if ( self->s.eFlags & EF_DEAD ) {
+		if ( self->propRespawnMs > 0 && level.time - self->propDeadSince >= self->propRespawnMs &&
+			!G_ScriptedObject_PlayerNear( self->propHome, self->propHome ) &&
+			G_ScriptedObject_HomeFree( self ) )
+			G_ScriptedObject_Respawn( self );
+		return;
+	}
+	if ( !self->moveable )
+		return;
+
+	resting = self->physicsSleeping ||
+		( VectorLengthSquared( self->s.pos.trDelta ) < 25.0f &&
+		  VectorLengthSquared( self->s.apos.trDelta ) < 25.0f );
+
+	/* a prop that settles or tips over by itself after spawning keeps that
+	   as its home instead of being reset into the same unstable pose */
+	if ( !self->propHomeSettled ) {
+		if ( self->propLastTouchTime != self->propSpawnTime ) {
+			self->propHomeSettled = qtrue;	/* hit before it settled: keep the placed spot */
+		} else if ( resting && level.time - self->propSpawnTime >= 1500 ) {
+			VectorCopy( self->r.currentOrigin, self->propHome );
+			VectorCopy( self->r.currentAngles, self->propHomeAngles );
+			self->propHomeSettled = qtrue;
+		}
+		return;
+	}
+
+	if ( self->propResetMs <= 0 || !G_ScriptedObject_AwayFromHome( self ) ) {
+		self->propRestSince = 0;
+		return;
+	}
+	if ( resting ) {
+		if ( !self->propRestSince )
+			self->propRestSince = level.time;
+	} else {
+		self->propRestSince = 0;
+	}
+	/* resting long enough away from home, or left alone twice as long (it may
+	   have fallen off the map and still be falling) */
+	if ( ( self->propRestSince && level.time - self->propRestSince >= self->propResetMs ) ||
+		level.time - self->propLastTouchTime >= 2 * self->propResetMs ) {
+		if ( !G_ScriptedObject_PlayerNear( self->r.currentOrigin, self->propHome ) &&
+			G_ScriptedObject_HomeFree( self ) )
+			G_ScriptedObject_PlaceAtHome( self );
+	}
+}
+
+/* Every server frame, after the physics step. */
+void G_ScriptedObjects_RunFrame( void ) {
+	int i;
+	for ( i = MAX_CLIENTS; i < level.num_entities; i++ ) {
+		gentity_t *ent = &g_entities[i];
+		if ( !ent->inuse || ent->s.eType != ET_SCRIPTED || !ent->propHomeSet || G_ScriptedObject_IsBall( ent ) )
+			continue;
+
+		/* bounces off the map (Bullet does not report them) */
+		if ( ent->moveable && !( ent->s.eFlags & EF_DEAD ) ) {
+			vec3_t delta;
+			float dv;
+			VectorSubtract( ent->s.pos.trDelta, ent->propPrevVelocity, delta );
+			dv = VectorLength( delta );
+			VectorCopy( ent->s.pos.trDelta, ent->propPrevVelocity );
+			if ( dv >= PROP_BOUNCE_SOUND_DV && level.time - ent->propLastTouchTime > 150 )
+				G_ScriptedObject_HitSound( ent, dv );
+		}
+		G_ScriptedObject_Leak( ent );
+		G_ScriptedObject_UpdateReset( ent );
+	}
+}
+
 void G_ScriptedObject_TouchWithVelocity ( gentity_t *self, gentity_t *other, trace_t *trace,
 		vec3_t vehicleVelocity ) {
 	vec3_t		relativeVelocity;
@@ -712,7 +1146,10 @@ void G_ScriptedObject_TouchWithVelocity ( gentity_t *self, gentity_t *other, tra
 	vec3_t	carDeltaVelocity;
 	vec3_t	objectImpulse;
 
-	if ( !self->moveable || !other || !trace )
+	if ( !other || !trace )
+		return;
+	G_ScriptedObject_VehicleImpact( self, other, trace, vehicleVelocity );
+	if ( !self->moveable || ( self->s.eFlags & EF_DEAD ) )
 		return;
 	G_RallyObject_Wake( self );
 	G_Autoball_BallTouched( self, other );
@@ -1082,6 +1519,28 @@ void G_ApplyScriptedObjectMapProperties( gentity_t *ent ) {
 		if ( !G_SpawnString( "collision_shape", NULL, &mapValue ) || !mapValue || !mapValue[0] )
 			ent->collisionShape = RALLY_PHYSICS_SHAPE_SPHERE;
 	}
+	/* sounds and hazard (override the script) */
+	if ( G_SpawnString( "hitsound", NULL, &mapValue ) && mapValue && mapValue[0] )
+		ent->propHitSound = Q_stricmp( mapValue, "none" ) ? G_SoundIndex( mapValue ) : 0;
+	if ( G_SpawnString( "destroysound", NULL, &mapValue ) && mapValue && mapValue[0] )
+		ent->propDestroySound = Q_stricmp( mapValue, "none" ) ? G_SoundIndex( mapValue ) : 0;
+	if ( G_SpawnString( "hazard", NULL, &mapValue ) && mapValue && mapValue[0] )
+		ent->propHazard = G_ScriptedObject_HazardByName( mapValue );
+	/* reset: moved props go home after resting this long, destroyed ones come
+	   back; defaults depend on the final physics mode and health */
+	if ( G_SpawnString( "reset_time", NULL, &mapValue ) && mapValue && mapValue[0] &&
+		G_SpawnFloat( "reset_time", "0", &floatValue ) ) {
+		ent->propResetMs = (int)( Com_Clamp( 0.0f, 3600.0f, floatValue ) * 1000.0f );
+	} else {
+		ent->propResetMs = ent->moveable ? 20000 : 0;
+	}
+	if ( G_SpawnString( "respawn_time", NULL, &mapValue ) && mapValue && mapValue[0] &&
+		G_SpawnFloat( "respawn_time", "0", &floatValue ) ) {
+		ent->propRespawnMs = (int)( Com_Clamp( 0.0f, 3600.0f, floatValue ) * 1000.0f );
+	} else {
+		ent->propRespawnMs = ent->maxHealth > 0 ? 30000 : 0;
+	}
+
 	if ( ent->mass < 1 ) ent->mass = 1;
 	if ( ent->mass > 100000 ) ent->mass = 100000;
 	ent->elasticity = Com_Clamp( 0.0f, 1.0f, ent->elasticity );
@@ -1161,25 +1620,127 @@ void G_ScriptedObject_ApplyWeaponImpact( gentity_t *target, gentity_t *inflictor
 	trap_RallyPhysicsApplyImpulse( target->s.number, impactPoint, impulse );
 }
 
-static void G_ScriptedObject_DropToFloor( gentity_t *ent ) {
-	trace_t trace;
+static void G_ScriptedObject_DropTrace( gentity_t *ent, const vec3_t start, trace_t *trace ) {
 	vec3_t end;
 
-	VectorCopy( ent->s.origin, end );
+	VectorCopy( start, end );
 	end[2] -= 4096.0f;
 	if ( ent->collisionHullVerts && ent->collisionHullVertCount >= 4 ) {
-		trap_TraceConvex( &trace, ent->s.origin, ent->collisionHullMins,
+		trap_TraceConvex( trace, start, ent->collisionHullMins,
 			ent->collisionHullMaxs, end, ent->collisionHullVerts,
 			ent->collisionHullVertCount, ent->s.apos.trBase,
 			ent->s.number, MASK_PLAYERSOLID );
 	} else {
-		trap_Trace( &trace, ent->s.origin, ent->r.mins, ent->r.maxs, end,
+		trap_Trace( trace, start, ent->r.mins, ent->r.maxs, end,
 			ent->s.number, MASK_PLAYERSOLID );
+	}
+}
+
+static void G_ScriptedObject_DropToFloor( gentity_t *ent ) {
+	trace_t trace;
+	vec3_t start;
+
+	G_ScriptedObject_DropTrace( ent, ent->s.origin, &trace );
+	if ( trace.startsolid ) {
+		/* placed a little into the floor (or a stack): a trace from inside
+		 * the brush does not stop at its surface and would put the prop below
+		 * the world. Start again from just above the object's own height. */
+		VectorCopy( ent->s.origin, start );
+		start[2] += ent->r.maxs[2] - ent->r.mins[2] + 2.0f;
+		G_ScriptedObject_DropTrace( ent, start, &trace );
+		if ( trace.startsolid || trace.fraction >= 1.0f ) {
+			ent->s.groundEntityNum = ENTITYNUM_NONE;
+			G_SetOrigin( ent, ent->s.origin );	/* leave it where it was placed */
+			return;
+		}
+	}
+	if ( trace.fraction >= 1.0f ) {
+		/* nothing below at all: keep the placed position */
+		ent->s.groundEntityNum = ENTITYNUM_NONE;
+		G_SetOrigin( ent, ent->s.origin );
+		return;
 	}
 
 	/* Preserve the ordinary mover-ground relationship used by map props. */
 	ent->s.groundEntityNum = trace.entityNum;
 	G_SetOrigin( ent, trace.endpos );
+}
+
+/*
+Ready-made roadside objects: rally_prop_<name> is a rally_scripted_object
+with that template. The old rally_misc_* names from the first entity list
+map onto the same templates. Map keys still override everything.
+*/
+typedef struct {
+	const char *classname;
+	const char *script;
+} scriptedPreset_t;
+
+static const scriptedPreset_t scriptedPresets[] = {
+	{ "rally_prop_barrel01",		"models/mapobjects/barrels/barrel01" },
+	{ "rally_prop_barrel02",		"models/mapobjects/barrels/barrel02" },
+	{ "rally_prop_barrel03",		"models/mapobjects/barrels/barrel03" },
+	{ "rally_prop_barrel_311",		"models/mapobjects/barrels/barrel_311" },
+	{ "rally_prop_barrel_def",		"models/mapobjects/barrels/barrel_def" },
+	{ "rally_prop_barrel_q3r",		"models/mapobjects/barrels/barrel_q3r" },
+	{ "rally_prop_barrel_exp",		"models/mapobjects/barrels/barrel_exp" },
+	{ "rally_prop_barrel_oil",		"models/mapobjects/barrels/barrel_oil" },
+	{ "rally_prop_barrel_bio",		"models/mapobjects/barrels/barrel_bio" },
+	{ "rally_prop_barrel_poison",	"models/mapobjects/barrels/barrel_poison" },
+	{ "rally_prop_barrel_flame",	"models/mapobjects/barrels/barrel_flame" },
+	{ "rally_prop_cone01",			"models/mapobjects/cones/cone01" },
+	{ "rally_prop_cone02",			"models/mapobjects/cones/cone02" },
+	{ "rally_prop_cone03",			"models/mapobjects/cones/cone03" },
+	{ "rally_prop_cone04",			"models/mapobjects/cones/cone04" },
+	{ "rally_prop_cone05",			"models/mapobjects/cones/cone05" },
+	{ "rally_prop_pylon01",			"models/mapobjects/pylons/pylon01" },
+	{ "rally_prop_pylon02",			"models/mapobjects/pylons/pylon02" },
+	{ "rally_prop_pylon03",			"models/mapobjects/pylons/pylon03" },
+	{ "rally_prop_pylon04",			"models/mapobjects/pylons/pylon04" },
+	{ "rally_prop_pylon_movable",	"models/mapobjects/pylons/pylon_movable" },
+	{ "rally_prop_woodpole",		"models/mapobjects/woodpole/polew" },
+	{ "rally_prop_cactus",			"models/mapobjects/cactus/cactus" },
+	{ "rally_prop_haybale",					"models/mapobjects/q3r_props/haybale" },
+	{ "rally_prop_haybale_round",			"models/mapobjects/q3r_props/haybale_round" },
+	{ "rally_prop_tyre",					"models/mapobjects/q3r_props/tyre" },
+	{ "rally_prop_tyrestack",				"models/mapobjects/q3r_props/tyrestack" },
+	{ "rally_prop_tyrestack_painted",		"models/mapobjects/q3r_props/tyrestack_painted" },
+	{ "rally_prop_waterbarrier_red",		"models/mapobjects/q3r_props/waterbarrier_red" },
+	{ "rally_prop_waterbarrier_white",		"models/mapobjects/q3r_props/waterbarrier_white" },
+	{ "rally_prop_chevron_left",			"models/mapobjects/q3r_props/chevron_left" },
+	{ "rally_prop_chevron_right",			"models/mapobjects/q3r_props/chevron_right" },
+	{ "rally_prop_crate",					"models/mapobjects/q3r_props/crate" },
+	/* legacy names */
+	{ "rally_misc_cone",			"models/mapobjects/cones/cone01" },
+	{ "rally_misc_pylon",			"models/mapobjects/pylons/pylon01" },
+	{ "rally_misc_barreloil",		"models/mapobjects/barrels/barrel_oil" },
+	{ "rally_misc_barrelexp",		"models/mapobjects/barrels/barrel_exp" },
+	{ "rally_misc_barrelbio",		"models/mapobjects/barrels/barrel_bio" },
+	{ "rally_misc_barrelpoison",	"models/mapobjects/barrels/barrel_poison" },
+	{ "rally_misc_barrelq3r",		"models/mapobjects/barrels/barrel_q3r" },
+	{ "rally_misc_barrel311",		"models/mapobjects/barrels/barrel_311" },
+	{ "rally_misc_barreldef",		"models/mapobjects/barrels/barrel_def" },
+	{ "rally_misc_barrel01",		"models/mapobjects/barrels/barrel01" },
+	{ "rally_misc_barrel02",		"models/mapobjects/barrels/barrel02" },
+	{ "rally_misc_barrel03",		"models/mapobjects/barrels/barrel03" },
+	{ NULL, NULL }
+};
+
+void SP_rally_scripted_object( gentity_t *ent );
+
+qboolean G_ScriptedObject_SpawnPreset( gentity_t *ent ) {
+	const scriptedPreset_t *preset;
+	if ( !ent->classname )
+		return qfalse;
+	for ( preset = scriptedPresets; preset->classname; preset++ ) {
+		if ( !Q_stricmp( preset->classname, ent->classname ) ) {
+			if ( !ent->script || !ent->script[0] )
+				ent->script = G_NewString( preset->script );
+			SP_rally_scripted_object( ent );
+			return qtrue;
+		}
+	}
+	return qfalse;
 }
 
 void SP_rally_scripted_object( gentity_t *ent ){
@@ -1280,6 +1841,18 @@ void G_ScriptedObject_FinishSpawn( gentity_t *ent ){
 			ent->s.apos.trBase[2], ent->r.mins[0], ent->r.mins[1], ent->r.mins[2],
 			ent->r.maxs[0], ent->r.maxs[1], ent->r.maxs[2] );
 	}
+
+	/* home for the reset (it settles once, see G_ScriptedObject_UpdateReset) */
+	ent->propMoveable = ent->moveable;
+	VectorCopy( ent->s.pos.trBase, ent->propHome );
+	VectorCopy( ent->s.apos.trBase, ent->propHomeAngles );
+	VectorCopy( ent->s.pos.trDelta, ent->propPrevVelocity );
+	ent->propSpawnTime = level.time;
+	ent->propLastTouchTime = level.time;
+	ent->propHomeSettled = ent->moveable ? qfalse : qtrue;
+	ent->propRestSince = 0;
+	ent->propLeakUntil = 0;
+	ent->propHomeSet = qtrue;
 
 	/* Link entity into world */
 	trap_LinkEntity (ent);

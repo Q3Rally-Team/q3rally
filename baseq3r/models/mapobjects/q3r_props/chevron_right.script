@@ -1,0 +1,11 @@
+rally_scripted_object
+{
+	model "models/mapobjects/q3r_props/chevron_right.md3"
+	moveable 1
+	mass 12
+	elasticity 0.2
+	health -1
+	mins -6 -10 0
+	maxs 6 10 34
+	hitsound "sound/props/sign_hit.ogg"
+}

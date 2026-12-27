@@ -5,7 +5,7 @@ rally_scripted_object
 	mass 40
 	elasticity 0.1
 	health -1
-	mins -4 -4 -8
-	maxs 4 4 8
-	hitsound "sound/misc/menu1.wav" //change this
+	mins -18 -5.5 0
+	maxs 18 5.5 78
+	hitsound "sound/autoball/hit_soft.ogg"
 }

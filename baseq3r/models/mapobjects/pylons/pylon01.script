@@ -7,6 +7,6 @@ rally_scripted_object
 	elasticity 0.6
 	health -1
 	mins -2 -2 0
-	maxs 2 2 30
-	hitsound "sound/plastic/plastichit.wav"
+	maxs 2 2 28
+	hitsound "sound/plastic/plastichit.ogg"
 }

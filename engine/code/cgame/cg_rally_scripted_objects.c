@@ -141,7 +141,9 @@ qboolean CG_ParseScriptedObject( centity_t *cent, const char *scriptName ){
 
 //		Com_Printf("Found token: %s\n", token);
 
-		if ( !Q_stricmp( token, "type" ) ){
+		/* server-side settings: skip their value */
+		if ( !Q_stricmp( token, "type" ) || !Q_stricmp( token, "hazard" ) ||
+			!Q_stricmp( token, "friction" ) ){
 			token = COM_Parse( &text_p );
 			if ( !token ) {
 				break;
@@ -456,6 +458,10 @@ void CG_Scripted_Object( centity_t *cent ){
 		}
 	}
 
+	/* a respawned prop can be destroyed (and throw debris) again */
+	if ( !( cent->currentState.eFlags & EF_DEAD ) )
+		cent->gibsSpawned = qfalse;
+
 	if ( (cent->currentState.eFlags & EF_DEAD) && !cent->gibsSpawned ) {
                int i;
                vec3_t velocity;
@@ -466,7 +472,7 @@ void CG_Scripted_Object( centity_t *cent ){
                        velocity[0] = crandom() * GIB_VELOCITY;
                        velocity[1] = crandom() * GIB_VELOCITY;
                        velocity[2] = GIB_JUMP + crandom() * GIB_VELOCITY;
-                       CG_LaunchGib( cent->lerpOrigin, velocity, cent->gibModels[i], -1, 0, qfalse );
+                       CG_LaunchDebris( cent->lerpOrigin, velocity, cent->gibModels[i] );
                        if ( cent->gibSounds[i] ) {
                                trap_S_StartSound( cent->lerpOrigin, ENTITYNUM_WORLD, CHAN_AUTO, cent->gibSounds[i] );
 	}

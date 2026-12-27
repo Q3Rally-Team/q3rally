@@ -2263,6 +2263,7 @@ void CG_ParticlesFromEntityState( vec3_t origin, int type, entityState_t *es);
 void CG_GibPlayer( vec3_t playerOrigin, vec3_t playerVelocity, int client );
 // Q3Rally Code END
 void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
+void CG_LaunchDebris( vec3_t origin, vec3_t velocity, qhandle_t hModel );
 void CG_BigExplode( vec3_t playerOrigin );
 void CG_BreakGlass( vec3_t playerOrigin );
 void CG_BREAKWOOD( vec3_t playerOrigin );

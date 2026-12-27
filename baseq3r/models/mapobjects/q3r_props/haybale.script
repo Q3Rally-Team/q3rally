@@ -1,0 +1,12 @@
+rally_scripted_object
+{
+	model "models/mapobjects/q3r_props/haybale.md3"
+	moveable 1
+	mass 350
+	elasticity 0.05
+	friction 1.4
+	health -1
+	mins -28 -14 0
+	maxs 28 14 24
+	hitsound "sound/props/straw_hit.ogg"
+}
