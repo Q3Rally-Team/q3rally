@@ -744,7 +744,7 @@ def write_textures():
             for j in range(3):
                 tiled.paste(small, (i * cells, j * cells))
         big = tiled.resize((size * 3, size * 3), Image.BICUBIC).crop((size, size, 2 * size, 2 * size))
-        acc = [a + weight * v for a, v in zip(acc, big.get_flattened_data())]
+        acc = [a + weight * v for a, v in zip(acc, (big.get_flattened_data() if hasattr(big, "get_flattened_data") else big.getdata()))]
     lo, hi = min(acc), max(acc)
     m = Image.new("L", (size, size))
     m.putdata([int(128 + ((v - lo) / (hi - lo) - 0.5) * 112) for v in acc])

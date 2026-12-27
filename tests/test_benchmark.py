@@ -3,6 +3,7 @@
 The statistics run as C on made-up frame times; the rest checks the wiring:
 the shipped recording, the demo stepping and the settings page.
 """
+import re
 import pathlib
 import re
 import shutil
