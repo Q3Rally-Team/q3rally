@@ -51,7 +51,7 @@ def macro_noise(size=512, seed=7):
             for j in range(3):
                 tiled.paste(small, (i * cells, j * cells))
         big = tiled.resize((size * 3, size * 3), Image.BICUBIC).crop((size, size, 2 * size, 2 * size))
-        acc = [a + weight * v for a, v in zip(acc, big.get_flattened_data())]
+        acc = [a + weight * v for a, v in zip(acc, (big.get_flattened_data() if hasattr(big, "get_flattened_data") else big.getdata()))]
     data = acc
     lo, hi = min(data), max(data)
     # 0.5 is neutral; +-22 % brightness

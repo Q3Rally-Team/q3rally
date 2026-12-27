@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 from functools import partial
 from itertools import combinations
@@ -745,6 +746,8 @@ def write_gantry_textures():
     import numpy as np
     out = ROOT / "baseq3r" / OWN_MODELS
     font_path = "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
+    if not os.path.isfile(font_path):          # not installed (CI runner): the launcher's font
+        font_path = str(ROOT / "launcher" / "assets" / "fonts" / "BarlowCondensed-Bold.ttf")
     for name, word in (("banner_start", "START"), ("banner_finish", "FINISH")):
         h = 128
         w = int(h * BOUNDS["banner_aspect"][name])
@@ -1640,7 +1643,7 @@ def write_textures():
             for j in range(3):
                 tiled.paste(small, (i * cells, j * cells))
         big = tiled.resize((size * 3, size * 3), Image.BICUBIC).crop((size, size, 2 * size, 2 * size))
-        acc = [a + weight * v for a, v in zip(acc, list(big.get_flattened_data()))]
+        acc = [a + weight * v for a, v in zip(acc, list((big.get_flattened_data() if hasattr(big, "get_flattened_data") else big.getdata())))]
     lo, hi = min(acc), max(acc)
     m = Image.new("L", (size, size))
     m.putdata([int(128 + ((v - lo) / (hi - lo) - 0.5) * 84) for v in acc])

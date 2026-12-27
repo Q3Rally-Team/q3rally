@@ -92,6 +92,17 @@ Fixed:
   stays on the flat top of the car (nothing on the nose and bumpers); its
   rim slopes onto the paint over six cells and stays opaque, so thick snow
   no longer looks transparent from the side.
+- Race intro camera: the camera path is planned once for the whole route.
+  It follows the road round bends (look point and camera position along the
+  route), comes down under tunnel roofs and in round tight corners early and
+  smoothly instead of jumping, keeps clear of walls and never ends up in
+  rock or looking at a wall from up close. Fixes the camera in the canyon of
+  Valley, at the tunnel mouths of Night City and over the walls of Dirty Fun.
+- Country01: the bot route (BPD) no longer dips into the ground (handle
+  heights only, points and line unchanged).
+- Race intro camera runs smoothly: the planned path is evenly spaced,
+  smoothed with symmetric windows and played back on a spline (the first
+  version jolted every few frames).
 
 v0.9.1
 

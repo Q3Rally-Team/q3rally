@@ -1709,6 +1709,13 @@ static qboolean CG_GetGhostCheckpointSplitMs( ghostRecording_t *recording, int c
         return qfalse;
 }
 
+static void CG_GhostAnnounce( sfxHandle_t sound ) {
+        trap_Cvar_Update( &cg_ghostSplitAudio );
+        if ( cg_ghostSplitAudio.integer ) {
+                CG_AddBufferedSound( sound );
+        }
+}
+
 void CG_UpdateGhostSplitDelta( void ) {
         centity_t *cent;
         int nextCheckpoint;
@@ -1718,6 +1725,7 @@ void CG_UpdateGhostSplitDelta( void ) {
         int ghostSplitMs;
         int localElapsed;
         int deltaMs;
+        qboolean wasAhead;
 
         if ( !cg.snap || cg.snap->ps.clientNum >= MAX_CLIENTS ) {
                 return;
@@ -1736,6 +1744,7 @@ void CG_UpdateGhostSplitDelta( void ) {
         if ( cg.ghostSplitLastLapStartTime != startLapTime || cg.ghostSplitLastNextCheckpoint <= 0 ) {
                 cg.ghostSplitLastLapStartTime = startLapTime;
                 cg.ghostSplitLastNextCheckpoint = nextCheckpoint;
+                cg.ghostSplitDeltaValid = qfalse;
                 return;
         }
 
@@ -1761,12 +1770,13 @@ void CG_UpdateGhostSplitDelta( void ) {
                 return;
         }
 
-        localElapsed = cg.time - startLapTime;
+        localElapsed = cg.snap->serverTime - startLapTime;
         if ( localElapsed < 0 ) {
                 localElapsed = 0;
         }
 
         deltaMs = localElapsed - ghostSplitMs;
+        wasAhead = cg.ghostSplitDeltaValid && cg.ghostSplitDeltaMs < 0;
         cg.ghostSplitDeltaMs = deltaMs;
         cg.ghostSplitDeltaTime = cg.time;
         cg.ghostSplitDeltaValid = qtrue;
@@ -1782,9 +1792,10 @@ void CG_UpdateGhostSplitDelta( void ) {
                 cg.ghostSplitCount++;
         }
 
-        trap_Cvar_Update( &cg_ghostSplitAudio );
-        if ( cg_ghostSplitAudio.integer && deltaMs < 0 && cgs.media.excellentSound ) {
-                trap_S_StartLocalSound( cgs.media.excellentSound, CHAN_ANNOUNCER );
+        if ( deltaMs < 0 && !wasAhead ) {
+                CG_GhostAnnounce( cgs.media.takenLeadSound );
+        } else if ( deltaMs >= 0 && wasAhead ) {
+                CG_GhostAnnounce( cgs.media.lostLeadSound );
         }
 
         cg.ghostSplitLastNextCheckpoint = nextCheckpoint;
@@ -1841,12 +1852,29 @@ static void CG_GhostKeepBestSplits( const centity_t *cent, int lapMs ) {
 	memcpy( cg.ghostBestSplitDeltaAt, cg.ghostSplitDeltaAt, n * sizeof( int ) );
 }
 
+static void CG_GhostAnnounceLap( const centity_t *cent, int time ) {
+	char ghostName[40];
+	int ghostMs;
+	int lapMs = time - cent->startLapTime;
+
+	if ( cent->startLapTime > 0 && lapMs > 0 &&
+	     CG_GhostRace_Opponent( ghostName, sizeof( ghostName ), &ghostMs ) && lapMs < ghostMs ) {
+		CG_GhostAnnounce( cgs.media.excellentSound );
+	}
+}
+
 void CG_NewLapTime( int client, int lap, int time ) {
 	centity_t	*cent;
 	char		*t;
 
+	if ( client < 0 || client >= MAX_CLIENTS || !cg.snap ) {
+		return;
+	}
 	cent = &cg_entities[client];
-	if ( client >= 0 && client < MAX_CLIENTS ) CG_ResultLap( &s_raceResults[client], time );
+	CG_ResultLap( &s_raceResults[client], time );
+	if ( client == cg.snap->ps.clientNum ) {
+		CG_GhostAnnounceLap( cent, time );
+	}
 
         if ((time - cent->startLapTime) < cent->bestLapTime || cent->bestLapTime == 0){
                 // New bestlap
@@ -1917,6 +1945,7 @@ void CG_FinishedRace( int client, int time ) {
 	CG_ResultFinish( &s_raceResults[client], time );
 
         if ( client == cg.snap->ps.clientNum ) {
+                CG_GhostAnnounceLap( cent, time );
                 if ( isRallyRace() && cgs.gametype != GT_GHOST &&
                         cgs.gametype != GT_ELIMINATION && cgs.gametype != GT_LCS &&
                         cg.snap->ps.stats[STAT_POSITION] > 1 ) {

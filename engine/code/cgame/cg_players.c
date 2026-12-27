@@ -3698,7 +3698,7 @@ static void CG_TyreSounds( centity_t *cent ) {
 	if ( !sfx || volume < 0.02f ) {
 		return;
 	}
-	trap_S_AddRealLoopingSound( cent->currentState.clientNum, cent->lerpOrigin, cent->currentState.pos.trDelta, sfx );
+	trap_S_AddLoopingSound( cent->currentState.clientNum, cent->lerpOrigin, cent->currentState.pos.trDelta, sfx );
 	trap_S_SetEntityVolume( cent->currentState.clientNum, Com_Clamp( 0.0f, 1.0f, volume ) );
 }
 
@@ -3862,7 +3862,7 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 			}
 			cent->tyreHardSkid = qtrue;
 
-			trap_S_AddRealLoopingSound( cent->currentState.clientNum, origin, cent->currentState.pos.trDelta, cgs.media.skidSound );
+			trap_S_AddLoopingSound( cent->currentState.clientNum, origin, cent->currentState.pos.trDelta, cgs.media.skidSound );
 			trap_S_SetEntityVolume( cent->currentState.clientNum, 1.0f );	// after a quieter tyre sound
 
 			if( cent->skidSoundTime + 500 < cg.time )
