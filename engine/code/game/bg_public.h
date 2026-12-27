@@ -1073,6 +1073,12 @@ void    BG_PlayerStateToEntityStateExtraPolate( playerState_t *ps, entityState_t
 //   bit  15     valid
 #define ENGINE_STATE_RPM_STEP	25
 #define ENGINE_STATE_VALID		0x8000
+// Q3Rally: the car's health for the damage on its body (cgame), bits 16-23,
+// valid with ENGINE_STATE_HEALTH
+#define ENGINE_STATE_HEALTH_SHIFT	16
+#define ENGINE_STATE_HEALTH		0x1000000
+int BG_PackCarHealth( int health );
+int BG_UnpackCarHealth( int packed );		// -1: not sent
 int     BG_PackEngineState( float rpm, float throttle, int gear );
 qboolean BG_UnpackEngineState( int packed, float *rpm, float *throttle, int *gear );
 // END

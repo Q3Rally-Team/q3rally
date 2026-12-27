@@ -1329,8 +1329,8 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 RB_CarDirtPass
 
 Q3Rally: dirt, wet paint and snow on a car body or wheel (refEntity dirt,
-set by cgame/cg_cardirt.c), drawn over its opaque surfaces after their
-stages, see glsl/cardirt_fp.glsl.
+set by cgame/cg_cardirt.c) and the damage of a car body (refEntity damage),
+drawn over its opaque surfaces after their stages, see glsl/cardirt_fp.glsl.
 ==================
 */
 static void RB_CarDirtPass( shaderCommands_t *input )
@@ -1342,7 +1342,7 @@ static void RB_CarDirtPass( shaderCommands_t *input )
 	qboolean small;
 
 	if ( !r_carDirt->integer || !sp->program || backEnd.depthFill || !ent || ent == &tr.worldEntity
-		|| !( ent->e.renderfx & RF_CARDIRT ) || ent->e.customShader
+		|| !( ent->e.renderfx & RF_CARDIRT )
 		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) )
 	{
 		return;
@@ -1360,6 +1360,7 @@ static void RB_CarDirtPass( shaderCommands_t *input )
 
 	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRT, ent->e.dirt );
 	GLSL_SetUniformFloat( sp, UNIFORM_CARDIRTPART, ( ent->e.renderfx & RF_CARDIRT_WHEEL ) ? 1.0f : ( input->shader->carGlass ? 2.0f : 0.0f ) );
+	GLSL_SetUniformVec2( sp, UNIFORM_CARDAMAGE, ent->e.damage );
 	VectorSet4( vec, ent->e.dirtColor[0] / 255.0f, ent->e.dirtColor[1] / 255.0f, ent->e.dirtColor[2] / 255.0f, ent->e.dirtColor[3] / 255.0f );
 	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRTCOLOR, vec );
 

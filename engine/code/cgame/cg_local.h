@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/rally_colors.h"
 #include "../qcommon/rally_plate_tools.h"
 #include "../renderercommon/tr_types.h"
+#include "../qcommon/rally_wheels.h"
 #include "../game/bg_public.h"
 #include "../qcommon/q_engine_sound.h"
 #include "../game/bg_achievements.h"
@@ -162,7 +163,7 @@ typedef struct {
 #define	DEFAULT_TEAM_HEAD		"classic"
 #endif
 #define	DEFAULT_HEAD			"classic"
-#define	DEFAULT_RIM				"svt_cobra"
+#define	DEFAULT_RIM				RALLY_DEFAULT_RIM3D
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"player0"
 
@@ -537,6 +538,13 @@ typedef struct localEntity_s {
 	leTrailType_t		leTrailType;		// trail to show behind fragment
 
 	refEntity_t		refEntity;		
+
+	// Q3Rally: a flying 3D wheel draws these (rally_wheels.h; wheel3d.base 0: none)
+	rallyWheel_t	wheel3d;
+	vec3_t			wheelMins, wheelMaxs;
+	// Q3Rally: a burnt-out wreck also draws its charred inner panels and smokes
+	qhandle_t		wreckInner;
+	int				wreckSmokeTime;
 } localEntity_t;
 
 //======================================================================
@@ -653,6 +661,12 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
+	rallyWheel_t	wheel3d;		// 3D tyre and rim (rally_wheels.h); wheel3d.base 0: the old flat rim skin
+	// Q3Rally: what an exploding car leaves (models/players/<car>/wreck,
+	// tools/carbuild/damage/make_wrecks.py); 0 when the car has none
+	qhandle_t		wreckModel, wreckInnerModel;
+	qhandle_t		panelModels[6];
+	vec3_t			wheelMins, wheelMaxs;	// bounds of the car's wheel.md3: size of the 3D wheel
 /*
 	qhandle_t		legsModel;
 	qhandle_t		legsSkin;
@@ -1559,6 +1573,7 @@ sfxHandle_t neutralFlagReturnedSound;
         sfxHandle_t     achievementUnlockSound;
 // Q3Rally Code END
 
+	qhandle_t	tyreModel;		// 3D wheels: the tyre all cars share (rally_wheels.h)
 } cgMedia_t;
 
 
@@ -1916,6 +1931,7 @@ extern	vmCvar_t		cg_tireSmoke;
 extern	vmCvar_t		cg_weatherAudio;
 extern	vmCvar_t		cg_weatherPreview;
 extern	vmCvar_t		cg_carDirtDebug;
+extern	vmCvar_t		cg_carDamageDebug;
 extern	vmCvar_t		cg_startLightPreview;
 extern	vmCvar_t		cg_developer;
 
@@ -2095,6 +2111,8 @@ void CG_Player( centity_t *cent );
 /* the handles the showroom draws a car with (CG_ShowroomCarOf) */
 typedef struct {
 	qhandle_t	body, bodySkin, wheel, wheelSkin, plate, plateShader;
+	rallyWheel_t	wheel3d;		/* the 3D tyre and rim; base 0: the old flat wheel */
+	vec3_t		wheelMins, wheelMaxs;	/* the car's wheel.md3: the 3D wheel's size */
 } cgShowroomCar_t;
 qboolean CG_ShowroomCarOf( int clientNum, cgShowroomCar_t *car );
 qboolean CG_ShowroomCarLoad( const char *name, const char *model, int slot, cgShowroomCar_t *car );
@@ -2260,9 +2278,10 @@ void CG_ParticlesFromEntityState( vec3_t origin, int type, entityState_t *es);
 
 // Q3Rally Code Start
 // void CG_GibPlayer( vec3_t playerOrigin );
+void CG_CarWreck( centity_t *cent );
 void CG_GibPlayer( vec3_t playerOrigin, vec3_t playerVelocity, int client );
 // Q3Rally Code END
-void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
+localEntity_t *CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
 void CG_LaunchDebris( vec3_t origin, vec3_t velocity, qhandle_t hModel );
 void CG_BigExplode( vec3_t playerOrigin );
 void CG_BreakGlass( vec3_t playerOrigin );
@@ -2390,6 +2409,8 @@ void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall );
 void CG_CarDirtContact( centity_t *cent, int surfaceFlags, qboolean snowSurface, qboolean wetSurface, qboolean inWater );
 void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn );
 void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel );
+float CG_CarDamage( const centity_t *drawn );
+void CG_CarDamageApply( const centity_t *drawn, refEntity_t *ent, float damage );
 void CG_CarDirt_f( void );
 
 //

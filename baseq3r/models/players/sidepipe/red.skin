@@ -7,6 +7,7 @@ b_main,models/players/sidepipe/red.tga
 b_hoodvents,models/players/sidepipe/red.tga
 b_tranny,models/players/sidepipe/tranny.tga
 b_under,models/players/sidepipe/under.tga
+b_mirror,models/carparts/mirror
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

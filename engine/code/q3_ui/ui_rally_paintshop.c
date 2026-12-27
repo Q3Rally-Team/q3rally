@@ -15,6 +15,11 @@ static const int palette[] = {
 	0xe7e4dc, 0x777a84, 0x25242a, 0x9a6d4e, 0xffc333, 0xff681f,
 	0xcc253b, 0xa54280, 0x6546c2, 0x305fdb, 0x1b9ca1, 0x36a15f
 };
+/* rim paints: the metal tones first */
+static const int rimPalette[] = {
+	0xc0c2c6, 0x8c9096, 0x4a4d52, 0x1c1d20, 0xe9e7e1, 0xb8862a,
+	0x8a5a32, 0xb01818, 0xff681f, 0xe0b020, 0x2e7d4f, 0x1f4fb0
+};
 static const char *const stripeNames[] = { "Off", "Single", "Twin" };
 static const char *const toolNames[] = { "Body", "Stripes" };
 static const char *const panelStyles[] = { "Factory color", "Custom color" };
@@ -23,7 +28,11 @@ static const char *const positionNames[] = { "Hood", "Roof", "Rear" };
 static const char copyOppositeLabel[] = "Copy to opposite side";
 static const char mirrorArtworkLabel[] = "Mirror artwork";
 
-enum { PAINTSHOP_TOOL_NUMBER = PAINTSHOP_COLOR_COUNT, PAINTSHOP_TOOL_STICKERS, PAINTSHOP_TOOL_COUNT };
+enum { PAINTSHOP_TOOL_NUMBER = PAINTSHOP_COLOR_COUNT, PAINTSHOP_TOOL_STICKERS, PAINTSHOP_TOOL_RIMS, PAINTSHOP_TOOL_TYRES, PAINTSHOP_TOOL_COUNT };
+/* what the rim tool paints */
+enum { PAINTSHOP_RIM_SPOKES, PAINTSHOP_RIM_LIP, PAINTSHOP_RIM_CALIPER, PAINTSHOP_RIM_PART_COUNT };
+static const char *const rimPartNames[PAINTSHOP_RIM_PART_COUNT] = { "Rim", "Lip", "Calipers" };
+#define PAINTSHOP_POLISHED_LIP	0xd8d9dc	/* how an unpainted lip shows in the color field */
 #define PAINTSHOP_STICKER_PAGE_SIZE 8
 #define PAINTSHOP_UNDO 32
 #define PAINTSHOP_MOVE_MSEC 40		/* a dragged sticker is repainted at most this often */
@@ -81,15 +90,46 @@ static struct {
 	qboolean editingName;
 	wsRect_t nameField;
 	float scroll, maxScroll;
-	wsRect_t back, image, tools[PAINTSHOP_TOOL_COUNT], styles[3], swatch[ARRAY_LEN( palette )], field, commit;
+	wsRect_t back, image, tools[PAINTSHOP_TOOL_COUNT], styles[4], swatch[ARRAY_LEN( palette )], field, commit;
 	wsRect_t positions[PAINTSHOP_NUMBER_POSITION_COUNT], clearNumber, publish;
 	paintshopStickerUI_t stickers;
+	/* the rims: the design comes from the bay, the Paintshop paints it and picks
+	 * its finish, lip and caliper colours and the tyres (rally_wheels.h); none of
+	 * that is part of the paint key, it goes into the bay's rim string */
+	rallyRim_t rim, initialRim, committedRim;
+	rallyRim_t undoRim[PAINTSHOP_UNDO], redoRim[PAINTSHOP_UNDO];
+	int rimPart;
+	wsRect_t rimParts[PAINTSHOP_RIM_PART_COUNT], rimFactory;
+	wsRect_t rimSizes[RALLY_RIM_SIZE_COUNT];	/* the tyres tool: 17" to 20" */
 } shop;
 
 static qboolean Paintshop_PlaceSticker( float x, float y );
 static qboolean Paintshop_Dirty( void );
 static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintshopRecipe_t *b );
 static void Paintshop_Commit( void );
+
+/* the color the current tool edits */
+static int Paintshop_ToolColor( void ) {
+	if ( shop.tool == PAINTSHOP_TOOL_RIMS ) {
+		if ( shop.rimPart == PAINTSHOP_RIM_LIP ) return shop.rim.lip >= 0 ? shop.rim.lip : PAINTSHOP_POLISHED_LIP;
+		if ( shop.rimPart == PAINTSHOP_RIM_CALIPER ) return shop.rim.caliper >= 0 ? shop.rim.caliper : RALLY_DEFAULT_CALIPER;
+		return shop.rim.color;
+	}
+	return shop.recipe.color[shop.tool];
+}
+
+static int Paintshop_PaletteColor( int i ) {
+	return shop.tool == PAINTSHOP_TOOL_RIMS ? rimPalette[i] : palette[i];
+}
+
+/* the car in the booth shows the rims at once, no repaint needed */
+static void Paintshop_ShowRims( void ) {
+	char rim[MAX_QPATH];
+	rallyWheel_t wheel;
+
+	Rally_ComposeRimEx( &shop.rim, rim, sizeof( rim ) );
+	if ( Rally_RegisterWheel( rim, shop.setup.model, &wheel ) ) shop.car.wheel3d = wheel;
+}
 
 static int Paintshop_HexDigit( int c ) {
 	if ( c >= '0' && c <= '9' ) return c - '0';
@@ -367,7 +407,7 @@ static void Paintshop_DrawPicker( void ) {
 	Paintshop_Outline( mx - 3.0f, bar->y - 4.0f, 6.0f, bar->h + 8.0f, 1.0f, dark );
 	Paintshop_Outline( mx - 2.0f, bar->y - 3.0f, 4.0f, bar->h + 6.0f, 2.0f, wsWhite );
 
-	Paintshop_Color( shop.recipe.color[shop.tool], current );
+	Paintshop_Color( Paintshop_ToolColor(), current );
 	Paintshop_Outline( shop.sample.x, shop.sample.y, shop.sample.w, shop.sample.h, 1.0f, wsLine );
 	WS_FillRect( shop.sample.x + 1.0f, shop.sample.y + 1.0f, shop.sample.w - 2.0f, shop.sample.h - 2.0f, current );
 	WS_DrawButton( &shop.pipetteButton, "Pipette", !shop.pipette, qfalse );
@@ -388,7 +428,7 @@ static void Paintshop_PickerMove( float x, float y, qboolean last ) {
 	} else return;
 	color = Paintshop_FromHSV( shop.hue, shop.sat, shop.val );
 	shop.hsvColor = color;
-	if ( color == shop.recipe.color[shop.tool] || ( !last && uis.realtime - shop.pickTime < 40 ) ) return;
+	if ( color == Paintshop_ToolColor() || ( !last && uis.realtime - shop.pickTime < 40 ) ) return;
 	shop.pickTime = uis.realtime;
 	Paintshop_ChooseColor( color );
 	shop.hsvColor = color;
@@ -488,6 +528,8 @@ static const char *Paintshop_PanelLabel( void ) {
 }
 
 static const char *Paintshop_ToolLabel( int tool ) {
+	if ( tool == PAINTSHOP_TOOL_RIMS ) return "Rims";
+	if ( tool == PAINTSHOP_TOOL_TYRES ) return "Tyres";
 	if ( tool == PAINTSHOP_TOOL_NUMBER ) return "Number";
 	if ( tool == PAINTSHOP_TOOL_STICKERS ) return "Stickers";
 	if ( tool == PAINTSHOP_PANEL_COLOR ) return Paintshop_PanelLabel();
@@ -836,10 +878,12 @@ static void Paintshop_Draw( void ) {
 	qboolean stickerTool = shop.tool == PAINTSHOP_TOOL_STICKERS;
 	int styleCount = shop.tool == PAINTSHOP_STRIPE_COLOR ? ARRAY_LEN( stripeNames ) :
 	                 shop.tool == PAINTSHOP_PANEL_COLOR ? ARRAY_LEN( panelStyles ) :
-	                 shop.tool == PAINTSHOP_BODY_COLOR ? ARRAY_LEN( finishNames ) : 0;
+	                 shop.tool == PAINTSHOP_BODY_COLOR ? ARRAY_LEN( finishNames ) :
+	                 shop.tool == PAINTSHOP_TOOL_RIMS ? RALLY_FINISH_COUNT :
+	                 shop.tool == PAINTSHOP_TOOL_TYRES ? RALLY_TYRE_COUNT : 0;
 	qboolean customPanel = shop.recipe.color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR;
 	qboolean stacked = width < 760.0f;
-	qboolean showPalette = shop.tool == PAINTSHOP_BODY_COLOR ||
+	qboolean showPalette = shop.tool == PAINTSHOP_BODY_COLOR || shop.tool == PAINTSHOP_TOOL_RIMS ||
 	                       ( shop.tool == PAINTSHOP_STRIPE_COLOR && shop.recipe.stripes != PAINTSHOP_NO_STRIPES ) ||
 	                       ( shop.tool == PAINTSHOP_PANEL_COLOR && customPanel );
 	char value[18];
@@ -863,8 +907,22 @@ static void Paintshop_Draw( void ) {
 	x = panel.x + page.sectionPad;
 	y = panel.y + page.sectionPad;
 	boxWidth = panel.w - page.sectionPad * 2.0f;
-	toolCount = 3 + hasPanel + ( shop.numberPositions != 0 );
+	toolCount = 5 + hasPanel + ( shop.numberPositions != 0 );
 	columns = boxWidth < 250.0f ? 2 : boxWidth < 400.0f && toolCount > 3 ? 3 : toolCount;
+	{
+		/* fewer columns until the longest label fits its button (as WS_DrawButton sets it) */
+		wsTextStyle_t style = { WS_BODY_BOLD, WS_REM, 0.0f, 24.0f, qfalse };
+		float need = 0.0f;
+		for ( i = 0; i < PAINTSHOP_TOOL_COUNT; i++ ) {
+			const char *label = Paintshop_ToolLabel( i );
+			float w = WS_TextWidth( &style, label, strlen( label ) ) + 2.0f * 0.85f * WS_REM + 4.0f;
+			if ( w > need ) need = w;
+		}
+		while ( columns > 2 && ( boxWidth - ( columns - 1 ) * gap ) / columns < need ) columns--;
+		/* even rows look tidier: 6 tools as 3 + 3, not 4 + 2 or 5 + 1 */
+		rows = ( toolCount + columns - 1 ) / columns;
+		columns = ( toolCount + rows - 1 ) / rows;
+	}
 	rows = ( toolCount + columns - 1 ) / columns;
 	size = ( boxWidth - ( columns - 1 ) * gap ) / columns;
 	memset( &shop.tools, 0, sizeof( shop.tools ) );
@@ -880,6 +938,26 @@ static void Paintshop_Draw( void ) {
 		size = ( boxWidth - ( styleCount - 1 ) * gap ) / styleCount;
 		for ( i = 0; i < styleCount; i++ ) {
 			Paintshop_Rect( &shop.styles[i], x + i * ( size + gap ), y, size, WS_BUTTON_HEIGHT );
+		}
+		y += WS_BUTTON_HEIGHT + 16.0f;
+	}
+	memset( &shop.rimParts, 0, sizeof( shop.rimParts ) );
+	memset( &shop.rimFactory, 0, sizeof( shop.rimFactory ) );
+	if ( shop.tool == PAINTSHOP_TOOL_RIMS ) {
+		/* what the palette paints: the rim, its lip or the calipers */
+		size = ( boxWidth - ( PAINTSHOP_RIM_PART_COUNT - 1 ) * gap ) / PAINTSHOP_RIM_PART_COUNT;
+		for ( i = 0; i < PAINTSHOP_RIM_PART_COUNT; i++ ) {
+			Paintshop_Rect( &shop.rimParts[i], x + i * ( size + gap ), y, size, WS_BUTTON_HEIGHT );
+		}
+		y += WS_BUTTON_HEIGHT + 16.0f;
+	}
+	memset( &shop.rimSizes, 0, sizeof( shop.rimSizes ) );
+	if ( shop.tool == PAINTSHOP_TOOL_TYRES ) {
+		/* the wheel size: the tyre stays as tall, the rim grows */
+		y += WS_BODY_LINE + gap;
+		size = ( boxWidth - ( RALLY_RIM_SIZE_COUNT - 1 ) * gap ) / RALLY_RIM_SIZE_COUNT;
+		for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+			Paintshop_Rect( &shop.rimSizes[i], x + i * ( size + gap ), y, size, WS_BUTTON_HEIGHT );
 		}
 		y += WS_BUTTON_HEIGHT + 16.0f;
 	}
@@ -904,6 +982,17 @@ static void Paintshop_Draw( void ) {
 		Paintshop_Rect( &shop.sample, x, y, WS_BUTTON_HEIGHT, WS_BUTTON_HEIGHT );
 		Paintshop_Rect( &shop.field, x + WS_BUTTON_HEIGHT + gap, y, WS_ButtonWidth( "#FFFFFF" ) + 16.0f, WS_BUTTON_HEIGHT );
 		Paintshop_Rect( &shop.pipetteButton, shop.field.x + shop.field.w + gap, y, WS_ButtonWidth( "Pipette" ), WS_BUTTON_HEIGHT );
+		if ( shop.tool == PAINTSHOP_TOOL_RIMS && shop.rimPart != PAINTSHOP_RIM_SPOKES ) {
+			/* back to the polished lip or the plain calipers */
+			const char *label = shop.rimPart == PAINTSHOP_RIM_LIP ? "Polished" : "Plain";
+			float right = shop.pipetteButton.x + shop.pipetteButton.w + gap;
+			if ( right + WS_ButtonWidth( label ) <= x + boxWidth ) {
+				Paintshop_Rect( &shop.rimFactory, right, y, WS_ButtonWidth( label ), WS_BUTTON_HEIGHT );
+			} else {
+				y += WS_BUTTON_HEIGHT + gap;
+				Paintshop_Rect( &shop.rimFactory, x, y, WS_ButtonWidth( label ), WS_BUTTON_HEIGHT );
+			}
+		}
 		y += WS_BUTTON_HEIGHT + 18.0f;
 	} else {
 		memset( &shop.svBox, 0, sizeof( shop.svBox ) );
@@ -1034,7 +1123,8 @@ static void Paintshop_Draw( void ) {
 			WS_SetClipX( 0.0f, 0.0f );
 		}
 	}
-	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) );
+	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) &&
+	                    Rally_SameRimEx( &shop.rim, &shop.committedRim ) );
 	Library_DrawButton( &shop.redoButton, "Redo", qtrue, !shop.redoCount );
 	WS_DrawText( &body, preview.x + page.sectionPad, preview.y + preview.h - 34.0f, viewHint, strlen( viewHint ), wsWhite );
 	WS_DrawSection( &panel, qfalse );
@@ -1045,13 +1135,37 @@ static void Paintshop_Draw( void ) {
 	}
 	for ( i = 0; i < styleCount; i++ ) {
 		qboolean stripes = shop.tool == PAINTSHOP_STRIPE_COLOR, finish = shop.tool == PAINTSHOP_BODY_COLOR;
-		const char *label = stripes ? stripeNames[i] : finish ? finishNames[i] : panelStyles[i];
-		int current = stripes ? shop.recipe.stripes : finish ? shop.recipe.finish : customPanel;
+		qboolean rims = shop.tool == PAINTSHOP_TOOL_RIMS, tyres = shop.tool == PAINTSHOP_TOOL_TYRES;
+		const char *label = stripes ? stripeNames[i] : finish ? finishNames[i] : rims ? Rally_FinishName( i ) :
+		                    tyres ? Rally_TyreName( i ) : panelStyles[i];
+		int current = stripes ? shop.recipe.stripes : finish ? shop.recipe.finish : rims ? shop.rim.finish :
+		              tyres ? shop.rim.tyre : customPanel;
 		shop.styles[i].y += dy;
 		WS_DrawButton( &shop.styles[i], label, i != current, qfalse );
 	}
+	for ( i = 0; i < PAINTSHOP_RIM_PART_COUNT; i++ ) {
+		if ( !shop.rimParts[i].w ) continue;
+		shop.rimParts[i].y += dy;
+		if ( i == PAINTSHOP_RIM_LIP && !shop.car.wheel3d.lip ) {
+			Library_DrawButton( &shop.rimParts[i], rimPartNames[i], qtrue, qtrue );	/* this design has no metal lip */
+		} else {
+			WS_DrawButton( &shop.rimParts[i], rimPartNames[i], i != shop.rimPart, qfalse );
+		}
+	}
+	if ( shop.rimSizes[0].w ) {
+		int factory = Rally_FactoryRimSize( shop.setup.model );
+		int current = shop.rim.size ? shop.rim.size : factory;
+		const char *label = va( "Wheel size (factory %d\")", factory );
+		WS_DrawText( &body, x, shop.rimSizes[0].y + dy - WS_BODY_LINE - gap, label, strlen( label ), wsWhite );
+		for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+			shop.rimSizes[i].y += dy;
+			WS_DrawButton( &shop.rimSizes[i], va( "%d\"", RALLY_RIM_SIZE_MIN + i ), RALLY_RIM_SIZE_MIN + i != current, qfalse );
+		}
+	}
 	if ( showPalette ) {
-		const char *label = shop.tool == PAINTSHOP_BODY_COLOR ? "Body color" :
+		const char *label = shop.tool == PAINTSHOP_TOOL_RIMS ? ( shop.rimPart == PAINTSHOP_RIM_LIP ? "Lip color" :
+		                                                         shop.rimPart == PAINTSHOP_RIM_CALIPER ? "Caliper color" : "Rim color" ) :
+		                    shop.tool == PAINTSHOP_BODY_COLOR ? "Body color" :
 		                    shop.tool == PAINTSHOP_STRIPE_COLOR ? "Stripe color" :
 		                    shop.panel == PAINTSHOP_HOOD ? "Hood color" : "Roof color";
 		WS_DrawText( &body, x, shop.swatch[0].y + dy - WS_BODY_LINE - gap, label, strlen( label ), wsWhite );
@@ -1059,8 +1173,8 @@ static void Paintshop_Draw( void ) {
 			wsRect_t *swatch = &shop.swatch[i];
 			vec4_t color;
 			swatch->y += dy;
-			Paintshop_Color( palette[i], color );
-			selected = shop.recipe.color[shop.tool] == palette[i];
+			Paintshop_Color( Paintshop_PaletteColor( i ), color );
+			selected = Paintshop_ToolColor() == Paintshop_PaletteColor( i );
 			{
 				static const vec4_t hoverLine = { 0x8a / 255.0f, 0x8a / 255.0f, 0x8a / 255.0f, 1.0f };
 				float mx, my;
@@ -1071,17 +1185,22 @@ static void Paintshop_Draw( void ) {
 			WS_FillRect( swatch->x + 2.0f, swatch->y + 2.0f, swatch->w - 4.0f, swatch->h - 4.0f, color );
 		}
 		if ( shop.editing ) Com_sprintf( value, sizeof( value ), "#%s_", shop.hex );
-		else Com_sprintf( value, sizeof( value ), "#%06X", shop.recipe.color[shop.tool] );
+		else Com_sprintf( value, sizeof( value ), "#%06X", Paintshop_ToolColor() );
 		WS_DrawButton( &shop.field, value, qtrue, qfalse );
-		if ( !shop.pickDrag && shop.recipe.color[shop.tool] != shop.hsvColor ) {
-			Paintshop_ToHSV( shop.recipe.color[shop.tool], &shop.hue, &shop.sat, &shop.val );
-			shop.hsvColor = shop.recipe.color[shop.tool];
+		if ( !shop.pickDrag && Paintshop_ToolColor() != shop.hsvColor ) {
+			Paintshop_ToHSV( Paintshop_ToolColor(), &shop.hue, &shop.sat, &shop.val );
+			shop.hsvColor = Paintshop_ToolColor();
 		}
 		shop.svBox.y += dy;
 		shop.hueBar.y += dy;
 		shop.sample.y += dy;
 		shop.pipetteButton.y += dy;
 		Paintshop_DrawPicker();
+		if ( shop.rimFactory.w ) {
+			qboolean factory = shop.rimPart == PAINTSHOP_RIM_LIP ? shop.rim.lip < 0 : shop.rim.caliper < 0;
+			shop.rimFactory.y += dy;
+			Library_DrawButton( &shop.rimFactory, shop.rimPart == PAINTSHOP_RIM_LIP ? "Polished" : "Plain", qtrue, factory );
+		}
 	}
 	if ( numberTool ) {
 		const char *numberLabel = "Start number (up to 3 digits)";
@@ -1130,6 +1249,14 @@ static void Paintshop_Draw( void ) {
 }
 
 static void Paintshop_ChooseColor( int color ) {
+	if ( shop.tool == PAINTSHOP_TOOL_RIMS ) {
+		if ( shop.rimPart == PAINTSHOP_RIM_LIP ) shop.rim.lip = color;
+		else if ( shop.rimPart == PAINTSHOP_RIM_CALIPER ) shop.rim.caliper = color;
+		else shop.rim.color = color;
+		Paintshop_ShowRims();
+		shop.editing = qfalse;
+		return;
+	}
 	shop.recipe.color[shop.tool] = color;
 	if ( shop.tool == PAINTSHOP_PANEL_COLOR ) shop.lastPanelColor = color;
 	shop.repaint = qtrue;
@@ -1154,7 +1281,8 @@ static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintsho
 }
 
 static qboolean Paintshop_Dirty( void ) {
-	return !Paintshop_SameRecipe( &shop.recipe, &shop.initial ) || strcmp( shop.designName, shop.initialName );
+	return !Paintshop_SameRecipe( &shop.recipe, &shop.initial ) || strcmp( shop.designName, shop.initialName ) ||
+	       !Rally_SameRimEx( &shop.rim, &shop.initialRim );
 }
 
 /* one undo step for what changed since the last one; changes of one kind
@@ -1163,32 +1291,41 @@ static void Paintshop_Commit( void ) {
 	int step = shop.step;
 
 	shop.step = PAINTSHOP_STEP_NONE;
-	if ( Paintshop_SameRecipe( &shop.recipe, &shop.committed ) ) return;
+	if ( Paintshop_SameRecipe( &shop.recipe, &shop.committed ) && Rally_SameRimEx( &shop.rim, &shop.committedRim ) ) return;
 	if ( !( step != PAINTSHOP_STEP_NONE && step == shop.lastStep && uis.realtime - shop.stepTime < 1500 && shop.undoCount ) ) {
 		if ( shop.undoCount == PAINTSHOP_UNDO ) {
 			memmove( shop.undo, shop.undo + 1, sizeof( shop.undo[0] ) * ( PAINTSHOP_UNDO - 1 ) );
+			memmove( shop.undoRim, shop.undoRim + 1, sizeof( shop.undoRim[0] ) * ( PAINTSHOP_UNDO - 1 ) );
 			shop.undoCount--;
 		}
+		shop.undoRim[shop.undoCount] = shop.committedRim;
 		shop.undo[shop.undoCount++] = shop.committed;
 	}
 	shop.redoCount = 0;
 	shop.committed = shop.recipe;
+	shop.committedRim = shop.rim;
 	shop.lastStep = step;
 	shop.stepTime = uis.realtime;
 }
 
 static void Paintshop_Undo( qboolean redo ) {
 	paintshopRecipe_t *from = redo ? shop.redo : shop.undo, *to = redo ? shop.undo : shop.redo;
+	rallyRim_t *fromRim = redo ? shop.redoRim : shop.undoRim, *toRim = redo ? shop.undoRim : shop.redoRim;
 	int *fromCount = redo ? &shop.redoCount : &shop.undoCount, *toCount = redo ? &shop.undoCount : &shop.redoCount;
 
 	Paintshop_Commit();
 	if ( !*fromCount ) return;
 	if ( *toCount == PAINTSHOP_UNDO ) {
 		memmove( to, to + 1, sizeof( to[0] ) * ( PAINTSHOP_UNDO - 1 ) );
+		memmove( toRim, toRim + 1, sizeof( toRim[0] ) * ( PAINTSHOP_UNDO - 1 ) );
 		( *toCount )--;
 	}
+	toRim[*toCount] = shop.rim;
 	to[( *toCount )++] = shop.recipe;
-	shop.recipe = shop.committed = from[--*fromCount];
+	--*fromCount;
+	shop.rim = shop.committedRim = fromRim[*fromCount];
+	Paintshop_ShowRims();
+	shop.recipe = shop.committed = from[*fromCount];
 	shop.lastStep = PAINTSHOP_STEP_NONE;
 	if ( shop.stickers.selected >= shop.recipe.stickerCount ) shop.stickers.selected = shop.recipe.stickerCount - 1;
 	shop.editing = qfalse;
@@ -1207,7 +1344,14 @@ static void Paintshop_Save( void ) {
 	char paint[PAINTSHOP_KEY_SIZE];
 
 	if ( !shop.ready ) return;
-	if ( trap_Paintshop( PAINTSHOP_SAVE, saved.model, &shop.recipe, paint ) ) {
+	Rally_ComposeRimEx( &shop.rim, saved.rim, sizeof( saved.rim ) );
+	if ( Paintshop_SameRecipe( &shop.recipe, &shop.initial ) && !strcmp( shop.designName, shop.initialName ) ) {
+		/* only the rims were painted: the paint stays as it was (a factory paint stays one) */
+		if ( shop.save( &saved ) ) {
+			UI_PopMenu();
+			return;
+		}
+	} else if ( trap_Paintshop( PAINTSHOP_SAVE, saved.model, &shop.recipe, paint ) ) {
 		Q_strncpyz( saved.skin, paint, sizeof( saved.skin ) );
 		UI_PaintshopSetDesignName( saved.model, paint, shop.designName );
 		if ( shop.save( &saved ) ) {
@@ -1246,7 +1390,8 @@ static void Paintshop_Click( float x, float y ) {
 		Paintshop_PickerMove( x, y, qtrue );
 		return;
 	}
-	if ( shop.pipette && shop.tool < PAINTSHOP_COLOR_COUNT && Library_Inside( &shop.image, x, y ) ) {
+	if ( shop.pipette && ( shop.tool < PAINTSHOP_COLOR_COUNT || shop.tool == PAINTSHOP_TOOL_RIMS ) &&
+	     Library_Inside( &shop.image, x, y ) ) {
 		Paintshop_Pipette( x, y );
 		return;
 	}
@@ -1262,12 +1407,42 @@ static void Paintshop_Click( float x, float y ) {
 	}
 	for ( i = 0; i < ARRAY_LEN( shop.styles ); i++ ) {
 		if ( Library_Inside( &shop.styles[i], x, y ) ) {
+			if ( shop.tool == PAINTSHOP_TOOL_RIMS || shop.tool == PAINTSHOP_TOOL_TYRES ) {
+				if ( shop.tool == PAINTSHOP_TOOL_RIMS ) shop.rim.finish = i;
+				else shop.rim.tyre = i;
+				Paintshop_ShowRims();
+				return;
+			}
 			if ( shop.tool == PAINTSHOP_STRIPE_COLOR ) shop.recipe.stripes = i;
 			else if ( shop.tool == PAINTSHOP_BODY_COLOR ) shop.recipe.finish = i;
 			else shop.recipe.color[PAINTSHOP_PANEL_COLOR] = i ? shop.lastPanelColor : PAINTSHOP_FACTORY_COLOR;
 			shop.repaint = qtrue;
 			return;
 		}
+	}
+	for ( i = 0; i < PAINTSHOP_RIM_PART_COUNT; i++ ) {
+		if ( Library_Inside( &shop.rimParts[i], x, y ) ) {
+			if ( i != PAINTSHOP_RIM_LIP || shop.car.wheel3d.lip ) {
+				shop.rimPart = i;
+				shop.editing = qfalse;
+			}
+			return;
+		}
+	}
+	for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+		if ( Library_Inside( &shop.rimSizes[i], x, y ) ) {
+			/* the car's own size is stored as "factory", so it follows the car */
+			int inches = RALLY_RIM_SIZE_MIN + i;
+			shop.rim.size = inches == Rally_FactoryRimSize( shop.setup.model ) ? 0 : inches;
+			Paintshop_ShowRims();
+			return;
+		}
+	}
+	if ( Library_Inside( &shop.rimFactory, x, y ) ) {
+		if ( shop.rimPart == PAINTSHOP_RIM_LIP ) shop.rim.lip = -1;
+		else shop.rim.caliper = -1;
+		Paintshop_ShowRims();
+		return;
 	}
 	if ( Library_Inside( &shop.clearNumber, x, y ) ) {
 		shop.recipe.number[0] = '\0';
@@ -1282,7 +1457,7 @@ static void Paintshop_Click( float x, float y ) {
 		}
 	}
 	for ( i = 0; i < ARRAY_LEN( shop.swatch ); i++ ) {
-		if ( Library_Inside( &shop.swatch[i], x, y ) ) { Paintshop_ChooseColor( palette[i] ); return; }
+		if ( Library_Inside( &shop.swatch[i], x, y ) ) { Paintshop_ChooseColor( Paintshop_PaletteColor( i ) ); return; }
 	}
 	if ( shop.tool == PAINTSHOP_TOOL_STICKERS && Paintshop_ClickStickers( x, y ) ) return;
 	if ( Library_Inside( &shop.image, x, y ) ) {
@@ -1488,6 +1663,10 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	shop.lastPanelColor = shop.recipe.color[PAINTSHOP_PANEL_COLOR] == PAINTSHOP_FACTORY_COLOR ?
 	                      0xe7e4dc : shop.recipe.color[PAINTSHOP_PANEL_COLOR];
 	shop.initial = shop.committed = shop.recipe;
+	Rally_ParseRimEx( setup->rim, &shop.rim );
+	if ( !shop.rim.design[0] ) Q_strncpyz( shop.rim.design, RALLY_DEFAULT_RIM3D, sizeof( shop.rim.design ) );
+	shop.initialRim = shop.committedRim = shop.rim;
+	shop.rimPart = PAINTSHOP_RIM_SPOKES;
 	if ( UI_PaintshopCustomPaint( setup->skin ) && UI_PaintshopDesignName( setup->model, setup->skin ) ) {
 		Q_strncpyz( shop.designName, UI_PaintshopDesignName( setup->model, setup->skin ), sizeof( shop.designName ) );
 	}

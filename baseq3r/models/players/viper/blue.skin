@@ -8,6 +8,9 @@ Platearea,models/players/viper/blue.tga
 F_lites,models/players/viper/f_lites_blue.tga
 B_lites,models/players/viper/r_lites_blue.tga
 Base,models/players/viper/black.tga
+b_liner,models/carparts/liner
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

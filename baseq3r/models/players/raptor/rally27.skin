@@ -10,6 +10,7 @@ b_spoiler,models/players/raptor/rally27_parts.tga
 b_brushgaurd,models/players/raptor/rally27_parts.tga
 b_under,models/players/raptor/under.tga
 b_exhaust,models/players/raptor/rally27.tga
+b_mirror,models/carparts/mirror
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

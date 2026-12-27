@@ -1621,6 +1621,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 // Q3Rally Code Start
 //		CG_GibPlayer( cent->lerpOrigin );
 		CG_GibPlayer( cent->lerpOrigin, cent->currentState.pos.trDelta, cent->currentState.clientNum );
+		CG_CarWreck( cent );
 // Q3Rally Code END
 		break;
 

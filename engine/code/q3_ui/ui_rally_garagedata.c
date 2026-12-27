@@ -146,12 +146,6 @@ static void Garage_PlateName( const char *key, char *out, int size ) {
 	Q_strcat( out, size, suffix );
 }
 
-/* wheels: the maker's short name in capitals, "bbs_rk_ii" BBS RK II */
-static void Garage_WheelName( const char *key, char *out, int size ) {
-	out[0] = '\0';
-	Garage_Words( key, qtrue, out, size );
-}
-
 const char *Garage_RankName( int rank ) {
 #define GARAGE_RANK_NAME( name, points ) name,
 	static const char *names[] = { PROFILE_RANK_TABLE( GARAGE_RANK_NAME ) };
@@ -260,6 +254,24 @@ static int Garage_Skins( const char *where, garageOption_t *options, int max ) {
 	return found;
 }
 
+/* the 3D rims: models/rims/<key>.md3 with an icon_<key> (rally_wheels.h) */
+static int Garage_Rims( garageOption_t *options, int max ) {
+	static char names[256][GARAGE_KEY + 8];
+	int count, found = 0, i;
+
+	count = Garage_List( RALLY_RIM_FOLDER, ".md3", names, 256 );
+	for ( i = 0; i < count && found < max; i++ ) {
+		char key[GARAGE_KEY + 8];
+		COM_StripExtension( names[i], key, sizeof( key ) );
+		if ( !Rally_IsRimDesign( key ) || !Garage_ValidKey( key ) || !Garage_Image( va( RALLY_RIM_ICON, key ), NULL, 0 ) ) continue;
+		memset( &options[found], 0, sizeof( options[found] ) );
+		Q_strncpyz( options[found].key, key, GARAGE_KEY );
+		Garage_TitleCase( key, options[found].name, GARAGE_NAME );
+		found++;
+	}
+	return found;
+}
+
 int Garage_IncludePaint( int vehicle, const char *key ) {
 	garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
 	garageOption_t *option;
@@ -314,9 +326,8 @@ void Garage_LoadCatalog( void ) {
 		if ( v->paints ) c->vehicles++;
 	}
 
-	c->wheels = Garage_Skins( "models/players/wheels", c->wheel, GARAGE_MAX_WHEELS );
+	c->wheels = Garage_Rims( c->wheel, GARAGE_MAX_WHEELS );
 	for ( j = 0; j < c->wheels; j++ ) {
-		Garage_WheelName( c->wheel[j].key, c->wheel[j].name, GARAGE_NAME );
 #define GARAGE_WHEEL_LABEL( id, label ) if ( !strcmp( c->wheel[j].key, id ) ) Q_strncpyz( c->wheel[j].name, label, GARAGE_NAME );
 		UI_WHEEL_LABELS( GARAGE_WHEEL_LABEL )
 #undef GARAGE_WHEEL_LABEL

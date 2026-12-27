@@ -4,6 +4,8 @@ b_ornament,textures/common/nodraw.tga
 b_hlites,models/players/macdaddy/red_hlites.tga
 b_tlites,models/players/macdaddy/tlites.tga
 b_under,models/players/macdaddy/under.tga
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

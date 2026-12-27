@@ -1517,7 +1517,7 @@ void UI_Init( void ) {
 	trap_Cvar_VariableStringBuffer( "rim", modelname, sizeof( modelname ) );
 	if (modelname[0] == 0)
 	{
-		trap_Cvar_Set( "rim", "svt_cobra" );
+		trap_Cvar_Set( "rim", RALLY_DEFAULT_RIM3D );
 	}
 
 	// check for head again

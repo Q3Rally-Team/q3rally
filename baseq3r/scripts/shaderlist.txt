@@ -53,3 +53,6 @@ q3r_school
 q3r_funland
 q3r_floodlight
 q3r_canyoncruise
+rims
+carparts
+wrecks

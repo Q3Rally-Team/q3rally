@@ -371,6 +371,11 @@ void R_AddMD3Surfaces( trRefEntity_t *ent ) {
 					break;
 				}
 			}
+			if (shader == tr.defaultShader && surface->numShaderIndexes > 0) {
+				// Q3Rally: a surface its skin does not name keeps the md3's own
+				// shader (parts added to a car body, tools/carbuild/remaster)
+				shader = tr.shaders[ surface->shaderIndexes[0] ];
+			}
 			if (shader == tr.defaultShader) {
 				ri.Printf( PRINT_DEVELOPER, "WARNING: no shader for surface %s in skin %s\n", surface->name, skin->name);
 			}

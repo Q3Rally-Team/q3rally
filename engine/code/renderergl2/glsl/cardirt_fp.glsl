@@ -13,6 +13,11 @@
 //   light and matt, mud dark, wet and shiny;
 // - snow: on the parts facing up (roof, bonnet, boot), in drifts.
 //
+// Under all of it the damage of the body (u_CarDamage.x, 0..1): scratches
+// first, then dents with chipped paint, then soot from the engine bay and
+// the wheel arches; cracked windows. 1..2 burns the car out (a wreck):
+// charred metal and rust, a little paint left, sooted windows.
+//
 // Windows and lamp glass (u_CarDirtPart 2) are heated: no snow, no rubber,
 // only a thin film of dust and the drops.
 //
@@ -27,6 +32,7 @@ uniform samplerCube u_CubeMap;
 uniform vec3   u_ViewOrigin;
 uniform vec4   u_CarDirt;			// x = dirt, y = wet, z = snow, w = rubber
 uniform float  u_CarDirtPart;		// 0 body, 1 wheel, 2 glass
+uniform vec2   u_CarDamage;			// x = 0..1 damage, 1..2 burnt out; y = seed
 uniform vec4   u_CarDirtColor;		// rgb = colour of the dirt, a = mud
 uniform vec4   u_CarBoundsMin;		// xyz = model bounds, w = sun ambient (< 0: no sun shadow)
 uniform vec4   u_CarBoundsMax;		// xyz = model bounds, w = 1 with the car reflection cube map
@@ -84,6 +90,24 @@ float Drops(vec3 q, float density)
 	return step(Hash(c), density) * (1.0 - smoothstep(r * 0.5, r, length(f - o)));
 }
 
+// cracks in a window: the edges of a cell pattern (second nearest minus nearest)
+float Cracks(vec3 q)
+{
+	vec3  c = floor(q);
+	float d1 = 8.0, d2 = 8.0;
+	for (int i = -1; i <= 1; i++)
+	for (int j = -1; j <= 1; j++)
+	for (int k = -1; k <= 1; k++)
+	{
+		vec3  cell = c + vec3(float(i), float(j), float(k));
+		vec3  o = cell + vec3(Hash(cell + 1.7), Hash(cell + 4.3), Hash(cell + 8.9));
+		float d = length(q - o);
+		if (d < d1) { d2 = d1; d1 = d; }
+		else if (d < d2) { d2 = d; }
+	}
+	return 1.0 - smoothstep(0.02, 0.07, d2 - d1);
+}
+
 // what the surface reflects: the car reflection cube map, or the light
 vec3 Environment(vec3 N, vec3 V, vec3 light)
 {
@@ -130,6 +154,97 @@ void main()
 	vec3  color = vec3(0.0);
 	float alpha = 0.0;
 
+	// damage, under the dirt
+	float damage = wheel ? 0.0 : clamp(u_CarDamage.x, 0.0, 1.0);
+	float burnt = wheel ? 0.0 : clamp(u_CarDamage.x - 1.0, 0.0, 1.0);
+	if (damage > 0.01)
+	{
+		vec3  q = p + vec3(u_CarDamage.y * 17.0, u_CarDamage.y * 5.0, u_CarDamage.y * 11.0);
+		// what is hit most: the ends and the sides, the lower half, not the roof
+		float ends = max(smoothstep(0.75, 1.0, rel.x), smoothstep(0.25, 0.0, rel.x));
+		float exposed = clamp(0.35 + ends * 0.6 + abs(Nm.y) * 0.25 + (1.0 - rel.z) * 0.2 - max(Nm.z, 0.0) * 0.35, 0.0, 1.0);
+
+		// where it was hit: a few big patches, more of them the more damaged
+		float hits = Fbm(q / 16.0 + 2.3) + exposed * 0.45;
+		float hitArea = smoothstep(1.02 - 0.42 * damage, 1.12 - 0.42 * damage, hits);
+
+		if (glass)
+		{
+			// cracks spreading from the hits, finer near their middle; soot when it burns
+			float near = smoothstep(0.95 - 0.5 * damage, 1.15 - 0.5 * damage, hits + 0.1);
+			float crack = max(Cracks(Turn * q / 1.6), Cracks(Turn * q / 4.5 + 7.0) * 0.8) * near;
+			vec3  crackColor = light * 0.5 + vec3(0.3);
+			float cover = crack * 0.6 * smoothstep(0.25, 0.45, damage);
+			color = color * (1.0 - cover) + crackColor * cover;
+			alpha = alpha * (1.0 - cover) + cover;
+			if (burnt > 0.0)
+			{
+				float sootCover = burnt * (0.75 + 0.25 * Fbm(q / 5.0));
+				color = color * (1.0 - sootCover) + vec3(0.02, 0.018, 0.016) * light * sootCover;
+				alpha = alpha * (1.0 - sootCover) + sootCover;
+			}
+		}
+		else
+		{
+			// scratches: thin streaks along the car, around the hits and on the ends
+			float warp = Fbm(q / 11.0) * 2.0 + q.x * 0.03;
+			float row = q.z * 0.7 + warp + Noise(q * 0.2) * 0.4;
+			float lane = abs(fract(row) - 0.5);
+			// each streak a short dash of its own length
+			float dash = step(0.62, Noise(vec3(q.x * 0.22, floor(row) * 3.7, q.y * 0.1 + 5.0)));
+			float zone = max(smoothstep(0.92 - 0.45 * damage, 1.08 - 0.45 * damage, hits), hitArea);
+			float scratch = (1.0 - smoothstep(0.015, 0.06, lane)) * dash * zone;
+			vec3  primer = vec3(0.7, 0.7, 0.68) * light;
+			float sc = scratch * 0.85 * smoothstep(0.05, 0.25, damage);
+			color = color * (1.0 - sc) + primer * sc;
+			alpha = alpha * (1.0 - sc) + sc;
+
+			// dents in the hit patches, shaded by their slope; chipped paint
+			// (primer, bare metal) where they are deepest
+			if (hitArea > 0.0)
+			{
+				float e = 0.5;
+				vec3  dq = q / 7.0;
+				float h  = Fbm(dq);
+				vec3  g  = vec3(Fbm(dq + vec3(e, 0.0, 0.0)) - h, Fbm(dq + vec3(0.0, e, 0.0)) - h, Fbm(dq + vec3(0.0, 0.0, e)) - h);
+				vec3  bent = normalize(Nm - g * 3.5 * hitArea);
+				float shade = dot(bent, u_ModelLightDir) - dot(Nm, u_ModelLightDir);
+				float dark = clamp(-shade * 1.6, 0.0, 0.55) * hitArea;
+				color = color * (1.0 - dark) + u_DirectedLight * clamp(shade, 0.0, 0.5) * 0.35 * hitArea;
+				alpha = alpha * (1.0 - dark) + dark;
+				float deep = smoothstep(0.45, 0.8, h) * hitArea * smoothstep(0.4, 0.9, damage);
+				float chip = Drops(Turn * q * 0.9 + 31.0, 0.4) * deep;
+				vec3  chipColor = mix(vec3(0.6, 0.6, 0.58), vec3(0.33, 0.32, 0.31), Hash(floor(q * 0.9)));
+				color = color * (1.0 - chip) + chipColor * light * chip;
+				alpha = alpha * (1.0 - chip) + chip;
+			}
+
+			// soot from the engine bay (front, on top) and the wheel arches
+			float sootAmount = smoothstep(0.55, 1.0, damage);
+			if (sootAmount > 0.0)
+			{
+				float bay = smoothstep(0.55, 0.85, rel.x) * smoothstep(0.35, 0.8, rel.z);
+				float nearWheel = max(1.0 - smoothstep(0.04, 0.14, abs(rel.x - 0.19)), 1.0 - smoothstep(0.04, 0.14, abs(rel.x - 0.8)));
+				float arches = smoothstep(0.5, 0.2, rel.z) * nearWheel * (1.0 - smoothstep(0.0, 0.5, abs(Nm.z)));
+				float field = max(bay, arches * 0.7) + (Fbm(q / 3.0 + 9.0) - 0.5) * 0.7;
+				float cover = smoothstep(1.0 - sootAmount * 0.8, 1.15 - sootAmount * 0.8, field) * 0.85;
+				color = color * (1.0 - cover) + vec3(0.025, 0.022, 0.02) * light * cover;
+				alpha = alpha * (1.0 - cover) + cover;
+			}
+
+			// burnt out: charred metal and rust, a few patches of paint left
+			if (burnt > 0.0)
+			{
+				float n = Fbm(q / 2.5 + 5.0);
+				float rust = smoothstep(0.45, 0.75, Fbm(q / 1.6 + 13.0));
+				vec3  charred = mix(vec3(0.16, 0.15, 0.14), vec3(0.36, 0.17, 0.07), rust) * (0.6 + 0.7 * n);
+				float cover = burnt * (0.93 + 0.07 * smoothstep(0.3, 0.55, n));
+				color = color * (1.0 - cover) + charred * light * cover;
+				alpha = alpha * (1.0 - cover) + cover;
+			}
+		}
+	}
+
 	// wet paint: darker, a stronger reflection, drops
 	if (wet > 0.01)
 	{
@@ -141,8 +256,9 @@ void main()
 		float drop = max(Drops(q * 0.8, density), Drops(q * 1.7 + 11.0, density));
 		vec3  glint = (env * 0.9 + light * 0.35) * drop;
 
-		alpha = glass ? 0.0 : 0.16 * wet;
-		color = env * fresnel * 0.6 * wet + glint;
+		float wa = glass ? 0.0 : 0.16 * wet;
+		color = color * (1.0 - wa) + env * fresnel * 0.6 * wet + glint;
+		alpha = alpha * (1.0 - wa) + wa;
 	}
 
 	// rubber, tar and brake dust from the road

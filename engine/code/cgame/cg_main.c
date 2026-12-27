@@ -285,6 +285,7 @@ vmCvar_t	cg_tireSmoke;
 vmCvar_t	cg_weatherAudio;
 vmCvar_t	cg_weatherPreview;
 vmCvar_t	cg_carDirtDebug;
+vmCvar_t	cg_carDamageDebug;
 vmCvar_t	cg_startLightPreview;
 
 vmCvar_t	cg_fpsLimit;
@@ -438,6 +439,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_lightning, "cg_lightning", "1", CVAR_ARCHIVE },	/* thunderstorms: 0 leaves the flashes out */
 	{ &cg_weatherPreview, "cg_weatherPreview", "", CVAR_CHEAT },
 	{ &cg_carDirtDebug, "cg_carDirtDebug", "", CVAR_CHEAT },	// "dirt wet snow mud rubber" for every car, -1 = as it is
+	{ &cg_carDamageDebug, "cg_carDamageDebug", "", CVAR_CHEAT },	// damage of every car body, 0..1, 1..2 burnt out
 	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
 	{ &cg_tireSmoke, "cg_tireSmoke", "1", CVAR_ARCHIVE },
@@ -560,7 +562,7 @@ void CG_RegisterCvars( void ) {
 // Q3Rally Code Start
 	trap_Cvar_Register(NULL, "headmodel", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "head", DEFAULT_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
-	trap_Cvar_Register(NULL, "rim", DEFAULT_RIM, CVAR_USERINFO | CVAR_ARCHIVE );
+	trap_Cvar_Register(NULL, "rim", RALLY_DEFAULT_RIM3D, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "plate", DEFAULT_PLATE_SKIN, CVAR_USERINFO | CVAR_ARCHIVE );
 	// UPDATE: remove team versions?
 // Q3Rally Code END
@@ -1162,6 +1164,9 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.nailPuffShader = trap_R_RegisterShader( "nailtrail" );
 	cgs.media.blueProxMine = trap_R_RegisterModel( "models/weaphits/proxmineb.md3" );
 #endif
+
+	// 3D wheels: the shared tyre (the rims come with each player's car)
+	cgs.media.tyreModel = trap_R_RegisterModel( RALLY_TYRE_MODEL );
 	cgs.media.plasmaBallShader = trap_R_RegisterShader( "sprites/plasma1" );
 	cgs.media.bloodTrailShader = trap_R_RegisterShader( "bloodTrail" );
 	cgs.media.lagometerShader = trap_R_RegisterShader("lagometer" );

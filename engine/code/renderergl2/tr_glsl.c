@@ -131,6 +131,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_CarBoundsMin", GLSL_VEC4 },
 	{ "u_CarBoundsMax", GLSL_VEC4 },
 	{ "u_CarDirtPart", GLSL_FLOAT },
+	{ "u_CarDamage", GLSL_VEC2 },
 
 	{ "u_EnableTextures", GLSL_VEC4 },
 

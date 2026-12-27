@@ -333,3 +333,53 @@ void CG_CarDirt_f( void )
 	CG_Printf( "dirt %.2f (colour %.2f %.2f %.2f, mud %.2f), wet %.2f, snow %.2f, rubber %.2f\n", cent->dirt,
 		cent->dirtColor[0], cent->dirtColor[1], cent->dirtColor[2], cent->dirtMud, cent->dirtWet, cent->dirtSnow, cent->dirtRubber );
 }
+
+
+/*
+=================
+CG_CarDamage
+
+Q3Rally: how damaged a car body looks, 0..1 as its health goes from 100 to
+0: scratches, then dents, then soot (glsl/cardirt_fp.glsl). The player's own
+car from the predicted health, the others from the health sent with the
+engine state (BG_PackCarHealth), or from the smoke flags of an older server.
+=================
+*/
+float CG_CarDamage( const centity_t *drawn )
+{
+	const entityState_t *es = &drawn->currentState;
+	int health;
+
+	if ( cg_carDamageDebug.string[0] ) {
+		return Com_Clamp( 0.0f, 2.0f, cg_carDamageDebug.value );
+	}
+	if ( es->eFlags & EF_DEAD ) {
+		return 1.0f;
+	}
+	if ( drawn == &cg.predictedPlayerEntity || ( es->number == cg.snap->ps.clientNum && es->eType == ET_PLAYER ) ) {
+		health = cg.predictedPlayerState.stats[STAT_HEALTH];
+	} else {
+		health = BG_UnpackCarHealth( es->time2 );
+	}
+	if ( health < 0 ) {
+		return ( es->eFlags & EF_SMOKE_DARK ) ? 0.85f : ( es->eFlags & EF_SMOKE_LIGHT ) ? 0.6f : 0.0f;
+	}
+	return Com_Clamp( 0.0f, 1.0f, ( 100.0f - health ) / 100.0f );
+}
+
+/*
+=================
+CG_CarDamageApply
+
+Q3Rally: the damage on a car body or its parts (drawn in the dirt pass).
+=================
+*/
+void CG_CarDamageApply( const centity_t *drawn, refEntity_t *ent, float damage )
+{
+	if ( damage <= 0.01f ) {
+		return;
+	}
+	ent->renderfx |= RF_CARDIRT;
+	ent->damage[0] = damage;
+	ent->damage[1] = (float)( ( drawn->currentState.clientNum * 37 ) % 101 ) * 1.37f;
+}

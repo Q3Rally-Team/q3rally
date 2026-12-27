@@ -1691,7 +1691,7 @@ static void PlayerSettings_DrawSetupRow( void *self ) {
 		char rimModel[MAX_QPATH];
 		UI_RimModelName( s_playersettings.rimskin, rimModel, sizeof( rimModel ) );
 		Com_sprintf( value, sizeof( value ), "%s %s", UI_RimBrandName( s_playersettings.rimskin ), rimModel );
-		Com_sprintf( iconPath, sizeof( iconPath ), "models/players/wheels/icon_%s", s_playersettings.rimskin );
+		Com_sprintf( iconPath, sizeof( iconPath ), RALLY_RIM_ICON, Rally_RimDesign( s_playersettings.rimskin ) );
 	} else {
 		Q_strncpyz( value, s_playersettings.headskin, sizeof( value ) );
 		Com_sprintf( iconPath, sizeof( iconPath ), "models/players/heads/icon_%s", s_playersettings.headskin );

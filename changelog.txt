@@ -156,6 +156,86 @@ Fixed:
   a timber headframe and ore bin on the rim above it, a dry gravel wash with
   cacti in the valley, table mountains on the horizon, and a new bot AAS
   built from a light stand-in map.
+- 3D wheels, stage 1 (prototype): all cars can draw a generated 3D tyre and a
+  3D rim instead of the flat rim picture; the car's wheel.md3 only gives the
+  size. Three rim designs (mesh10, star5, aero5) with a brake disc behind
+  the spokes; the rim cvar takes an optional paint colour ("star5:c0c2c6").
+  Ghost cars use them too. Old rim names fall back to star5 for now.
+- 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
+  pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
+  turbine, steelie and more), each with two LODs and a menu icon. The garage
+  and the player model menu list the 3D rims; the Paintshop has a "Rims" tool
+  for the rim colour (also when only the rims change, a factory paint stays).
+  The default rim is now star5.
+- 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,
+  Wire with knock-off spinner, Bottle Cap, Concave 6, Daisy, Tri, Quad,
+  Cross 4, Sixteen, Classic 8, Flake). Flying wheels show the tyre and the
+  player's rim. The 124 old rim names map to the closest 3D design (old
+  profiles keep working), the old flat rim textures, icons and skins are
+  removed. Bots get a random rim and rim colour and send it to the clients.
+- Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims)
+  wrap into even rows when their labels would not fit.
+- New rim "Mega Dish": an extreme stepped deep dish with a polished lip,
+  a rivet ring and a six-spoke centre sunk deep into the wheel (37 rims).
+  Its polished lip and the deep lips of Deep Dish 5, Deep Mesh, Mesh, Wire
+  and Classic 8 use a new shader that still shines inside the lip, where
+  plain chrome was almost black.
+- New rim "F421": Per's own ten-spoke rim with a deep polished lip and a
+  ring of rivets, modelled in 3ds Max (38 rims). make_wheels.py can now
+  build rims from OBJ files of a 3D program.
+- Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
+  chrome) and paints the rim, its lip (on rims with a metal lip) and the
+  brake calipers; a new Tyres tool picks road, gravel (with knobs), slick or
+  whitewall tyres. Calipers stay on top of the brake disc while the wheel
+  turns; at speed the spokes blur. All of it goes into the rim string, the
+  garage keeps it when another design is picked, bots get random extras.
+  Rim parts moved to models/rims/parts, blur textures to models/rims/blur.
+- Wheels: brake calipers sit behind the hub on the front axle and in front
+  of it on the rear axle (they were on top of the disc).
+- Cars: visible damage. As a car loses health it gets scratches, then dents
+  and chipped paint where cars get hit, cracked glass, and from about half
+  health soot at the engine bay and the wheel arches; a dead car is fully
+  beaten up. Other players see it too (their health travels with the engine
+  sound state). cg_carDamageDebug 0..2 (cheat) shows the levels.
+- Cars: when a car explodes, its hood, boot, bumpers and doors fly off in
+  the car's livery, and the burnt-out wreck stays where the car was for a
+  few seconds, glowing and smoking, before it sinks into the ground. Made
+  for all 22 cars by tools/carbuild/damage/make_wrecks.py.
+- Cars: the Alpine is remastered. It has a smoother body, round wheel
+  arches with round liners, door mirrors in the body colour and twin chrome
+  exhaust tips. The model goes from 602 to about 11,400 triangles; skins,
+  liveries and the Paintshop work as before. Made by
+  tools/carbuild/remaster/remaster.py, which more low-poly cars will follow.
+- Renderer: a model surface that its skin does not name keeps the shader
+  given in the model, instead of the default (checkered) shader.
+- Cars: Mini, Viper, Murcielago and Roadster are remastered like the Alpine:
+  smoother bodies and round wheel arches with liners; the Mini and the
+  Roadster get door mirrors, the Mini a single exhaust, Viper and Roadster
+  twin exhaust tips. Their wrecks are made again from the new bodies.
+- Cars: the last seven low-poly cars are remastered. All get smoother
+  bodies. Slingshot and Gravelord (front) get round wheel arches; the
+  arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
+  the Reaper has open wheels. New door mirrors on Gremlin, Slingshot, Gravelord,
+  Sidepipe and Raptor, new exhaust tips on Gremlin, Slingshot, Gravelord and
+  MacDaddy. Their wrecks are made again from the new bodies.
+- Garage and photo view: the driver's helmet is drawn on the car (it was
+  left out, so open cars like the Roadster showed an empty seat although the
+  garage lets you choose the driver).
+- Cars: the Gremlin's wheels sit further out (wider track, only the look).
+- Cars: the Gremlin gets round wheel arches, and its wheels sit further out
+  (wider track, only the look).
+- New rim "Signature ONE": Per's own rim from Blender, with branching concave
+  spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
+  finishes work as on every rim (39 rims).
+- Wheels: sizes from 17" to 20". The tyre keeps its height, so a bigger rim
+  gets a lower tyre and a bigger brake disc and caliper. Every car has its
+  own size from the factory (classic and off-road cars 17", modern sports
+  cars 19" and 20", the rest 18"); the Paintshop's Tyres tool changes it.
+  Only the look: the driving stays the same.
+- Cars: levels of detail. Every car body with more than a few thousand
+  triangles gets two simpler versions, which far away cars use (from about
+  850 and 1700 units). Up close and in the garage nothing changes; full
+  servers get faster. r_lodbias 1 or 2 makes all cars use the simpler ones.
 
 v0.9.1
 
