@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //
 #include "ui_local.h"
 #include "ui_rally_frontend.h"
+#include "ui_rally_garage_labels.h"
 
 // STONELANCE
 /*
@@ -306,7 +307,7 @@ static const rimBrandName_t rimBrandNames[] = {
 	{ "carlsson", "Carlsson" },
 	{ "zagato", "Zagato" },
 	{ "sport", "Sport" },
-	{ "", "Stock" },
+	{ "", "Q3Rally" },
 	{ NULL, NULL }
 };
 
@@ -330,7 +331,8 @@ static void UI_RimBrandKey( const char *rim, char *out, int outSize ) {
 	Q_strlwr( out );
 }
 
-/* Display name of a rim's manufacturer, e.g. "bbs_rk" -> "BBS". */
+/* Display name of a rim's manufacturer, e.g. "bbs_rk" -> "BBS"; the 3D
+ * rims (no maker in the key) are Q3Rally's own. */
 const char *UI_RimBrandName( const char *rim ) {
 	static char upper[4][32];
 	static int next;
@@ -350,7 +352,8 @@ const char *UI_RimBrandName( const char *rim ) {
 	return out;
 }
 
-/* Readable rim name: "bbs_rk_ii" -> "RK II", "viper" -> "Viper". */
+/* Readable rim name: "star5:c0c2c6" -> "Star 5" (UI_WHEEL_LABELS),
+ * "bbs_rk_ii" -> "RK II", "viper" -> "Viper". */
 void UI_RimModelName( const char *rim, char *out, int outSize ) {
 	const char *sep;
 	int i;
@@ -359,6 +362,10 @@ void UI_RimModelName( const char *rim, char *out, int outSize ) {
 	if ( !rim || !rim[0] ) {
 		return;
 	}
+	rim = Rally_RimDesign( rim );
+#define UI_RIM_LABEL( id, label ) if ( !Q_stricmp( rim, id ) ) { Q_strncpyz( out, label, outSize ); return; }
+	UI_WHEEL_LABELS( UI_RIM_LABEL )
+#undef UI_RIM_LABEL
 	sep = strchr( rim, '_' );
 	if ( !sep ) {
 		Q_strncpyz( out, rim, outSize );
@@ -1097,7 +1104,7 @@ static void PlayerModel_UpdateRimGrid( void )
 		if (j < PlayerModel_RimBrandStart() + PlayerModel_RimBrandCount())
 		{ 
 			// rim portrait
-			Com_sprintf( s_playermodel.rimIcons[i], sizeof(s_playermodel.rimIcons[i]), "models/players/wheels/icon_%s", s_playermodel.rimList[j]);
+			Com_sprintf( s_playermodel.rimIcons[i], sizeof(s_playermodel.rimIcons[i]), RALLY_RIM_ICON, s_playermodel.rimList[j]);
 			s_playermodel.rimpicbuttons[i].generic.flags &= ~QMF_INACTIVE;
 		}
 		else
@@ -1780,7 +1787,9 @@ static void PlayerModel_RimPicEvent( void* ptr, int event )
 	// get model and strip icon_
 	modelnum = PlayerModel_RimBrandStart() + s_playermodel.rimPage*MAX_RIMSPERPAGE + i;
 
-	Q_strncpyz( s_playermodel.rimskin, s_playermodel.rimList[modelnum], sizeof(s_playermodel.rimskin) );
+	/* a new design keeps the paint, lip, calipers, finish and tyres picked in the Paintshop */
+	Rally_RimWithDesign( s_playermodel.rimskin, s_playermodel.rimList[modelnum],
+	                     s_playermodel.rimskin, sizeof(s_playermodel.rimskin) );
 	s_playermodel.selectedRim = modelnum;
 
 	if( trap_MemoryRemaining() > LOW_MEMORY ) {
@@ -1845,7 +1854,18 @@ static void PlayerModel_BuildRimList( void )
 	s_playermodel.selectedRim = 0;
 	s_playermodel.rimPage = 0;
 
-	s_playermodel.numRims = UI_BuildFileList("models/players/wheels", "skin", "", qtrue, qfalse, qtrue, 0, s_playermodel.rimList);
+	/* the 3D rims (rally_wheels.h): models/rims/<design>.md3 without the tyre and the LODs */
+	{
+		int i, n = UI_BuildFileList( RALLY_RIM_FOLDER, "md3", "", qtrue, qfalse, qtrue, 0, s_playermodel.rimList );
+		s_playermodel.numRims = 0;
+		for ( i = 0; i < n; i++ ) {
+			if ( !Rally_IsRimDesign( s_playermodel.rimList[i] ) ) continue;
+			if ( s_playermodel.numRims != i ) {
+				Q_strncpyz( s_playermodel.rimList[s_playermodel.numRims], s_playermodel.rimList[i], sizeof( s_playermodel.rimList[0] ) );
+			}
+			s_playermodel.numRims++;
+		}
+	}
 	PlayerModel_GroupRims();
 	s_playermodel.rimBrand = 0;
 
@@ -2023,7 +2043,7 @@ static void PlayerModel_SetMenuItems( void )
 	trap_Cvar_VariableStringBuffer( "rim", s_playermodel.rimskin, sizeof(s_playermodel.rimskin) );
 	// find rim in our list
 	for (i = 0; i < s_playermodel.numRims; i++){
-		if (!Q_stricmp( s_playermodel.rimskin, s_playermodel.rimList[i] )){
+		if (!Q_stricmp( Rally_RimDesign( s_playermodel.rimskin ), s_playermodel.rimList[i] )){
 			// found pic, set selection here		
 			s_playermodel.selectedRim = i;
 			PlayerModel_ShowRim( i );
@@ -2611,7 +2631,7 @@ void PlayerModel_Cache( void )
 
 	PlayerModel_BuildRimList();
 	for( i = 0; i < s_playermodel.numRims; i++ ) {
-		trap_R_RegisterShaderNoMip( va("models/players/wheels/icon_%s", s_playermodel.rimList[i]) );
+		trap_R_RegisterShaderNoMip( va( RALLY_RIM_ICON, s_playermodel.rimList[i] ) );
 	}
 // END
 }

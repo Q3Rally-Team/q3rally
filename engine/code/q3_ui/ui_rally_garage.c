@@ -45,6 +45,8 @@ typedef struct {
 
 typedef struct {
 	int		paint, wheel, head, plate;
+	char	rimStyle[MAX_QPATH];	/* the rim string: its paint, lip, calipers, finish and tyres
+	                                 * (set in the Paintshop) go with whatever design is picked */
 	qboolean set;
 } garageSetup_t;
 
@@ -118,8 +120,9 @@ static void Garage_DefaultSetup( int vehicle, garageSetup_t *s ) {
 	for ( i = 0; i < v->paints; i++ ) {
 		if ( !Garage_Locked( v->paint[i].rank ) ) { s->paint = i; break; }
 	}
-	s->wheel = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, "svt_cobra" );
+	s->wheel = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, RALLY_DEFAULT_RIM3D );
 	if ( s->wheel < 0 ) s->wheel = 0;
+	s->rimStyle[0] = '\0';
 	s->head = Garage_FindOption( garageCatalog.head, garageCatalog.heads, "classic" );
 	if ( s->head < 0 ) s->head = 0;
 	s->plate = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, "usa_california" );
@@ -143,7 +146,7 @@ static void Garage_SetupValues( int vehicle, const garageSetup_t *s, profile_fav
 
 	Q_strncpyz( values->model, v->key, sizeof( values->model ) );
 	Q_strncpyz( values->skin, v->paint[s->paint].key, sizeof( values->skin ) );
-	Q_strncpyz( values->rim, garageCatalog.wheel[s->wheel].key, sizeof( values->rim ) );
+	Rally_RimWithDesign( s->rimStyle, garageCatalog.wheel[s->wheel].key, values->rim, sizeof( values->rim ) );
 	Q_strncpyz( values->head, garageCatalog.head[s->head].key, sizeof( values->head ) );
 	Q_strncpyz( values->plate, garageCatalog.plate[s->plate].key, sizeof( values->plate ) );
 }
@@ -164,15 +167,16 @@ static void Garage_RefreshStatus( void ) {
 static void Garage_UpdateCar( void ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
 	const garageSetup_t *s = Garage_Setup( s_garage.vehicle );
-	char model[MAX_QPATH * 4], skin[MAX_QPATH];
+	char model[MAX_QPATH * 4], skin[MAX_QPATH], rim[MAX_QPATH];
 	vec3_t angles;
-	Com_sprintf( model, sizeof( model ), "%s/%s %s %s %s", v->key, v->paint[s->paint].key, garageCatalog.wheel[s->wheel].key,
+	Rally_RimWithDesign( s->rimStyle, garageCatalog.wheel[s->wheel].key, rim, sizeof( rim ) );
+	Com_sprintf( model, sizeof( model ), "%s/%s %s %s %s", v->key, v->paint[s->paint].key, rim,
 	             garageCatalog.head[s->head].key, garageCatalog.plate[s->plate].key );
 	if ( s_garage.overview || !s_garage.view3d || !strcmp( model, s_garage.carModel ) ) return;
 	Q_strncpyz( s_garage.carModel, model, sizeof( s_garage.carModel ) );
 	VectorClear( angles );
 	Com_sprintf( skin, sizeof( skin ), "%s/%s", v->key, v->paint[s->paint].key );
-	UI_PlayerInfo_SetModel( &s_garage.car, skin, garageCatalog.wheel[s->wheel].key,
+	UI_PlayerInfo_SetModel( &s_garage.car, skin, rim,
 	                        garageCatalog.head[s->head].key, garageCatalog.plate[s->plate].key );
 	UI_PlayerInfo_SetInfo( &s_garage.car, LEGS_IDLE, TORSO_STAND, angles, angles, WP_NONE, qfalse );
 }
@@ -206,7 +210,8 @@ static void Garage_Initial( void ) {
 	option = paint ? Garage_FindOption( garageCatalog.vehicle[vehicle].paint, garageCatalog.vehicle[vehicle].paints, paint ) : -1;
 	if ( option >= 0 ) s->paint = option;
 	trap_Cvar_VariableStringBuffer( "rim", value, sizeof( value ) );
-	if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, value ) ) >= 0 ) s->wheel = option;
+	if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, Rally_RimDesign( value ) ) ) >= 0 ) s->wheel = option;
+	Q_strncpyz( s->rimStyle, value, sizeof( s->rimStyle ) );
 	trap_Cvar_VariableStringBuffer( "head", value, sizeof( value ) );
 	if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, value ) ) >= 0 ) s->head = option;
 	trap_Cvar_VariableStringBuffer( "plate", value, sizeof( value ) );
@@ -229,7 +234,7 @@ static qboolean Garage_SetupFiles( int vehicle, const garageSetup_t *s ) {
 	Garage_PlatePath( s->plate, plate, sizeof( plate ) );
 	return Garage_FileExists( va( "models/players/%s/body.md3", v->key ) ) &&
 	       Garage_FileExists( va( "models/players/%s/%s.skin", v->key, v->paint[s->paint].key ) ) &&
-	       Garage_FileExists( va( "models/players/wheels/%s.skin", garageCatalog.wheel[s->wheel].key ) ) &&
+	       Garage_FileExists( va( RALLY_RIM_MODEL, garageCatalog.wheel[s->wheel].key ) ) &&
 	       Garage_FileExists( va( "models/players/heads/%s.md3", garageCatalog.head[s->head].key ) ) &&
 	       Garage_FileExists( plate );
 }
@@ -240,11 +245,19 @@ static void Garage_MarkSaved( void ) {
 	s_garage.openSetup = *Garage_Setup( s_garage.vehicle );
 }
 
+/* the same paint, lip, calipers, finish and tyres, whatever the design */
+static qboolean Garage_SameRimStyle( const char *a, const char *b ) {
+	char ra[MAX_QPATH], rb[MAX_QPATH];
+	Rally_RimWithDesign( a, "x", ra, sizeof( ra ) );
+	Rally_RimWithDesign( b, "x", rb, sizeof( rb ) );
+	return !strcmp( ra, rb );
+}
+
 static qboolean Garage_Dirty( void ) {
 	const garageSetup_t *s = Garage_Setup( s_garage.vehicle ), *o = &s_garage.openSetup;
 	if ( s_garage.overview ) return qfalse;
 	return s_garage.vehicle != s_garage.openVehicle || s->paint != o->paint || s->wheel != o->wheel ||
-	       s->head != o->head || s->plate != o->plate;
+	       !Garage_SameRimStyle( s->rimStyle, o->rimStyle ) || s->head != o->head || s->plate != o->plate;
 }
 
 static qboolean Garage_SaveBay( void ) {
@@ -276,6 +289,7 @@ static qboolean Garage_SavePaint( const profile_favorite_car_t *saved ) {
 
 	if ( paint < 0 || !UI_Profile_SaveFavorite( s_garage.bay, saved ) ) return qfalse;
 	s->paint = paint;
+	Q_strncpyz( s->rimStyle, saved->rim, sizeof( s->rimStyle ) );	/* the Paintshop also paints the rims */
 	Garage_UpdateCar();
 	Garage_MarkSaved();		/* the Paintshop saved the whole setup with its paint */
 	Q_strncpyz( s_garage.status, va( "Custom paint saved in Bay %d.", s_garage.bay + 1 ), sizeof( s_garage.status ) );
@@ -316,7 +330,8 @@ static void Garage_ReadFavorites( void ) {
 		Garage_DefaultSetup( f->vehicle, &f->setup );
 		f->setup.paint = Garage_FindOption( v->paint, v->paints, saved.skin );
 		if ( !Garage_HasFavorite( f ) ) continue;
-		if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, saved.rim ) ) >= 0 ) f->setup.wheel = option;
+		if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, Rally_RimDesign( saved.rim ) ) ) >= 0 ) f->setup.wheel = option;
+		Q_strncpyz( f->setup.rimStyle, saved.rim, sizeof( f->setup.rimStyle ) );
 		if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, saved.head ) ) >= 0 ) f->setup.head = option;
 		if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, saved.plate ) ) >= 0 ) f->setup.plate = option;
 		f->locked = Garage_SetupLocked( f->vehicle, &f->setup );
@@ -366,7 +381,7 @@ static int Garage_ActiveBay( void ) {
 		profile_favorite_car_t values;
 		if ( !Garage_HasFavorite( f ) || f->locked ) continue;
 		Garage_SetupValues( f->vehicle, &f->setup, &values );
-		if ( Q_stricmp( model, va( "%s/%s", values.model, values.skin ) ) || Q_stricmp( wheel, values.rim ) ||
+		if ( Q_stricmp( model, va( "%s/%s", values.model, values.skin ) ) || !Rally_SameRim( wheel, values.rim ) ||
 		     Q_stricmp( head, values.head ) || Q_stricmp( plate, values.plate ) ) continue;
 		if ( i == s_garage.activeBay ) return i;
 		if ( matching < 0 ) matching = i;
@@ -475,7 +490,7 @@ static const char *Garage_Entry( int picker, int index, qboolean *locked, char *
 		if ( icon ) Garage_PaintIcon( s_garage.vehicle, index, icon, size );
 		return v->paint[index].name;
 	case 2:
-		if ( icon ) Garage_OptionIcon( "wheels", &garageCatalog.wheel[index], icon, size );
+		if ( icon ) Com_sprintf( icon, size, RALLY_RIM_ICON, garageCatalog.wheel[index].key );
 		return garageCatalog.wheel[index].name;
 	case 3:
 		if ( icon ) Garage_OptionIcon( "heads", &garageCatalog.head[index], icon, size );

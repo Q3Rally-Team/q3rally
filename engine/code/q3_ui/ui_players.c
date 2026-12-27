@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // ui_players.c
 
 #include "ui_local.h"
+#define RALLY_WHEELS_IMPLEMENTATION
+#include "../qcommon/rally_wheels.h"
 
 
 #define UI_TIMER_GESTURE		2300
@@ -837,6 +839,29 @@ float	UI_MachinegunSpinAngle( playerInfo_t *pi ) {
 
 /*
 ===============
+UI_AddCarWheel
+
+Q3Rally: one positioned wheel; the 3D tyre and rim when they are there
+(see CG_AddCarWheel), else the old flat-rim wheel.
+===============
+*/
+static void UI_AddCarWheel( playerInfo_t *pi, refEntity_t *wheel, const vec3_t carForward, int caliper )
+{
+	refEntity_t parts[RALLY_WHEEL_PARTS];
+	int i, n;
+
+	n = Rally_WheelEntities( &pi->wheel3d, wheel, pi->wheelMins, pi->wheelMaxs, 0.0f, 0.0f, carForward, caliper, parts );
+	if ( !n ) {
+		trap_R_AddRefEntityToScene( wheel );
+		return;
+	}
+	for ( i = 0; i < n; i++ ) {
+		trap_R_AddRefEntityToScene( &parts[i] );
+	}
+}
+
+/*
+===============
 UI_AddWheels
 
 Adds the wheels to the car body.
@@ -882,7 +907,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fl.origin, 8.2 - cg.snap->ps.legsTimer / 10.0f, body->axis[2], wheel_fl.origin);
-		trap_R_AddRefEntityToScene( &wheel_fl );
+		UI_AddCarWheel( pi, &wheel_fl, body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -907,7 +932,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fr.origin, 8.2 - cg.snap->ps.legsAnim / 10.0f, body->axis[2], wheel_fr.origin);
-		trap_R_AddRefEntityToScene( &wheel_fr );
+		UI_AddCarWheel( pi, &wheel_fr, body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -934,7 +959,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rl.origin, 8.2 - cg.snap->ps.torsoTimer / 10.0f, body->axis[2], wheel_rl.origin);
-		trap_R_AddRefEntityToScene( &wheel_rl );
+		UI_AddCarWheel( pi, &wheel_rl, body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -958,7 +983,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rr.origin, 8.2 - cg.snap->ps.torsoAnim / 10.0f, body->axis[2], wheel_rr.origin);
-		trap_R_AddRefEntityToScene( &wheel_rr );
+		UI_AddCarWheel( pi, &wheel_rr, body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -1597,18 +1622,16 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 //	Com_sprintf( filename, sizeof(filename), "models/players/%s/icon_%s.tga", modelName, skinName );
 //	pi->modelIcon = trap_R_RegisterShader( filename );
 
-	Com_sprintf( filename, sizeof(filename), "models/players/wheels/%s.skin", rimName );
-	pi->wheelSkin = trap_R_RegisterSkin( filename );
-	if( !pi->wheelSkin ) {
-		Com_Printf( S_COLOR_YELLOW "Q3R Warning: Failed to load wheel skin: %s\n", filename );
+	// 3D rim: the rim string (rally_wheels.h); old rim names map to a design
+	if ( !Rally_RegisterWheel( rimName, modelName, &pi->wheel3d ) ) {
+		memset( &pi->wheel3d, 0, sizeof( pi->wheel3d ) );
+	}
 
-		// try loading default skin
-		Com_sprintf( filename, sizeof(filename), "models/players/wheels/%s.skin", DEFAULT_RIM );
-		pi->wheelSkin = trap_R_RegisterSkin( filename );
-		if( !pi->wheelSkin ) {
-			Com_Printf( S_COLOR_RED "Q3R Error: Failed to load default wheel skin: %s\n", filename );
-			return qfalse;
-		}
+	// the flat rim skins (models/players/wheels) are gone since the 3D rims;
+	// without a rim model the car's wheel.md3 is drawn with its own textures
+	pi->wheelSkin = 0;
+	if ( !pi->wheel3d.base ) {
+		Com_Printf( S_COLOR_YELLOW "Q3R Warning: no 3D rim for: %s\n", rimName );
 	}
 
 	Com_sprintf( filename, sizeof(filename), "models/players/heads/%s.skin", headName );
@@ -1950,6 +1973,7 @@ qboolean UI_RegisterClientModelname( playerInfo_t *pi,  const char *modelSkinNam
 			return qfalse;
 		}
 	}
+	trap_R_ModelBounds( pi->wheelModel, pi->wheelMins, pi->wheelMaxs );
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/heads/%s.md3", headName );
 	pi->headModel = trap_R_RegisterModel( filename );
@@ -2071,6 +2095,20 @@ static void UI_AddDisplayVehicle( playerInfo_t *pi, const vec3_t origin, const v
 	AnglesToAxis( angles, body.axis );
 	trap_R_AddRefEntityToScene( &body );
 	UI_AddWheels( pi, &body, 0.0f );
+
+	/* the driver's helmet (the garage's Driver choice), seen in open cars */
+	if ( pi->headModel && UI_TagExists( pi->bodyModel, "tag_head" ) ) {
+		refEntity_t head;
+
+		memset( &head, 0, sizeof( head ) );
+		head.hModel = pi->headModel;
+		head.customSkin = pi->headSkin;
+		head.renderfx = body.renderfx;
+		AxisCopy( axisDefault, head.axis );
+		VectorCopy( origin, head.lightingOrigin );
+		UI_PositionRotatedEntityOnTag( &head, &body, pi->bodyModel, "tag_head" );
+		trap_R_AddRefEntityToScene( &head );
+	}
 }
 
 /*
@@ -2081,8 +2119,9 @@ The active vehicle the way the WebUI's three.js showroom frames it
 (engine/webui/vehicleShowroom.ts, opened with yaw 135 and distance 2.6):
 the bounding sphere of body and wheels, a 36 degree vertical field of view,
 the camera at yaw (135 for the WebUI's opening view), elevationDegrees (18)
-and distanceRadii (2.6) around its center. No driver and no plate, the WebUI
-export has neither. x, y, w, h are screen pixels.
+and distanceRadii (2.6) around its center. The driver's helmet is drawn (the
+garage lets you choose it, and it shows in open cars), no plate. x, y, w, h
+are screen pixels.
 ==========================
 */
 static qboolean UI_BuildVehicleView( refdef_t *view, float x, float y, float w, float h,

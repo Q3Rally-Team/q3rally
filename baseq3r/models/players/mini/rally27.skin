@@ -9,6 +9,10 @@ b_under,models/players/mini/under.tga
 b_hlites,models/players/mini/rally27_hlites.tga
 b_tlites,models/players/mini/tlites.tga
 b_foglite,models/players/mini/foglite.tga
+b_liner,models/carparts/liner
+b_mirror,models/carparts/mirror
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

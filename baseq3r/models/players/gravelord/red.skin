@@ -6,6 +6,10 @@ b_curtain2,models/players/gravelord/curtain.tga
 b_interior,models/players/gravelord/interior.tga
 b_coffin,models/players/gravelord/no_coffin.tga
 b_driver,models/players/gravelord/driver.tga
+b_liner,models/carparts/liner
+b_mirror,models/carparts/mirror
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

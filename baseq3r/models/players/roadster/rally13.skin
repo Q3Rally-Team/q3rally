@@ -6,6 +6,10 @@ b_tlites,models/players/slingshot/tlites.tga
 b_under,models/players/slingshot/under.tga
 b_steer,models/gibs/steer.tga
 b_main1,models/players/roadster/rally13_main.tga
+b_liner,models/carparts/liner
+b_mirror,models/carparts/mirror
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

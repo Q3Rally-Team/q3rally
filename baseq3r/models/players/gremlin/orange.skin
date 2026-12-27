@@ -1,4 +1,8 @@
 b_main,models/players/gremlin/orange.tga
+b_mirror,models/carparts/mirror
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
+b_liner,models/carparts/liner
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

@@ -9,6 +9,9 @@ b_tlites,models/players/alpine/tlites.tga
 b_wells,models/players/alpine/rally07.tga
 b_under,models/players/alpine/under.tga
 b_plate,models/players/plates/default.tga
+b_mirror,models/carparts/mirror
+b_exhaust,models/carparts/chrome
+b_exhaust_in,models/carparts/soot
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

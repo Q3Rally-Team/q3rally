@@ -2343,6 +2343,23 @@ int BG_PackEngineState( float rpm, float throttle, int gear ) {
 	return r | ( t << 8 ) | ( g << 12 ) | ENGINE_STATE_VALID;
 }
 
+/* the car's health next to the engine state (entityState_t.time2, bits 16-24) */
+int BG_PackCarHealth( int health ) {
+	if ( health < 0 ) {
+		health = 0;
+	} else if ( health > 255 ) {
+		health = 255;
+	}
+	return ( health << ENGINE_STATE_HEALTH_SHIFT ) | ENGINE_STATE_HEALTH;
+}
+
+int BG_UnpackCarHealth( int packed ) {
+	if ( !( packed & ENGINE_STATE_HEALTH ) ) {
+		return -1;
+	}
+	return ( packed >> ENGINE_STATE_HEALTH_SHIFT ) & 0xff;
+}
+
 qboolean BG_UnpackEngineState( int packed, float *rpm, float *throttle, int *gear ) {
 	if ( !( packed & ENGINE_STATE_VALID ) ) {
 		return qfalse;

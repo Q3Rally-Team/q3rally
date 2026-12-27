@@ -65,7 +65,7 @@ static void Gallery_Select( int index ) {
 	if ( !skin ) return;
 	Com_sprintf( model, sizeof( model ), "%s/%s", entry->vehicle, garageCatalog.vehicle[gallery.vehicle].paint[0].key );
 	memset( &gallery.car, 0, sizeof( gallery.car ) );
-	UI_PlayerInfo_SetModel( &gallery.car, model, "svt_cobra", "classic", "usa_california" );
+	UI_PlayerInfo_SetModel( &gallery.car, model, RALLY_DEFAULT_RIM3D, "classic", "usa_california" );
 	UI_PlayerInfo_SetInfo( &gallery.car, LEGS_IDLE, TORSO_STAND, angles, angles, WP_NONE, qfalse );
 	gallery.car.bodySkin = skin;
 	gallery.preview = gallery.car.bodyModel != 0;
@@ -88,7 +88,7 @@ static void Gallery_Install( void ) {
 	if ( !gallery.preview || !Gallery_Unlocked() || !UI_Profile_GetActiveInfo() ) return;
 	entry = &gallery.page.entries[gallery.selected];
 	UI_Profile_GetFavorite( gallery.bay, &setup );
-	if ( strcmp( setup.model, entry->vehicle ) || !setup.rim[0] ) Q_strncpyz( setup.rim, "svt_cobra", sizeof( setup.rim ) );
+	if ( strcmp( setup.model, entry->vehicle ) || !setup.rim[0] ) Q_strncpyz( setup.rim, RALLY_DEFAULT_RIM3D, sizeof( setup.rim ) );
 	if ( !setup.head[0] ) Q_strncpyz( setup.head, "classic", sizeof( setup.head ) );
 	if ( !setup.plate[0] ) Q_strncpyz( setup.plate, "usa_california", sizeof( setup.plate ) );
 	Q_strncpyz( setup.model, entry->vehicle, sizeof( setup.model ) );

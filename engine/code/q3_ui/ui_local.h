@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_public.h"
 #include "../game/profile_shared.h"
 #include "../qcommon/rally_plate_tools.h"
+#include "../qcommon/rally_wheels.h"
 #include "../qcommon/showroom_weather.h"
 
 typedef void (*voidfunc_f)(void);
@@ -49,7 +50,7 @@ typedef void (*voidfunc_f)(void);
 #define	DEFAULT_TEAM_MODEL		"sidepipe"
 #define	DEFAULT_TEAM_HEAD		"classic"
 #define	DEFAULT_HEAD			"classic"
-#define	DEFAULT_RIM				"svt_cobra"
+#define	DEFAULT_RIM				RALLY_DEFAULT_RIM3D
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"default"
 // END
@@ -730,6 +731,8 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
+	rallyWheel_t	wheel3d;		// 3D wheels (rally_wheels.h); wheel3d.base 0: the old flat rim skin
+	vec3_t			wheelMins, wheelMaxs;
 
 //	animation_t		animations[MAX_ANIMATIONS];
 

@@ -12,6 +12,7 @@ b_vent,models/players/murcielago/yellow_main.tga
 b_blite,models/players/murcielago/blite.tga
 b_indent,models/players/murcielago/yellow_main.tga
 b_blitec,models/players/murcielago/blitec.tga
+b_liner,models/carparts/liner
 tag_weapon,
 tag_wheelfr,
 tag_wheelfl,

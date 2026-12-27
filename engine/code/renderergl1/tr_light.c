@@ -375,6 +375,19 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	ent->lightDir[0] = DotProduct( lightDir, ent->e.axis[0] );
 	ent->lightDir[1] = DotProduct( lightDir, ent->e.axis[1] );
 	ent->lightDir[2] = DotProduct( lightDir, ent->e.axis[2] );
+	// Q3Rally: scaled models (3D wheels): the normals of a model stretched by
+	// the axes turn with the inverse scale, so divide by the squared axis
+	// lengths and keep the direction a unit vector
+	if ( ent->e.nonNormalizedAxes ) {
+		int k;
+		for ( k = 0; k < 3; k++ ) {
+			float len2 = DotProduct( ent->e.axis[k], ent->e.axis[k] );
+			if ( len2 > 0.0f ) {
+				ent->lightDir[k] /= len2;
+			}
+		}
+		VectorNormalize( ent->lightDir );
+	}
 }
 
 /*

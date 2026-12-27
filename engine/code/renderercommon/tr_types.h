@@ -129,6 +129,10 @@ typedef struct {
 	// on top, w = tyre rubber and brake dust from the road
 	float		dirt[4];
 	byte		dirtColor[4];		// rgb = colour of the dirt, a = how muddy (wet) it is
+	// Q3Rally: damage on a car body (RF_CARDIRT, same pass): x = 0..1 scratches,
+	// dents and soot as the health goes down, 1..2 burnt out (a wreck);
+	// y = a seed, so no two cars are damaged alike
+	float		damage[2];
 } refEntity_t;
 
 

@@ -2409,7 +2409,8 @@ void ClientThink_real( gentity_t *ent ) {
 // Q3Rally Code Start
 	// engine sound state for remote clients
 	ent->s.time2 = BG_PackEngineState( client->car.rpm,
-		client->ps.stats[STAT_HEALTH] > 0 ? client->car.throttle : 0.0f, client->car.gear );
+		client->ps.stats[STAT_HEALTH] > 0 ? client->car.throttle : 0.0f, client->car.gear )
+		| BG_PackCarHealth( client->ps.stats[STAT_HEALTH] );
 // END
         SendPendingPredictableEvents( &ent->client->ps );
 

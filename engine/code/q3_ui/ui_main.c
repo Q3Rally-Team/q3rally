@@ -364,7 +364,7 @@ static cvarTable_t		cvarTable[] = {
 
 	{ &ui_model, "model", "alpine/red", CVAR_USERINFO|CVAR_ARCHIVE },
 	{ &ui_head, "head", "classic", CVAR_USERINFO|CVAR_ARCHIVE },
-	{ &ui_rim, "rim", "svt_cobra", CVAR_USERINFO|CVAR_ARCHIVE },
+	{ &ui_rim, "rim", RALLY_DEFAULT_RIM3D, CVAR_USERINFO|CVAR_ARCHIVE },
 	{ &ui_plate, "plate", "usa_california", CVAR_USERINFO|CVAR_ARCHIVE },
 	/* Stabiler Spieler-Identifier — wird vom Profil-System befüllt,
 	 * nicht vom Spieler editierbar. CVAR_USERINFO sorgt dafür dass

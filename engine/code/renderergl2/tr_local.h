@@ -693,6 +693,7 @@ typedef enum
 	UNIFORM_CARBOUNDSMIN,	// Q3Rally: car dirt, xyz = model bounds, w = sun ambient (< 0: no sun shadow)
 	UNIFORM_CARBOUNDSMAX,	// Q3Rally: car dirt, xyz = model bounds, w = 1 with the car reflection
 	UNIFORM_CARDIRTPART,	// Q3Rally: car dirt, 0 body, 1 wheel, 2 glass
+	UNIFORM_CARDAMAGE,		// Q3Rally: car damage, x = 0..1 damage (1..2 burnt out), y = seed
 
 	UNIFORM_ENABLETEXTURES,
 
