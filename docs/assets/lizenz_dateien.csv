@@ -851,7 +851,7 @@ levelshots/q3r_school_05.jpg,122567,Karte q3r_school_05,Karten,eigen (generiert)
 levelshots/q3r_school_06.jpg,124099,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
 levelshots/q3r_school_07.jpg,128437,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,F
 levelshots/q3r_school_08.jpg,115999,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
-levelshots/q3r_sk1.jpg,1124114,Karte q3r_sk1,Karten,unbekannt,,F
+levelshots/q3r_sk1.jpg,273378,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py (Screenshot),F
 levelshots/q3r_sundown.jpg,271837,Karte q3r_sundown,Karten,unbekannt,,F
 levelshots/q3r_timberrun.jpg,185975,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 levelshots/q3r_tutorial.jpg,129404,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
@@ -1031,11 +1031,11 @@ maps/q3r_school_08.bsp,10163596,Karte q3r_school_08,Karten,eigen (generiert),too
 maps/q3r_school_08.map,1120275,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_08.prt,509,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_08.srf,454734,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
-maps/q3r_sk1.aas,340560,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.bsp,3480704,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.map,483029,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.prt,1815880,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.srf,215590,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.aas,5078904,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.bsp,18714256,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.map,7340898,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.prt,435523,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.srf,1045734,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl0.bpd,926,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl1.bpd,927,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sundown.aas,207308,Karte q3r_sundown,Karten,unbekannt,,F
@@ -1720,6 +1720,102 @@ models/mapobjects/pylons/pylon04.jpg,7551,Modelle mapobjects/pylons,Modelle,unbe
 models/mapobjects/pylons/pylon04.md3,724,Modelle mapobjects/pylons,Modelle,unbekannt,,F
 models/mapobjects/pylons/pylon04.script,195,Modelle mapobjects/pylons,Modelle,unbekannt,,F
 models/mapobjects/pylons/pylon_movable.script,361,Modelle mapobjects/pylons,Modelle,unbekannt,,F
+models/mapobjects/q3r_canyoncruise/rock_00_00.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_00.obj,32649,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_01.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_01.obj,60956,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_02.mtl,395,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_02.obj,182727,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_03.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_03.obj,192739,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_04.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_04.obj,12820,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_05.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_00_05.obj,29488,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_00.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_00.obj,13215,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_01.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_01.obj,474680,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_02.mtl,191,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_02.obj,547543,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_03.mtl,191,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_03.obj,654499,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_04.obj,324484,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_01_05.obj,9858,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_00.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_00.obj,13208,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_01.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_01.obj,366060,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_02.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_02.obj,10311,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_03.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_03.obj,316853,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_04.obj,445174,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_02_05.obj,9849,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_00.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_00.obj,32111,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_01.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_01.obj,1062937,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_02.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_02.obj,12998,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_03.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_03.obj,473720,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_04.obj,27701,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_05.obj,9809,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_00.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_00.obj,12792,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_01.mtl,379,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_01.obj,464972,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_02.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_02.obj,12028,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_03.mtl,565,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_03.obj,518370,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_04.obj,382823,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_04_05.obj,9523,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_00.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_00.obj,12873,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_01.mtl,379,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_01.obj,355789,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_02.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_02.obj,273897,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_03.mtl,565,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_03.obj,642816,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_04.obj,280126,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_05.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_05_05.obj,28207,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_00.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_00.obj,12864,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_01.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_01.obj,12777,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_02.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_02.obj,230084,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_03.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_03.obj,284950,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_04.obj,123501,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_06_05.obj,9588,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_00.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_00.obj,27395,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_01.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_01.obj,8347,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_02.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_02.obj,8308,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_03.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_03.obj,8412,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_04.mtl,295,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_04.obj,27113,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_07_05.obj,6343,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_figure8/armco.jpg,2687,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/maptools/make_figure8_models.py,F
 models/mapobjects/q3r_figure8/armco.md3,4644,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/maptools/make_figure8_models.py,F
 models/mapobjects/q3r_figure8/armco_post.jpg,3745,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/maptools/make_figure8_models.py,F
@@ -4017,6 +4113,7 @@ scripts/powerups.shader,22487,"Skripte, Shader, Konfiguration",Text/Code,unbekan
 scripts/q3r_arenas.txt,0,"Skripte, Shader, Konfiguration",Text/Code,OpenArena,,A
 scripts/q3r_babel.arena,297,Karte q3r_babel,Karten,unbekannt,,F
 scripts/q3r_battlecanyon.arena,260,Karte q3r_battlecanyon,Karten,unbekannt,,F
+scripts/q3r_canyoncruise.shader,5394,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 scripts/q3r_canyonrush.arena,223,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_canyonrush.shader,12150,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_citydom.arena,234,Karte q3r_citydom,Karten,unbekannt,,F
@@ -4091,7 +4188,7 @@ scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tool
 scripts/q3r_valley.arena,365,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
-scripts/shaderlist.txt,560,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
+scripts/shaderlist.txt,604,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/startlight.shader,1246,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4780,6 +4877,16 @@ textures/q3r_building/windows8.jpg,14089,Texturen q3r_* (Projekt-Sets),Texturen,
 textures/q3r_building/windows8A.jpg,39889,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_building/wood02.jpg,99829,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_building/wood03.jpg,101765,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
+textures/q3r_canyoncruise/ledge.jpg,87429,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/planks.jpg,61522,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/plateau.jpg,17160,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/riverbed.jpg,57866,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/rust.jpg,60261,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/sandstone.jpg,121924,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/shore.jpg,61467,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/strata.jpg,19168,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+textures/q3r_canyoncruise/timber.jpg,92649,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
+textures/q3r_canyoncruise/wash.jpg,53735,Karte q3r_sk1,Karten,eigen (generiert),"tools/maptools/make_canyoncruise.py (Foto ambientCG, CC0)",
 textures/q3r_canyonrush/macro.jpg,22065,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_canyonrush/strata.jpg,65339,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_citydom/alu.jpg,19140,Karte q3r_citydom,Karten,unbekannt,,F

@@ -135,6 +135,27 @@ Fixed:
 - Shots, missiles and spawn checks that start inside a physics prop now
   notice it (a rocket fired from inside a hay bale explodes there instead of
   passing through); car movement is deliberately unchanged.
+- Canyon Cruise (q3r_sk1), stage 1 of the rebuild: layered sandstone canyon
+  instead of the wooden walls, same track, checkpoints and both lengths. The
+  collision now follows the visible rock foot. The shortcut ramp, ladder and
+  tunnel are gone (bots could not use them); the low wooden blocks on the road
+  are rough sandstone blocks. The rain sound only plays when it rains (from
+  the weather system); the canyon has a soft wind instead. Rock photos:
+  ambientCG (CC0).
+- Canyon Cruise, stage 2: a river. A waterfall at the east end of the long
+  bottom straight, a deep bed beside the road behind a low rock edge, a ford
+  where the metal deck over the creek was (drive through, stones up and down
+  stream), on along the valley and out through a slot.
+- Canyon Cruise, stage 3: a disused ore railway at mid height: tunnel
+  portals on both sides of section 4, a steel truss bridge across it with its
+  middle fallen in, a gallery with an old ore wagon on the far side.
+- Canyon Cruise, stage 4: a natural sandstone arch over the top straight,
+  three hoodoos on the rim above the roundabout; no
+  more stretched rock textures in tunnels, under overhangs and on stones.
+- Canyon Cruise, stage 5: a mine adit at the end of the railway gallery with
+  a timber headframe and ore bin on the rim above it, a dry gravel wash with
+  cacti in the valley, table mountains on the horizon, and a new bot AAS
+  built from a light stand-in map.
 
 v0.9.1
 

@@ -1,0 +1,7 @@
+newmtl textures/q3r_canyoncruise/sandstone
+Kd 1 1 1
+map_Kd textures/q3r_canyoncruise/sandstone.jpg
+
+newmtl textures/q3r_canyoncruise/ledge
+Kd 1 1 1
+map_Kd textures/q3r_canyoncruise/ledge.jpg

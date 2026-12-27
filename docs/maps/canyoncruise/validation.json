@@ -1,0 +1,68 @@
+{
+  "original": {
+    "walls": 144,
+    "caps": 46,
+    "sky": 30,
+    "clips": 29,
+    "dropped_shortcut": 2,
+    "floors": 158,
+    "obstacles": 36
+  },
+  "canyon_area": 14363078,
+  "wind_speakers": 7,
+  "river": {
+    "floor_brushes_cut": 28,
+    "bed_prisms": 9012,
+    "water_brushes": 117,
+    "length": 9763,
+    "ford_at": [
+      -1376,
+      -896
+    ],
+    "blocks_removed": 7,
+    "lip_clips": 312
+  },
+  "rings": [
+    30602,
+    22662,
+    8832
+  ],
+  "clip_brushes": 2070,
+  "rock_tris": {
+    "ring0": 53444,
+    "ring1": 39096,
+    "ring2": 14342
+  },
+  "railway": {
+    "west": 3,
+    "east": 3,
+    "mine": 3,
+    "gallery": 2,
+    "far": 3
+  },
+  "arch": {
+    "x": 900.0,
+    "span": [
+      3124,
+      3534
+    ]
+  },
+  "hoodoos": 3,
+  "mine": [
+    1222,
+    2891
+  ],
+  "mesas": 7,
+  "wash_cacti": 12,
+  "plateau_cells": 4052,
+  "rock_blocks": 29,
+  "occluders": 72,
+  "verts": 109765,
+  "models": 48,
+  "triangles": 143242,
+  "foot_vs_old_wall": {
+    "max_in_front": 18.2,
+    "max_behind": 17.0,
+    "in_front_over_16": 3
+  }
+}

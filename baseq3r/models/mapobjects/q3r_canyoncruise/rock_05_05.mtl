@@ -1,0 +1,11 @@
+newmtl textures/q3r_canyoncruise/sandstone_far
+Kd 1 1 1
+map_Kd textures/q3r_canyoncruise/sandstone_far.jpg
+
+newmtl textures/q3r_canyoncruise/ledge
+Kd 1 1 1
+map_Kd textures/q3r_canyoncruise/ledge.jpg
+
+newmtl textures/q3r_canyoncruise/plateau
+Kd 1 1 1
+map_Kd textures/q3r_canyoncruise/plateau.jpg
