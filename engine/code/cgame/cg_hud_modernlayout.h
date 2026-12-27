@@ -222,6 +222,21 @@ typedef struct mhFPSLayout_s {
 	mhText_t	textT;
 } mhFPSLayout_t;
 
+/* Hot Potato's fuse, at the top in the middle under the mirror and the
+ * toast, as wide as the mirror: "BOMB" and the seconds left, who has it
+ * ("YOU HAVE THE BOMB" for the carrier), the fuse as a bar; with a bomb
+ * shield (shieldTime set) a row "SHIELD" and its seconds, and its bar */
+#define MH_FUSE_W			380.0f
+
+typedef struct mhFuseLayout_s {
+	float		viewWidth, top;
+	const char	*label, *time, *text;	/* "BOMB" "18 S" "Chloe has it" */
+	const char	*shieldLabel, *shieldTime;	/* "SHIELD" "12 S", NULL: no row */
+
+	wsRect_t	box, bar, shieldBar;
+	mhText_t	labelT, timeT, textT, shieldLabelT, shieldTimeT;
+} mhFuseLayout_t;
+
 /* a running vote, at the top in the middle under the mirror and the toast:
  * "VOTE" and the seconds left, what is voted on, the time as a bar, then
  * the keys with the yes and no counts */
@@ -594,6 +609,7 @@ void	MH_RaceLayout( mhRaceLayout_t *l );
 void	MH_MessageLayout( mhMessageLayout_t *m );
 void	MH_SpectatorLayout( mhSpectatorLayout_t *s );
 void	MH_VoteLayout( struct mhVoteLayout_s *v );
+void	MH_FuseLayout( struct mhFuseLayout_s *f );
 void	MH_FPSLayout( struct mhFPSLayout_s *f );
 void	MH_PodiumVoteLayout( struct mhPodiumVoteLayout_s *p );
 float	MH_EndPageBottom( float top );

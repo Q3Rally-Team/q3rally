@@ -1171,6 +1171,10 @@ qboolean UI_Profile_ReadData( const char *name, profile_info_t *outInfo, profile
             outStats->lcsWins             = UI_Profile_ParseInt( buffer, "lcsWins", 0 );
             outStats->lcsCompleted        = UI_Profile_ParseInt( buffer, "lcsCompleted", 0 );
             outStats->lcsTotalSurvivalMs  = UI_Profile_ParseInt( buffer, "lcsTotalSurvivalMs", 0 );
+        /* ── GT_HOTPOTATO ────────────────────────────────────────────── */
+            outStats->hotPotatoWins       = UI_Profile_ParseInt( buffer, "hotPotatoWins", 0 );
+            outStats->hotPotatoCompleted  = UI_Profile_ParseInt( buffer, "hotPotatoCompleted", 0 );
+            outStats->hotPotatoPasses     = UI_Profile_ParseInt( buffer, "hotPotatoPasses", 0 );
         /* ── GT_DERBY ─────────────────────────────────────────────────── */
             outStats->derbyWins           = UI_Profile_ParseInt( buffer, "derbyWins", 0 );
             outStats->derbyCompleted      = UI_Profile_ParseInt( buffer, "derbyCompleted", 0 );
@@ -1436,6 +1440,13 @@ qboolean UI_Profile_WriteFile( const char *name, const profile_info_t *info, con
         written = Com_sprintf( buffer + off, sizeof(buffer) - off,
             "\t\t\"lcsWins\": %d,\n\t\t\"lcsCompleted\": %d,\n\t\t\"lcsTotalSurvivalMs\": %d,\n",
             stats->lcsWins, stats->lcsCompleted, stats->lcsTotalSurvivalMs );
+        if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
+        off += written;
+
+        /* GT_HOTPOTATO */
+        written = Com_sprintf( buffer + off, sizeof(buffer) - off,
+            "\t\t\"hotPotatoWins\": %d,\n\t\t\"hotPotatoCompleted\": %d,\n\t\t\"hotPotatoPasses\": %d,\n",
+            stats->hotPotatoWins, stats->hotPotatoCompleted, stats->hotPotatoPasses );
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 

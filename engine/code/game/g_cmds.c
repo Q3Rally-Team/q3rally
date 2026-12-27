@@ -67,6 +67,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 	int			i, j;
 	gclient_t	*cl;
 	int			numSorted, scoreFlags, accuracy, perfect, rankTier;
+	const int	*pers;	/* a follower's own, not the followed car's */
 
 	// don't send scores to bots, they don't parse it
 	if ( ent->r.svFlags & SVF_BOT ) {
@@ -92,9 +93,10 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 // END
 
 		cl = &level.clients[level.sortedClients[i]];
+		pers = G_ClientOwnPersistant( cl );
 
 // STONELANCE
-                if ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+                if ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) ) {
                         time = level.startRaceTime;
                 } else {
 			time = cl->pers.enterTime;
@@ -112,31 +114,31 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 		else {
 			accuracy = 0;
 		}
-		perfect = ( cl->ps.persistant[PERS_RANK] == 0 && cl->ps.persistant[PERS_KILLED] == 0 ) ? 1 : 0;
+		perfect = ( pers[PERS_RANK] == 0 && pers[PERS_KILLED] == 0 ) ? 1 : 0;
 
 		if ( cl->pers.localClient ) {
 			rankTier = G_GetScoreboardRankTier( G_Profile_GetPlayerScore() );
 		} else {
-			rankTier = G_GetScoreboardRankTier( cl->ps.persistant[PERS_SCORE] );
+			rankTier = G_GetScoreboardRankTier( pers[PERS_SCORE] );
 		}
 		
 		// Scores protocol: 23 fields per player (including KOTH team and player hold times).
 		Com_sprintf (entry, sizeof(entry),
 		
 		" %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i %i", level.sortedClients[i],
-		cl->ps.persistant[PERS_SCORE], ping, time,
+		pers[PERS_SCORE], ping, time,
 		scoreFlags, g_entities[level.sortedClients[i]].s.powerups, accuracy,
-		cl->ps.persistant[PERS_IMPRESSIVE_COUNT],
-		cl->ps.persistant[PERS_IMPRESSIVETELEFRAG_COUNT],
-		cl->ps.persistant[PERS_EXCELLENT_COUNT],
-		cl->ps.persistant[PERS_GAUNTLET_FRAG_COUNT],
-		cl->ps.persistant[PERS_DEFEND_COUNT],
-		cl->ps.persistant[PERS_ASSIST_COUNT],
+		pers[PERS_IMPRESSIVE_COUNT],
+		pers[PERS_IMPRESSIVETELEFRAG_COUNT],
+		pers[PERS_EXCELLENT_COUNT],
+		pers[PERS_GAUNTLET_FRAG_COUNT],
+		pers[PERS_DEFEND_COUNT],
+		pers[PERS_ASSIST_COUNT],
 		perfect,
-		cl->ps.persistant[PERS_CAPTURES],
+		pers[PERS_CAPTURES],
 		cl->ps.stats[STAT_DAMAGE_DEALT],
 		cl->ps.stats[STAT_DAMAGE_TAKEN],
-		cl->ps.stats[STAT_POSITION],
+		G_ClientOwnPosition( cl ),
 		cl->kothHillKills,
 		cl->kothContestTimeMs,
 		rankTier,
@@ -167,7 +169,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 	/* Send Derby integrity separately so the long-standing `scores` row format
 	   remains compatible with older clients and servers. Last Car Standing
 	   lists everyone's integrity too. */
-	if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+	if ( BG_GametypeIsLastStanding( g_gametype.integer ) ) {
 		string[0] = '\0';
 		stringlength = 0;
 		for ( j = 0; j < i; j++ ) {
@@ -736,7 +738,7 @@ void SetTeam( gentity_t *ent, const char *s ) {
 		specState = SPECTATOR_FREE;
 		specWilling = qfalse;
 	}
-	else if ((isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS) && level.startRaceTime){
+	else if ((isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer )) && level.startRaceTime){
 		trap_SendServerCommand( clientNum, "cp \"Cannot change teams\nduring a race.\n\"");
 		return; // dont allow any change except to spectator during a race.
 	}
@@ -941,6 +943,7 @@ to free floating spectator mode
 =================
 */
 void StopFollowing( gentity_t *ent ) {
+	G_FollowRestoreOwn( ent->client );
 // STONELANCE
 //	ent->client->ps.persistant[ PERS_TEAM ] = TEAM_SPECTATOR;
 //	ent->client->sess.sessionTeam = TEAM_SPECTATOR;

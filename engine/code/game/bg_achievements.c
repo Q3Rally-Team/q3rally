@@ -166,7 +166,7 @@ const bgAchievementTierDef_t bg_derbyWreckAchievementTiers[] = {
 };
 
 const bgAchievementTierDef_t bg_survivorAchievementTiers[] = {
-        { 1.0, "Last One Running", "Win Last Car Standing or Elimination once." },
+        { 1.0, "Last One Running", "Win Last Car Standing, Elimination or Hot Potato once." },
         { 3.0, "Still Standing", "Be the last car 3 times." },
         { 10.0, "Hard to Kill", "Be the last car 10 times." },
         { 20.0, "Iron Chassis", "Be the last car 20 times." },
@@ -242,6 +242,18 @@ const bgAchievementTierDef_t bg_ghostAchievementTiers[] = {
         { 100.0, "Beyond the Ghost", "Beat the ghost 100 times." }
 };
 
+/* Hot Potato: bombs rammed on to another car */
+const bgAchievementTierDef_t bg_hotPotatoPassAchievementTiers[] = {
+        { 1.0, "Hot Hands", "Ram the bomb on to another car in Hot Potato." },
+        { 25.0, "Not It!", "Pass the bomb on 25 times." },
+        { 100.0, "Quick Release", "Pass the bomb on 100 times." },
+        { 250.0, "Fuse Dodger", "Pass the bomb on 250 times." },
+        { 500.0, "Bomb Courier", "Pass the bomb on 500 times." },
+        { 1000.0, "Potato Juggler", "Pass the bomb on 1,000 times." },
+        { 2500.0, "Detonation Dealer", "Pass the bomb on 2,500 times." },
+        { 5000.0, "Master of the Fuse", "Pass the bomb on 5,000 times." }
+};
+
 /* the medals: menu/achievements/medal_<name>_{locked,unlocked,t1..t8}
    (tools/ui_webstyle/hud_design/build_achievement_medals.py) */
 #define MEDAL( name ) "menu/achievements/medal_" name
@@ -250,7 +262,8 @@ const bgAchievementTierDef_t bg_ghostAchievementTiers[] = {
 #define MEDAL_NAMES( X ) X( "driven" ) X( "kills" ) X( "wins" ) X( "sprint" ) X( "flags" ) X( "assists" ) \
                          X( "fuel" ) X( "accuracy" ) X( "excellent" ) X( "impressive" ) X( "perfect" ) \
                          X( "podium" ) X( "speed" ) X( "drag" ) X( "derby" ) X( "survivor" ) X( "zones" ) \
-                         X( "autoball" ) X( "team" ) X( "nos" ) X( "school" ) X( "ghost" )
+                         X( "autoball" ) X( "team" ) X( "nos" ) X( "school" ) X( "ghost" ) \
+                         X( "hotpotato" )
 #define MEDAL_LOCKED( name ) MEDAL( name ) "_locked",
 #define MEDAL_UNLOCKED( name ) MEDAL( name ) "_unlocked",
 #define MEDAL_TIER_ROW( name ) MEDAL_TIERS( name ),
@@ -283,7 +296,8 @@ const bgAchievementCategoryDef_t bg_achievementCategories[BG_ACHIEVEMENT_CATEGOR
     { "Team Wins", bg_teamWinAchievementTiers, ARRAY_LEN( bg_teamWinAchievementTiers ), BG_ACHIEVEMENT_ICON_TEAM },
     { "Nitro Burned", bg_nosAchievementTiers, ARRAY_LEN( bg_nosAchievementTiers ), BG_ACHIEVEMENT_ICON_NOS },
     { "Driving School", bg_schoolAchievementTiers, ARRAY_LEN( bg_schoolAchievementTiers ), BG_ACHIEVEMENT_ICON_SCHOOL },
-    { "Ghost Beaten", bg_ghostAchievementTiers, ARRAY_LEN( bg_ghostAchievementTiers ), BG_ACHIEVEMENT_ICON_GHOST }
+    { "Ghost Beaten", bg_ghostAchievementTiers, ARRAY_LEN( bg_ghostAchievementTiers ), BG_ACHIEVEMENT_ICON_GHOST },
+    { "Bomb Passes", bg_hotPotatoPassAchievementTiers, ARRAY_LEN( bg_hotPotatoPassAchievementTiers ), BG_ACHIEVEMENT_ICON_HOTPOTATO }
 };
 
 int BG_AchievementCategoryCount( void ) {
@@ -364,7 +378,7 @@ double BG_AchievementProgress( int categoryIndex, const profile_stats_t *s ) {
     case BG_ACHIEVEMENT_TOP_SPEED:      return s->topSpeedKph;
     case BG_ACHIEVEMENT_DRAG_WINS:      return s->dragWins;
     case BG_ACHIEVEMENT_DERBY_WRECKS:   return s->derbyKills;
-    case BG_ACHIEVEMENT_SURVIVOR:       return s->lcsWins + s->eliminationWins;
+    case BG_ACHIEVEMENT_SURVIVOR:       return s->lcsWins + s->eliminationWins + s->hotPotatoWins;
     case BG_ACHIEVEMENT_ZONE_TIME:
         return ( (double)s->dominationZoneHoldMs + (double)s->kothZoneHoldMs ) / 60000.0;
     case BG_ACHIEVEMENT_AUTOBALL_GOALS: return s->autoballGoals;
@@ -374,6 +388,7 @@ double BG_AchievementProgress( int categoryIndex, const profile_stats_t *s ) {
     case BG_ACHIEVEMENT_NOS:            return s->nosUsedMs / 1000.0;
     case BG_ACHIEVEMENT_SCHOOL:         return BG_AchievementSchoolGolds( s->schoolGoldMask );
     case BG_ACHIEVEMENT_GHOST:          return s->ghostBeaten;
+    case BG_ACHIEVEMENT_HOTPOTATO_PASSES: return s->hotPotatoPasses;
     default:
         break;
     }

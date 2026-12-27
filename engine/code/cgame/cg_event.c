@@ -311,6 +311,9 @@ static void CG_Obituary( entityState_t *ent ) {
 		case MOD_DERBY_NO_RAM:
 			message = "ran out of time without a ram";
 			break;
+		case MOD_HOTPOTATO:
+			message = "was holding the bomb";
+			break;
 #ifdef MISSIONPACK
 		case MOD_PROXIMITY_MINE:
 			if( gender == GENDER_FEMALE ) {

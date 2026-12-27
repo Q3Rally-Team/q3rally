@@ -647,6 +647,9 @@ if( cgs.gametype == GT_CTF ) {
 	else if ( cgs.gametype == GT_AUTOBALL ) {
 		CG_ParseAutoballStatus();
 	}
+	else if ( cgs.gametype == GT_HOTPOTATO ) {
+		CG_ParseHotPotatoStatus();
+	}
 
 #ifdef MISSIONPACK
 	else if( cgs.gametype == GT_1FCTF ) {
@@ -802,6 +805,8 @@ static void CG_ConfigStringModified( void ) {
 		} else if ( cgs.gametype == GT_AUTOBALL ) {
 			/* CS_AUTOBALLSTATUS shares this slot */
 			CG_ParseAutoballStatus();
+		} else if ( cgs.gametype == GT_HOTPOTATO ) {
+			CG_ParseHotPotatoStatus();	/* and CS_HOTPOTATO */
 		}
 	}
 	// Q3Rally Code END - KOTH

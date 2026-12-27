@@ -530,6 +530,9 @@ qboolean G_Profile_GetLadderSnapshot( ladderProfileSnapshot_t *outSnapshot,
     outSnapshot->autoballWins = s_profileState.stats.autoballWins;
     outSnapshot->autoballCompleted = s_profileState.stats.autoballCompleted;
     outSnapshot->autoballGoals = s_profileState.stats.autoballGoals;
+    outSnapshot->hotPotatoWins = s_profileState.stats.hotPotatoWins;
+    outSnapshot->hotPotatoCompleted = s_profileState.stats.hotPotatoCompleted;
+    outSnapshot->hotPotatoPasses = s_profileState.stats.hotPotatoPasses;
 
     for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
         outSnapshot->achievementTiers[i] = s_profileState.achievementsUnlocked[i];
@@ -1041,6 +1044,11 @@ static qboolean G_Profile_LoadFromDisk( void ) {
     s_profileState.stats.lcsCompleted       = G_Profile_ParseInt( buffer, "lcsCompleted",       0 );
     s_profileState.stats.lcsTotalSurvivalMs = G_Profile_ParseInt( buffer, "lcsTotalSurvivalMs", 0 );
 
+    /* GT_HOTPOTATO */
+    s_profileState.stats.hotPotatoWins      = G_Profile_ParseInt( buffer, "hotPotatoWins",      0 );
+    s_profileState.stats.hotPotatoCompleted = G_Profile_ParseInt( buffer, "hotPotatoCompleted", 0 );
+    s_profileState.stats.hotPotatoPasses    = G_Profile_ParseInt( buffer, "hotPotatoPasses",    0 );
+
     /* GT_DERBY */
     s_profileState.stats.derbyWins      = G_Profile_ParseInt( buffer, "derbyWins",      0 );
     s_profileState.stats.derbyCompleted = G_Profile_ParseInt( buffer, "derbyCompleted", 0 );
@@ -1465,6 +1473,9 @@ static void G_Profile_WriteToDisk( void ) {
             "\t\t\"lcsWins\": %d,\n"
             "\t\t\"lcsCompleted\": %d,\n"
             "\t\t\"lcsTotalSurvivalMs\": %d,\n"
+            "\t\t\"hotPotatoWins\": %d,\n"
+            "\t\t\"hotPotatoCompleted\": %d,\n"
+            "\t\t\"hotPotatoPasses\": %d,\n"
             "\t\t\"derbyWins\": %d,\n"
             "\t\t\"derbyCompleted\": %d,\n"
             "\t\t\"derbyKills\": %d,\n"
@@ -1488,6 +1499,9 @@ static void G_Profile_WriteToDisk( void ) {
             s_profileState.stats.lcsWins,
             s_profileState.stats.lcsCompleted,
             s_profileState.stats.lcsTotalSurvivalMs,
+            s_profileState.stats.hotPotatoWins,
+            s_profileState.stats.hotPotatoCompleted,
+            s_profileState.stats.hotPotatoPasses,
             s_profileState.stats.derbyWins,
             s_profileState.stats.derbyCompleted,
             s_profileState.stats.derbyKills,
@@ -1889,6 +1903,16 @@ void G_Profile_AddScore( int delta ) {
     }
 
     G_Profile_MaybeAutosave();
+}
+
+/* Hot Potato: this car rammed the bomb on to another */
+void G_Profile_RecordHotPotatoPass( gclient_t *client ) {
+    if ( !s_profileState.loaded || !G_Profile_ShouldTrackClient( client ) ) {
+        return;
+    }
+    s_profileState.stats.hotPotatoPasses++;
+    s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_HOTPOTATO_PASSES );
 }
 
 void G_Profile_RecordKill( gclient_t *attacker, gclient_t *victim ) {
@@ -2317,6 +2341,10 @@ void G_Profile_RecordWin( gclient_t *client ) {
         s_profileState.stats.lcsWins++;
         s_profileState.stats.lcsCompleted++;
         break;
+    case GT_HOTPOTATO:
+        s_profileState.stats.hotPotatoWins++;
+        s_profileState.stats.hotPotatoCompleted++;
+        break;
     case GT_DERBY:
         s_profileState.stats.derbyWins++;
         s_profileState.stats.derbyCompleted++;
@@ -2411,6 +2439,9 @@ void G_Profile_RecordLoss( gclient_t *client ) {
         break;
     case GT_LCS:
         s_profileState.stats.lcsCompleted++;
+        break;
+    case GT_HOTPOTATO:
+        s_profileState.stats.hotPotatoCompleted++;
         break;
     case GT_DERBY:
         s_profileState.stats.derbyCompleted++;

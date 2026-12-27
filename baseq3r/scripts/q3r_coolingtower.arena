@@ -2,7 +2,7 @@
 	map "q3r_coolingtower"
 	longname "Cooling Tower"
 	author "Q3Rally Team"
-	type "q3r_autoball"
+	type "q3r_autoball q3r_hotpotato"
 	bots "Bobby Sam Vlad Paul Dean Kuro Emma"
 	starts "8"
 	powerups "10"

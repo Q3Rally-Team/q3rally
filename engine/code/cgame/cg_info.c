@@ -395,6 +395,9 @@ void CG_DrawInformation( void ) {
         case GT_LCS:
                 s = "Last Car Standing";
                 break;
+        case GT_HOTPOTATO:
+                s = "Hot Potato";
+                break;
         case GT_ELIMINATION:
                 s = "Elimination";
                 break;

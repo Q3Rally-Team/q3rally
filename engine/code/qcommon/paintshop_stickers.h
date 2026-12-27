@@ -410,6 +410,7 @@ static const paintshopStickerInfo_t paintshopStickers[] = {
 	{ "ach_nos", "Nitro Burned", 12, 0.8163f },
 	{ "ach_school", "Driving School", 12, 0.8163f },
 	{ "ach_ghost", "Ghost Beaten", 12, 0.8163f },
+	{ "ach_hotpotato", "Bomb Passes", 12, 0.8163f },
 	{ "medal_bronze", "Bronze medal", 13, 1.0f },
 	{ "medal_silver", "Silver medal", 13, 1.0f },
 	{ "medal_gold", "Gold medal", 13, 1.0f },

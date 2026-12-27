@@ -105,6 +105,7 @@ static const voteMode_t voteModes[] = {
 	{ GT_DRAG,				"drag" },
 	{ GT_DERBY,				"derby" },
 	{ GT_LCS,				"lcs" },
+	{ GT_HOTPOTATO,			"hotpotato" },
 	{ GT_ELIMINATION,		"elimination" },
 	{ GT_DEATHMATCH,		"dm" },
 	{ GT_TEAM,				"team_dm" },

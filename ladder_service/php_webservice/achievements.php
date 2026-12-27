@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-const LADDER_ACHIEVEMENT_COUNT = 22;
+const LADDER_ACHIEVEMENT_COUNT = 23;
 const LADDER_ACHIEVEMENT_MAX_TIER = 8;
 
 // Indices and thresholds follow bg_achievementCategories in bg_achievements.c.
-// The last three categories are available only in the local client snapshot.
+// 19-21 (Nitro Burned, Driving School, Ghost Beaten) come only from the local
+// client snapshot; 22 (Bomb Passes) counts the career's Hot Potato passes.
 const LADDER_ACHIEVEMENT_CAREER_RULES = [
     0 => [['distanceKm'], [10, 50, 150, 300, 600, 1500, 5000, 10000]],
     1 => [['kills'], [10, 25, 50, 100, 250, 500, 1000, 2500]],
@@ -23,11 +24,12 @@ const LADDER_ACHIEVEMENT_CAREER_RULES = [
     12 => [['topSpeedKph'], [120, 150, 180, 200, 220, 240, 260, 280]],
     13 => [['dragWins'], [1, 3, 10, 20, 30, 40, 50, 100]],
     14 => [['derbyKills'], [5, 25, 50, 100, 250, 500, 1000, 2500]],
-    15 => [['lcsWins', 'eliminationWins'], [1, 3, 10, 20, 30, 40, 50, 100]],
+    15 => [['lcsWins', 'eliminationWins', 'hotPotatoWins'], [1, 3, 10, 20, 30, 40, 50, 100]],
     16 => [['dominationZoneHoldMs', 'kothZoneHoldMs'], [5, 15, 30, 60, 120, 240, 480, 1000], 60000],
     17 => [['autoballGoals'], [1, 5, 10, 25, 50, 100, 200, 350]],
     18 => [['teamWins', 'teamRacingWins', 'teamRacingDmWins', 'ctfWins', 'ctf4Wins', 'dominationWins', 'kothWins', 'autoballWins'],
            [1, 5, 10, 25, 50, 100, 200, 350]],
+    22 => [['hotPotatoPasses'], [1, 25, 100, 250, 500, 1000, 2500, 5000]],
 ];
 
 /** Merge earned tiers by category. Null means the category has no reported progress. */

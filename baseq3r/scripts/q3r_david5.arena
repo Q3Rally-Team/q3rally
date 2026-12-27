@@ -2,7 +2,7 @@
 	map "q3r_david5"
 	longname "Underground Battle Arena"
 	author "|CE, rework Q3Rally Team"
-	type "q3r_dm q3r_team_dm q3r_derby q3r_lcs"
+	type "q3r_dm q3r_team_dm q3r_derby q3r_lcs q3r_hotpotato"
 	bots "Sam Vlad Josh Steve Janine Kuro Tanya"
 	starts "12"
 	weapons "RL,PG"

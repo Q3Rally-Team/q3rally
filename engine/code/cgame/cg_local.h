@@ -874,6 +874,7 @@ typedef struct {
 	refdef_t	mmapRefdef;	            // minimap rendering
 	vec3_t		refdefViewAngles;		// will be converted to refdef.viewaxis
     float		fov;					// either range checked cg_fov or forced value
+	float		tvCamFov;				// > 0: the TV camera's zoom this frame (cg_view.c)
 
 	// zoom key
 	qboolean	zoomed;
@@ -1165,6 +1166,12 @@ typedef struct {
 	qhandle_t   kothCrownModel;             /* floating crown above the hill: models/mapobjects/koth/crown.md3 */
 	qhandle_t   kothPostModel;              /* bollards on the hill border: models/mapobjects/koth/post.md3 */
 	qhandle_t   kothGlowShader;             /* soft additive glow sprite: gfx/misc/koth_glow */
+	qhandle_t   potatoBombModel;            /* Hot Potato: the bomb over the carrier */
+	qhandle_t   potatoGlowShader;           /* its fuse spark and warning glow */
+	sfxHandle_t potatoTickSound;
+	sfxHandle_t potatoAlarmSound;           /* you have the bomb */
+	qhandle_t   potatoShieldModel;          /* the bomb shield pickup */
+	qhandle_t   potatoShieldShell;          /* round a shielded car */
 	qhandle_t   medalKothCapture;           /* KOTH hill-capture reward sprite */
 	qhandle_t   medalKothDefend;            /* KOTH hill-defend reward sprite */
 	qhandle_t	flagPoleModel;
@@ -1894,6 +1901,18 @@ extern	vmCvar_t		cg_autoballIntro;
 //
 centity_t *CG_Autoball_FindBall( void );
 void CG_ParseAutoballStatus( void );
+
+//
+// cg_hotpotato.c
+//
+int CG_HotPotato_Carrier( void );
+int CG_HotPotato_FuseMsec( void );
+void CG_ParseHotPotatoStatus( void );
+void CG_HotPotato_Frame( void );
+void CG_HotPotato_AddSceneEffects( void );
+void CG_HotPotato_Draw2D( void );
+int CG_HotPotato_ShieldMsec( int clientNum );		/* the bomb shield's time left, 0 none */
+void CG_HotPotato_ShieldShell( refEntity_t *ent, const entityState_t *state );
 void CG_Autoball_FreezeCommand( usercmd_t *cmd );
 void CG_Autoball_ToggleCam_f( void );
 void CG_Autoball_ApplyBallCam( void );
@@ -2478,6 +2497,8 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 #define MH_VOTE_TABLE		2
 void CG_ModernHUD_DrawPodiumVote( int frame );
 void CG_ModernHUD_DrawFPS( int fps );
+void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, float share, qboolean mine,
+	int shieldMsec, float shieldShare );
 void CG_Minimap_SetupView( const playerState_t *ps );
 qboolean CG_PodiumVoteKey( int n );
 void CG_ModernHUD_Obituary( int target, int attacker, int mod );

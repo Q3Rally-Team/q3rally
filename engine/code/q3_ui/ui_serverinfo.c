@@ -93,6 +93,7 @@ static const char *ServerInfo_GameTypeName( int gametype )
 	case GT_SINGLE_PLAYER:   return "Single Player";
 	case GT_DERBY:           return "Demolition Derby";
 	case GT_LCS:             return "Last Car Standing";
+	case GT_HOTPOTATO:       return "Hot Potato";
 	case GT_ELIMINATION:     return "Elimination";
 	case GT_DEATHMATCH:      return "Deathmatch";
 	case GT_SPRINT:          return "Sprint";

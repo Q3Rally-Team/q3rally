@@ -28,6 +28,7 @@ typedef enum {
     BG_ACHIEVEMENT_ICON_NOS,
     BG_ACHIEVEMENT_ICON_SCHOOL,
     BG_ACHIEVEMENT_ICON_GHOST,
+    BG_ACHIEVEMENT_ICON_HOTPOTATO,
     BG_ACHIEVEMENT_ICON_COUNT
 } bgAchievementIcon_t;
 
@@ -68,6 +69,7 @@ typedef enum {
     BG_ACHIEVEMENT_NOS,
     BG_ACHIEVEMENT_SCHOOL,
     BG_ACHIEVEMENT_GHOST,
+    BG_ACHIEVEMENT_HOTPOTATO_PASSES,	/* appended: the ladder keeps the order */
     BG_ACHIEVEMENT_CATEGORY_COUNT
 } bgAchievementCategory_t;
 
@@ -96,6 +98,7 @@ extern const bgAchievementTierDef_t bg_teamWinAchievementTiers[];
 extern const bgAchievementTierDef_t bg_nosAchievementTiers[];
 extern const bgAchievementTierDef_t bg_schoolAchievementTiers[];
 extern const bgAchievementTierDef_t bg_ghostAchievementTiers[];
+extern const bgAchievementTierDef_t bg_hotPotatoPassAchievementTiers[];
 
 extern const char *const bg_achievementMedalLockedPaths[BG_ACHIEVEMENT_ICON_COUNT];
 extern const char *const bg_achievementMedalUnlockedPaths[BG_ACHIEVEMENT_ICON_COUNT];

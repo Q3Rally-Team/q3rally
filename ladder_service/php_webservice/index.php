@@ -37,7 +37,7 @@ if (!is_dir(PROFILES_DIR)) {
 // SECURITY CONFIGURATION
 // Per-server keys are managed via register.php / admin.php.
 // ─────────────────────────────────────────────────────────────────────────────
-const LADDER_VERSION        = '1.0.18';
+const LADDER_VERSION        = '1.0.19';
 const LADDER_MAX_BODY_BYTES    = 524288;  // 512 KB max POST body
 const LADDER_RATE_LIMIT_MAX    = 30;      // max POST requests per window per IP
 const LADDER_RATE_LIMIT_SERVER_MAX = 120; // max POST requests per window per approved server key
@@ -67,7 +67,7 @@ const LADDER_DERBY_MODES = [
     'GT_DERBY',
 ];
 const LADDER_SURVIVAL_MODES = [
-    'GT_LCS',
+    'GT_LCS', 'GT_HOTPOTATO',
 ];
 const LADDER_OBJECTIVE_MODES = [
     'GT_CTF', 'GT_CTF4', 'GT_DOMINATION', 'GT_KOTH', 'GT_AUTOBALL', 'GT_ELIMINATION',
@@ -1403,6 +1403,7 @@ try {
       { key: 'gt_drag', type: 'race' },
       { key: 'gt_derby', type: 'derby' },
       { key: 'gt_lcs', type: 'survival' },
+      { key: 'gt_hotpotato', type: 'survival' },
       { key: 'gt_elimination', type: 'objective' },
       { key: 'gt_deathmatch', type: 'deathmatch' },
       { key: 'gt_team', type: 'deathmatch' },
@@ -1814,6 +1815,7 @@ try {
         gt_drag: 'Drag Race',
         gt_derby: 'Demolition Derby',
         gt_lcs: 'Last Car Standing',
+        gt_hotpotato: 'Hot Potato',
         gt_elimination: 'Elimination',
         gt_deathmatch: 'Deathmatch',
         gt_team: 'Team Deathmatch',
@@ -1832,6 +1834,7 @@ try {
         gt_drag: 'Drag Race',
         gt_derby: 'Demolition Derby',
         gt_lcs: 'Last Car Standing',
+        gt_hotpotato: 'Hot Potato',
         gt_elimination: 'Elimination',
         gt_deathmatch: 'Deathmatch',
         gt_team: 'Team Deathmatch',
@@ -1848,7 +1851,7 @@ try {
     const RACE_MODE_KEYS = new Set(['gt_racing', 'gt_racing_dm', 'gt_sprint', 'gt_drag', 'gt_team_racing', 'gt_team_racing_dm']);
     const DEATHMATCH_MODE_KEYS = new Set(['gt_deathmatch', 'gt_team']);
     const DERBY_MODE_KEYS = new Set(['gt_derby']);
-    const SURVIVAL_MODE_KEYS = new Set(['gt_lcs']);
+    const SURVIVAL_MODE_KEYS = new Set(['gt_lcs', 'gt_hotpotato']);
     const OBJECTIVE_MODE_KEYS = new Set(['gt_ctf', 'gt_ctf4', 'gt_elimination', 'gt_domination', 'gt_koth', 'gt_autoball']);
 
     const OBJECTIVE_METRIC_DEFINITIONS = {
@@ -1926,7 +1929,9 @@ try {
       gt_domination: ['objectives', 'score', 'captures', 'wins'],
       gt_koth: ['objectives', 'score', 'captures', 'wins'],
       gt_autoball: ['score', 'wins', 'objectives', 'captures'],
-      gt_lcs: ['wins', 'score', 'captures', 'objectives']
+      gt_lcs: ['wins', 'score', 'captures', 'objectives'],
+      // Hot Potato: the score is the blasts a car survived
+      gt_hotpotato: ['score', 'wins', 'captures', 'objectives']
     };
 
     const OBJECTIVE_DEFAULT_PRIORITY = ['score', 'captures', 'objectives', 'wins'];
@@ -3239,7 +3244,7 @@ function buildSurvivalLeaderboard() {
     if (b.value !== a.value) {
       return b.value - a.value;
     }
-    const priority = OBJECTIVE_MODE_PRIORITY.gt_lcs || OBJECTIVE_DEFAULT_PRIORITY;
+    const priority = OBJECTIVE_MODE_PRIORITY[a.modeKey] || OBJECTIVE_MODE_PRIORITY.gt_lcs || OBJECTIVE_DEFAULT_PRIORITY;
     const priorityA = priorityIndex(a.metricType, priority);
     const priorityB = priorityIndex(b.metricType, priority);
     if (priorityA !== priorityB) {
@@ -3857,7 +3862,8 @@ function ingestDerbyEntries(aggregation, entries, context) {
 }
 
 function ingestSurvivalEntries(aggregation, entries, context) {
-  ingestObjectiveEntries(aggregation, entries, { ...context, modeKey: 'gt_lcs' }, aggregation.survivalBest);
+  const modeKey = SURVIVAL_MODE_KEYS.has(context.modeKey) ? context.modeKey : 'gt_lcs';
+  ingestObjectiveEntries(aggregation, entries, { ...context, modeKey }, aggregation.survivalBest);
 }
 
 function ingestObjectiveEntries(aggregation, entries, context, customTargetMap = null) {
@@ -4689,7 +4695,8 @@ const ACHIEVEMENT_NAMES = [
   'Distance Driven','Kills','Races Won','Sprint Wins','Flags Captured',
   'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect',
   'Podiums','Top Speed','Drag Wins','Derby Wrecks','Last One Standing',
-  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten'
+  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten',
+  'Bomb Passes'
 ];
 const ACHIEVEMENT_MAX_TIERS = 8;
 
@@ -4871,6 +4878,7 @@ async function showPlayerProfile(playerId, playerName) {
       { title: 'Drag Race',       primaryStat: 'dragCompleted', alwaysVisibleWhenTracked: true, fields: [['Wins','dragWins'],['Valid Finishes','dragCompleted'],['Best Total',null,'dragBestMs'],['Best RT',null,'dragBestReactionMs'],['Best ET',null,'dragBestElapsedMs']] },
       { title: 'Elimination',     primaryStat: 'eliminationCompleted', fields: [['Wins','eliminationWins'],['Completed','eliminationCompleted'],['Rounds Lasted','eliminationTotalRoundsLasted']] },
       { title: 'LCS',             primaryStat: 'lcsCompleted', fields: [['Wins','lcsWins'],['Completed','lcsCompleted'],['Survival Time',null,'lcsTotalSurvivalMs']] },
+      { title: 'Hot Potato',      primaryStat: 'hotPotatoCompleted', fields: [['Wins','hotPotatoWins'],['Completed','hotPotatoCompleted'],['Bomb Passes','hotPotatoPasses']] },
       { title: 'CTF',             primaryStat: 'ctfCompleted', fields: [['Wins','ctfWins'],['Completed','ctfCompleted'],['Captures','ctfCaptures']] },
       { title: 'CTF 4-Team',      primaryStat: 'ctf4Completed', fields: [['Wins','ctf4Wins'],['Completed','ctf4Completed'],['Captures','ctf4Captures']] },
       { title: 'Team DM',         primaryStat: 'teamCompleted', fields: [['Wins','teamWins'],['Completed','teamCompleted'],['Kills','teamKills']] },
@@ -5099,6 +5107,16 @@ async function showMatchDetails(matchId) {
 
 // ── Changelog ────────────────────────────────────────────────────────────────
 const LADDER_CHANGELOG = [
+  {
+    version: '1.0.19',
+    date: '2026-12-26',
+    changes: [
+      'New mode Hot Potato (GT_HOTPOTATO): survival leaderboard (blasts survived), per-player bomb passes, career card (wins, completed, bomb passes)',
+      'Achievements: Hot Potato wins count for Last One Standing',
+      'Achievements: new category Bomb Passes (23 categories; tiers at 1, 25, 100, 250, 500, 1000, 2500 and 5000 bombs passed on)',
+      'Survival leaderboard keeps each mode apart (all entries were filed as Last Car Standing)',
+    ],
+  },
   {
     version: '1.0.18',
     date: '2026-12-04',
@@ -6450,6 +6468,9 @@ function profile_upsert_from_payload(array $payload): void
             'autoballWinsDelta' => 0,
             'autoballCompletedDelta' => 0,
             'autoballGoalsDelta' => 0,
+            'hotPotatoWinsDelta' => 0,
+            'hotPotatoCompletedDelta' => 0,
+            'hotPotatoPassesDelta' => 0,
         ];
 
         switch ($mode) {
@@ -6528,6 +6549,11 @@ function profile_upsert_from_payload(array $payload): void
                 $careerDeltas['autoballCompletedDelta'] = 1;
                 $careerDeltas['autoballGoalsDelta'] = max(0, (int)($player['autoballGoals'] ?? 0));
                 break;
+            case 'GT_HOTPOTATO':
+                $careerDeltas['hotPotatoWinsDelta'] = $isWinner ? 1 : 0;
+                $careerDeltas['hotPotatoCompletedDelta'] = 1;
+                $careerDeltas['hotPotatoPassesDelta'] = max(0, (int)($player['hotPotatoPasses'] ?? 0));
+                break;
         }
 
         // ── Score (Snapshot-first; Delta nur für Nicht-Snapshot-Spieler) ────
@@ -6582,6 +6608,10 @@ function profile_upsert_from_payload(array $payload): void
                     break;
                 case 'GT_LCS':
                     $scoreDeltaDerived = max(0, (int)($player['totalRaceMs'] ?? 0));
+                    break;
+                case 'GT_HOTPOTATO':
+                    // the match score is the blasts this car survived
+                    $scoreDeltaDerived = max(0, (int)($player['score'] ?? 0));
                     break;
                 case 'GT_ELIMINATION':
                     $scoreDeltaDerived = $isWinner ? 1 : 0;
@@ -6767,6 +6797,11 @@ function profile_upsert_from_payload(array $payload): void
             'autoballWins'      => $pickCareer('autoballWins', $careerDeltas['autoballWinsDelta']),
             'autoballCompleted' => $pickCareer('autoballCompleted', $careerDeltas['autoballCompletedDelta']),
             'autoballGoals'     => $mergeCareerCountField('autoballGoals', $careerDeltas['autoballGoalsDelta']),
+
+            // ── GT_HOTPOTATO ─────────────────────────────────────────────
+            'hotPotatoWins'      => $pickCareer('hotPotatoWins', $careerDeltas['hotPotatoWinsDelta']),
+            'hotPotatoCompleted' => $pickCareer('hotPotatoCompleted', $careerDeltas['hotPotatoCompletedDelta']),
+            'hotPotatoPasses'    => $mergeCareerCountField('hotPotatoPasses', $careerDeltas['hotPotatoPassesDelta']),
 
             'lastSeen'         => $receivedAt,
             'vehicle'          => $mostUsed,

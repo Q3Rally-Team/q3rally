@@ -2,7 +2,7 @@
 	map "q3r_battlecanyon"
 	longname "Battle Canyon"
 	author "P3rle & insellium"
-	type "q3r_dm q3r_team_dm"
+	type "q3r_dm q3r_team_dm q3r_hotpotato"
 	bots "Jim Tobias Ivan Tony Bobby Sam Vlad"
 	starts "8"
 	observerspots "1"

@@ -2,7 +2,7 @@
 	map "q3r_demobowl"
 	longname "Destroy Yourself Now"
 	author "Stecki"
-	type "q3r_dm q3r_team_dm q3r_derby"
+	type "q3r_dm q3r_team_dm q3r_derby q3r_hotpotato"
 	bots "Tony Bobby Sam Vlad Josh Steve Janine Kuro Tanya Jim Tobias"
 	starts "16"
 	weapons "LG,RL,RG"

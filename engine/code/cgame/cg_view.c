@@ -522,6 +522,156 @@ Fixed fov at intermissions, otherwise account for fov variable and zooms.
 #define	WAVE_AMPLITUDE	1
 #define	WAVE_FREQUENCY	0.4
 
+/*
+===============================================================================
+
+TV CAMERAS
+
+Following a driver with the view set to the TV cameras (PMF_TVCAM, the
+server's view key): instead of the chase camera, a camera stands beside the
+road ahead of the car, a little above it, turns to follow it and zooms in
+as it gets far. When the car has gone past it, is too far off or out of
+sight, the next camera goes up further ahead, on the other side of the road
+if it can. Worked out here from traces, so every map has them; when no spot
+sees the car, the chase camera fills in.
+
+===============================================================================
+*/
+#define TVCAM_HEIGHT		110.0f		/* above the car's path */
+#define TVCAM_SIDE			260.0f		/* off the car's path */
+#define TVCAM_MAX_DIST		1400.0f		/* farther: the next camera */
+#define TVCAM_LOST_SIGHT	400			/* ms out of sight: the next camera */
+
+static struct {
+	int			client;			/* the car the camera stands for, -1 none */
+	qboolean	valid;
+	vec3_t		origin, angles;
+	float		fov;
+	int			placed, lostSight;	/* cg.time */
+	int			side;			/* the side of the road the last one went up on */
+} tvCam = { -1, qfalse, { 0, 0, 0 }, { 0, 0, 0 }, 0.0f, 0, 0, 1 };
+
+static qboolean CG_TVCam_Sees( const vec3_t from, const vec3_t to ) {
+	trace_t tr;
+
+	CG_Trace( &tr, from, NULL, NULL, to, cg.predictedPlayerState.clientNum, MASK_SOLID );
+	return tr.fraction >= 0.99f ? qtrue : qfalse;
+}
+
+/* a spot ahead of the car, beside its path and above it, that sees it and
+ * has ground under it */
+static qboolean CG_TVCam_Place( const vec3_t car, const vec3_t vel, const vec3_t yawAngles, vec3_t out ) {
+	static const float leads[3] = { 1.0f, 0.65f, 0.35f };
+	static const float sides[2] = { 1.0f, 0.55f };
+	static const vec3_t mins = { -8, -8, -8 }, maxs = { 8, 8, 8 };
+	vec3_t fwd, right, up = { 0, 0, 1 }, flat, spot, down;
+	float speed, lead;
+	trace_t tr;
+	int i, j, k, side;
+
+	VectorSet( flat, vel[0], vel[1], 0.0f );
+	speed = VectorNormalize2( flat, fwd );
+	if ( speed < 80.0f ) {
+		vec3_t a;
+		VectorSet( a, 0.0f, yawAngles[YAW], 0.0f );
+		AngleVectors( a, fwd, NULL, NULL );
+	}
+	CrossProduct( fwd, up, right );
+	lead = speed * 1.8f;
+	if ( lead < 350.0f ) lead = 350.0f;
+	if ( lead > 1100.0f ) lead = 1100.0f;
+
+	for ( i = 0; i < 3; i++ ) {
+		for ( j = 0; j < 2; j++ ) {
+			for ( k = 0; k < 2; k++ ) {
+				side = k ? tvCam.side : -tvCam.side;	/* the other side first */
+				VectorMA( car, lead * leads[i], fwd, spot );
+				VectorMA( spot, side * TVCAM_SIDE * sides[j], right, spot );
+				spot[2] += TVCAM_HEIGHT;
+				CG_Trace( &tr, car, mins, maxs, spot, cg.predictedPlayerState.clientNum, MASK_SOLID );
+				if ( tr.fraction < 0.98f || tr.startsolid )
+					continue;
+				VectorCopy( spot, down );
+				down[2] -= 420.0f;
+				CG_Trace( &tr, spot, NULL, NULL, down, cg.predictedPlayerState.clientNum, MASK_SOLID );
+				if ( tr.fraction >= 1.0f )
+					continue;		/* over a drop: no camera stand */
+				VectorCopy( spot, out );
+				tvCam.side = side;
+				return qtrue;
+			}
+		}
+	}
+	return qfalse;
+}
+
+/* the TV camera's view of the car followed; qfalse: none, chase camera */
+static qboolean CG_TVCamView( void ) {
+	playerState_t *ps = &cg.predictedPlayerState;
+	vec3_t car, delta, want, fwd;
+	float dist, f, wantFov;
+	int i;
+	qboolean moved = qfalse;
+
+	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) || !( cg.snap->ps.pm_flags & PMF_TVCAM ) ) {
+		tvCam.valid = qfalse;
+		return qfalse;
+	}
+	VectorCopy( ps->origin, car );
+	car[2] += 20.0f;
+	if ( tvCam.valid && tvCam.client == ps->clientNum ) {
+		VectorSubtract( tvCam.origin, car, delta );
+		dist = VectorLength( delta );
+		VectorSet( fwd, ps->velocity[0], ps->velocity[1], 0.0f );
+		VectorNormalize( fwd );
+		if ( !CG_TVCam_Sees( tvCam.origin, car ) ) {
+			if ( !tvCam.lostSight ) tvCam.lostSight = cg.time;
+		} else {
+			tvCam.lostSight = 0;
+		}
+		/* gone past it, about to run it over, too far, or out of sight a
+		 * while: the next one */
+		if ( dist > TVCAM_MAX_DIST || dist < 130.0f || ( DotProduct( delta, fwd ) < -300.0f && dist > 500.0f ) ||
+		     ( tvCam.lostSight && cg.time - tvCam.lostSight > TVCAM_LOST_SIGHT ) )
+			tvCam.valid = qfalse;
+	} else {
+		tvCam.valid = qfalse;
+	}
+	if ( !tvCam.valid ) {
+		if ( !CG_TVCam_Place( car, ps->velocity, ps->viewangles, tvCam.origin ) )
+			return qfalse;
+		tvCam.valid = qtrue;
+		tvCam.client = ps->clientNum;
+		tvCam.placed = cg.time;
+		tvCam.lostSight = 0;
+		moved = qtrue;
+	}
+
+	VectorSubtract( car, tvCam.origin, delta );
+	dist = VectorLength( delta );
+	vectoangles( delta, want );
+	/* the zoom: the car about a sixth of the screen wide */
+	wantFov = 2.0f * atan2( 230.0f, dist ) * 180.0f / M_PI;
+	if ( wantFov < 18.0f ) wantFov = 18.0f;
+	if ( wantFov > cg.fov ) wantFov = cg.fov;
+	if ( moved ) {
+		VectorCopy( want, tvCam.angles );
+		tvCam.fov = wantFov;
+	} else {
+		/* a cameraman's lag */
+		f = cg.frametime * 0.008f;
+		if ( f > 1.0f ) f = 1.0f;
+		for ( i = 0; i < 3; i++ )
+			tvCam.angles[i] += AngleSubtract( want[i], tvCam.angles[i] ) * f;
+		tvCam.fov += ( wantFov - tvCam.fov ) * f * 0.5f;
+	}
+	VectorCopy( tvCam.origin, cg.refdef.vieworg );
+	VectorCopy( tvCam.angles, cg.refdefViewAngles );
+	cg.refdefViewAngles[ROLL] = 0.0f;
+	cg.tvCamFov = tvCam.fov;
+	return qtrue;
+}
+
 static int CG_CalcFov( void ) {
 	float	x;
 	float	phase;
@@ -551,6 +701,8 @@ static int CG_CalcFov( void ) {
 		}
 
         cg.fov = fov_x;
+		if ( cg.tvCamFov > 0.0f )
+			fov_x = cg.tvCamFov;	/* the TV camera's zoom */
 
 		// account for zooms
 		zoomFov = cg_zoomFov.value;
@@ -684,6 +836,7 @@ static vec3_t oldAngles; // used for joystick and keyboard control modes
 static int CG_CalcViewValues( void ) {
 	playerState_t	*ps;
 
+	cg.tvCamFov = 0.0f;	/* set again by the TV camera if it is on */
 	memset( &cg.refdef, 0, sizeof( cg.refdef ) );
 
 	// strings for in game rendering
@@ -872,7 +1025,9 @@ static int CG_CalcViewValues( void ) {
 		&& ps->persistant[PERS_TEAM] != TEAM_SPECTATOR) || ps->pm_flags & PMF_FOLLOW)
 	{
 // END
-		if ( cg.renderingThirdPerson ) {
+		if ( CG_TVCamView() ) {
+			// the TV cameras (following, view key): no chase camera
+		} else if ( cg.renderingThirdPerson ) {
 			// Autoball: turn the chase camera towards the ball
 			CG_Autoball_ApplyBallCam();
 			// back away from character
@@ -1081,6 +1236,8 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 		CG_AddParticles ();
 		CG_AddLocalEntities();
 		CG_Autoball_AddSceneEffects();	// Autoball goal lights
+		CG_HotPotato_AddSceneEffects();	// Hot Potato: the bomb over its carrier
+		CG_HotPotato_Frame();			// and its ticking
 // Q3Rally Code Start
 		// used for q3f atmospheric effects
 		CG_AddAtmosphericEffects();

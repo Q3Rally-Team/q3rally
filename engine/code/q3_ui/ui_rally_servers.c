@@ -231,6 +231,7 @@ static const char *ArenaServers_GametypeShortName( int gametype ) {
         case GT_SINGLE_PLAYER:  return "SP ";
         case GT_DERBY:          return "Derby";
         case GT_LCS:            return "LCS";
+        case GT_HOTPOTATO:      return "Hot Potato";
         case GT_ELIMINATION:    return "ELIM";
         case GT_DEATHMATCH:     return "DM ";
         case GT_GHOST:          return "Ghost";

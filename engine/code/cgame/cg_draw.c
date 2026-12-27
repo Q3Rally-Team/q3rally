@@ -1489,7 +1489,7 @@ static void CG_TrunkFrame( void ) {
 		!cg.showScores && cg.snap->ps.pm_type == PM_NORMAL && cg.snap->ps.stats[STAT_HEALTH] > 0 &&
 		cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) &&
 		!isRaceObserver( cg.snap->ps.clientNum ) && !CG_IntroCam_IsActive() && !CG_Autoball_IntroActive();
-	if ( available && ( isRallyRace() || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS ) &&
+	if ( available && ( isRallyRace() || BG_GametypeIsLastStanding( cgs.gametype ) ) &&
 	     !cg_entities[cg.snap->ps.clientNum].startRaceTime ) {
 		available = qfalse;
 	}
@@ -2318,8 +2318,9 @@ static void CG_DrawAmmoWarning( void ) {
 	if (isRallyNonDMRace() || cgs.gametype == GT_DERBY){
 		return;
 	}
-	/* Autoball is played without weapons by default: nothing to run out of */
-	if ( cgs.gametype == GT_AUTOBALL && !cg.snap->ps.stats[STAT_WEAPONS] ) {
+	/* Autoball and Hot Potato are played without weapons by default: nothing
+	 * to run out of */
+	if ( ( cgs.gametype == GT_AUTOBALL || cgs.gametype == GT_HOTPOTATO ) && !cg.snap->ps.stats[STAT_WEAPONS] ) {
 		return;
 	}
 // Q3Rally Code END
@@ -2517,6 +2518,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 
 	CG_DrawKOTH_LossFlash();
 	CG_Autoball_Draw2D();
+	CG_HotPotato_Draw2D();
 	CG_ModernHUD_DrawChat();	/* the chat under the card */
 
 	if ( cgs.gametype >= GT_TEAM ) {

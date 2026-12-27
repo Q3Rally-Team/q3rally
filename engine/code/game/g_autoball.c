@@ -187,6 +187,11 @@ Keys: same as rally_scripted_object; defaults are tuned for Autoball.
 "model" defaults to models/autoball/ball.md3 (made for radius 75).
 */
 void SP_autoball_ball( gentity_t *ent ) {
+	/* the arenas also host Hot Potato: no ball there */
+	if ( g_gametype.integer == GT_HOTPOTATO ) {
+		G_FreeEntity( ent );
+		return;
+	}
 	if ( !ent->model || !ent->model[0] )
 		ent->model = AUTOBALL_MODEL;
 

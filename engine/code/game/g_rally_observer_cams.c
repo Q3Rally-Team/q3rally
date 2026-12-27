@@ -261,8 +261,8 @@ void UpdateObserverSpot( gentity_t *ent, qboolean forceUpdate ){
 		if ( !FindBestObserverSpot(ent, &g_entities[clientNum], origin, angles) )
 		{
 			if (ent->updateTime + 500 < level.time){
+				/* no track camera sees the car: quietly back to following */
 				ent->updateTime = level.time;
-				trap_SendServerCommand( ent - g_entities, "print \"Couldnt find valid observer spot, dropping back to follow mode.\n\"" );
 				ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
 				return;
 			}

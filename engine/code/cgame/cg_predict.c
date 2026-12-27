@@ -1031,7 +1031,7 @@ void CG_PredictPlayerState( void ) {
 	cg_pmove.car_air_cof = cgs.car_air_cof > 0.0f ? cgs.car_air_cof : CP_AIR_COF;
 	cg_pmove.car_air_frac_to_df = cgs.car_air_frac_to_df > 0.0f ? cgs.car_air_frac_to_df : CP_FRAC_TO_DF;
 	cg_pmove.car_friction_scale = cgs.car_friction_scale > 0.0f ? cgs.car_friction_scale : 1.1f;
-	cg_pmove.useFuel = ( cg_useFuel.integer && cgs.gametype != GT_DRAG ) ? qtrue : qfalse;
+	cg_pmove.useFuel = ( cg_useFuel.integer && BG_GametypeUsesFuel( cgs.gametype ) ) ? qtrue : qfalse;
 
 //	for ( cmdNum = current - CMD_BACKUP + 1 ; cmdNum <= current ; cmdNum++ ) {
 	count = 0;
@@ -1091,7 +1091,7 @@ void CG_PredictPlayerState( void ) {
 
 
 // Q3Rally Code Start
-		if (cgs.gametype != GT_DRAG && (isRallyRace() || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS) && !cg_entities[cg.snap->ps.clientNum].startRaceTime){
+		if (cgs.gametype != GT_DRAG && (isRallyRace() || BG_GametypeIsLastStanding( cgs.gametype )) && !cg_entities[cg.snap->ps.clientNum].startRaceTime){
 			cg_pmove.cmd.buttons = BUTTON_HANDBRAKE;
 
 			cg_pmove.cmd.forwardmove = 0;

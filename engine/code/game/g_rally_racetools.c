@@ -686,7 +686,7 @@ void RallyStarter_Think( gentity_t *ent ){
 		}
 		// Option A lobby: Derby and LCS need at least g_derbyMinPlayers real players
 		// before the countdown begins. Show a waiting message and hold here.
-		else if ( (g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)
+		else if ( (BG_GametypeIsLastStanding( g_gametype.integer ))
 			&& count < g_derbyMinPlayers.integer ) {
 			CenterPrint_All( va("Waiting for players... (%i/%i)",
 				count, g_derbyMinPlayers.integer) );
@@ -774,7 +774,7 @@ countdown:
 		level.startRaceTime = level.time;
 		// Snapshot how many players were present at race start.
 		// Used by CheckExitRules to prevent a solo-start instant win.
-		if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+		if ( BG_GametypeIsLastStanding( g_gametype.integer ) ) {
 			int pi;
 			level.derbyStartPlayerCount = 0;
 			for ( pi = 0; pi < MAX_CLIENTS; pi++ ) {

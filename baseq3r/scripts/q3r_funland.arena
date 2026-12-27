@@ -2,7 +2,7 @@
 	map "q3r_funland"
 	longname "Funland"
 	author "Q3Rally Team"
-	type "q3r_dm q3r_team_dm"
+	type "q3r_dm q3r_team_dm q3r_hotpotato"
 	bots "Vlad Josh Steve Janine Kuro Tanya Jim"
 	starts "12"
 	observerspots "0"

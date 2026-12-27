@@ -2401,6 +2401,19 @@ qboolean BG_GametypeIsRace( int gametype ) {
 	}
 }
 
+/* The arena modes where a car that is out stays out and the last one wins:
+   they share the race start, the survival ranking and the spectating. */
+qboolean BG_GametypeIsLastStanding( int gametype ) {
+	return ( gametype == GT_DERBY || gametype == GT_LCS || gametype == GT_HOTPOTATO ) ? qtrue : qfalse;
+}
+
+/* Whether g_useFuel applies: Autoball and drag races never burn fuel, and
+   neither does Hot Potato, a fun mode where an eight-car round would run dry.
+   Shared by game and cgame so the prediction burns the same. */
+qboolean BG_GametypeUsesFuel( int gametype ) {
+	return ( gametype == GT_AUTOBALL || gametype == GT_DRAG || gametype == GT_HOTPOTATO ) ? qfalse : qtrue;
+}
+
 /* Pure time races: no weapons, no elimination, only times count. */
 qboolean BG_GametypeIsTimedRace( int gametype ) {
 	switch ( gametype ) {
@@ -2444,6 +2457,7 @@ const char *BG_GametypeEntityName( int gametype ) {
 	case GT_SINGLE_PLAYER:  return "single";
 	case GT_DERBY:          return "derby";
 	case GT_LCS:            return "lcs";
+	case GT_HOTPOTATO:      return "hotpotato";
 	case GT_ELIMINATION:    return "elimination";
 	case GT_DEATHMATCH:     return "dm";
 	case GT_GHOST:          return "racing";
@@ -2468,6 +2482,7 @@ const char *BG_GametypeDisplayName( int gametype ) {
 	case GT_SINGLE_PLAYER:  return "Single Player";
 	case GT_DERBY:          return "Demolition Derby";
 	case GT_LCS:            return "Last Car Standing";
+	case GT_HOTPOTATO:      return "Hot Potato";
 	case GT_ELIMINATION:    return "Elimination";
 	case GT_DEATHMATCH:     return "Deathmatch";
 	case GT_GHOST:          return "Ghost Race";

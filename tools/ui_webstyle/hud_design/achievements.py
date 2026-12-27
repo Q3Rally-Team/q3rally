@@ -28,6 +28,9 @@ GLYPHS = {
     'nos': ICON_PATHS['nos'],
     'school': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 8v8h5"/>',
     'ghost': '<path d="M6 20V10a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2z"/><circle cx="10" cy="11" r="1.1"/><circle cx="14" cy="11" r="1.1"/>',
+    # the Hot Potato bomb: a round body, its cap, the burning fuse
+    'hotpotato': '<circle cx="10" cy="14.5" r="6.5"/><path d="M14.4 9.7l1.9-1.9"/>'
+                 '<path d="M16.3 7.8c.9-1.6 2.3-2.1 3.6-1.6"/><path d="M20.7 4.1l.4-1.7M21.9 5.4l1.6-.8M22 7.1l1.6.5"/>',
 }
 
 # the eight tiers: name, ring light, ring dark (a material each, iron to legend)
@@ -92,7 +95,7 @@ CATEGORIES = [
     ('derby', 'Derby Wrecks', 'derby', 'cars wrecked in Derby', '', [5, 25, 50, 100, 250, 500, 1000, 2500],
      ['Fender Bender', 'Bumper Car', 'Panel Beater', 'Wrecking Ball', 'Scrapyard Supplier', 'Crumple Zone',
       'Demolition Expert', 'Junkyard King'], True, False),
-    ('survivor', 'Last One Standing', 'survivor', 'wins in Last Car Standing and Elimination', '',
+    ('survivor', 'Last One Standing', 'survivor', 'wins in Last Car Standing, Elimination and Hot Potato', '',
      [1, 3, 10, 20, 30, 40, 50, 100],
      ['Last One Running', 'Still Standing', 'Hard to Kill', 'Iron Chassis', 'Endurance Shell', 'Unbreakable',
       'Last Car Legend', 'Immortal Engine'], True, False),
@@ -118,6 +121,10 @@ CATEGORIES = [
      [1, 3, 10, 20, 30, 40, 50, 100],
      ['Phantom Chaser', 'Shadow Beater', 'Self Improver', 'Personal Best', 'Haunted Lap', 'Spectre Slayer',
       'Time Bender', 'Beyond the Ghost'], True, True),
+    ('hotpotato', 'Bomb Passes', 'hotpotato', 'bombs rammed on in Hot Potato', '',
+     [1, 25, 100, 250, 500, 1000, 2500, 5000],
+     ['Hot Hands', 'Not It!', 'Quick Release', 'Fuse Dodger', 'Bomb Courier', 'Potato Juggler',
+      'Detonation Dealer', 'Master of the Fuse'], True, False),
 ]
 
 _uid = [0]

@@ -6,9 +6,19 @@
 
 declare(strict_types=1);
 
-const LADDER_VERSION = '1.0.18';
+const LADDER_VERSION = '1.0.19';
 
 const LADDER_CHANGELOG = [
+    '1.0.19' => [
+        'date'    => '2026-12-26',
+        'changes' => [
+            'New mode Hot Potato (GT_HOTPOTATO): survival leaderboard (blasts survived), per-player bomb passes (hotPotatoPasses), career card (wins, completed, bomb passes)',
+            'Profile snapshots carry hotPotatoWins, hotPotatoCompleted and hotPotatoPasses',
+            'Achievements: Hot Potato wins count for Last One Standing',
+            'Achievements: new category Bomb Passes (index 22, career field hotPotatoPasses; tiers 1, 25, 100, 250, 500, 1000, 2500, 5000)',
+            'Survival leaderboard keeps each mode apart (all entries were filed as Last Car Standing)',
+        ],
+    ],
     '1.0.18' => [
         'date'    => '2026-12-04',
         'changes' => [
