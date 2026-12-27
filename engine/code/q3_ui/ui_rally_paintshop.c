@@ -4,6 +4,7 @@
 
 #include "ui_local.h"
 #include "../qcommon/paintshop.h"
+#include "../game/garage_unlocks.h"
 #include "../qcommon/paintshop_stickers.h"
 #include "ui_rally_frontpage.h"
 #include "ui_rally_library.h"
@@ -101,6 +102,7 @@ static struct {
 	int rimPart;
 	wsRect_t rimParts[PAINTSHOP_RIM_PART_COUNT], rimFactory;
 	wsRect_t rimSizes[RALLY_RIM_SIZE_COUNT];	/* the tyres tool: 17" to 20" */
+	char lockNote[160];		/* what opening reset to the factory setting, shown once the paint is in */
 } shop;
 
 static qboolean Paintshop_PlaceSticker( float x, float y );
@@ -120,6 +122,18 @@ static int Paintshop_ToolColor( void ) {
 
 static int Paintshop_PaletteColor( int i ) {
 	return shop.tool == PAINTSHOP_TOOL_RIMS ? rimPalette[i] : palette[i];
+}
+
+/* the profile rank locks (garage_unlocks.h): qtrue and a note in the status
+ * line when the profile has not reached the rank yet */
+static qboolean Paintshop_Locked( int rank, const char *what ) {
+	if ( UI_RankUnlocked( rank ) ) return qfalse;
+	Q_strncpyz( shop.status, va( "%s at %s.", what, UI_Profile_RankName( rank ) ), sizeof( shop.status ) );
+	return qtrue;
+}
+
+static int Paintshop_PartRank( int part ) {
+	return part == PAINTSHOP_RIM_LIP ? GARAGE_RANK_LIP_COLOR : part == PAINTSHOP_RIM_CALIPER ? GARAGE_RANK_CALIPER_COLOR : 0;
 }
 
 /* the car in the booth shows the rims at once, no repaint needed */
@@ -473,7 +487,8 @@ static void Paintshop_Refresh( void ) {
 	shop.ready = skin != 0 && shop.car.bodyModel != 0;
 	if ( shop.ready ) {
 		shop.car.bodySkin = skin;
-		shop.status[0] = '\0';
+		Q_strncpyz( shop.status, shop.lockNote, sizeof( shop.status ) );
+		shop.lockNote[0] = '\0';
 	} else {
 		Q_strncpyz( shop.status, "The paint preview could not be loaded.", sizeof( shop.status ) );
 	}
@@ -1140,14 +1155,20 @@ static void Paintshop_Draw( void ) {
 		                    tyres ? Rally_TyreName( i ) : panelStyles[i];
 		int current = stripes ? shop.recipe.stripes : finish ? shop.recipe.finish : rims ? shop.rim.finish :
 		              tyres ? shop.rim.tyre : customPanel;
+		int rank = finish ? UI_PaintFinishRank( i ) : rims ? UI_RimFinishRank( i ) : 0;
 		shop.styles[i].y += dy;
-		WS_DrawButton( &shop.styles[i], label, i != current, qfalse );
+		if ( !UI_RankUnlocked( rank ) ) {
+			Library_DrawButton( &shop.styles[i], label, qtrue, qtrue );	/* locked, like the cars */
+		} else {
+			WS_DrawButton( &shop.styles[i], label, i != current, qfalse );
+		}
 	}
 	for ( i = 0; i < PAINTSHOP_RIM_PART_COUNT; i++ ) {
 		if ( !shop.rimParts[i].w ) continue;
 		shop.rimParts[i].y += dy;
-		if ( i == PAINTSHOP_RIM_LIP && !shop.car.wheel3d.lip ) {
-			Library_DrawButton( &shop.rimParts[i], rimPartNames[i], qtrue, qtrue );	/* this design has no metal lip */
+		if ( ( i == PAINTSHOP_RIM_LIP && !shop.car.wheel3d.lip ) || !UI_RankUnlocked( Paintshop_PartRank( i ) ) ) {
+			/* this design has no metal lip, or the profile rank is not there yet */
+			Library_DrawButton( &shop.rimParts[i], rimPartNames[i], qtrue, qtrue );
 		} else {
 			WS_DrawButton( &shop.rimParts[i], rimPartNames[i], i != shop.rimPart, qfalse );
 		}
@@ -1159,7 +1180,11 @@ static void Paintshop_Draw( void ) {
 		WS_DrawText( &body, x, shop.rimSizes[0].y + dy - WS_BODY_LINE - gap, label, strlen( label ), wsWhite );
 		for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
 			shop.rimSizes[i].y += dy;
-			WS_DrawButton( &shop.rimSizes[i], va( "%d\"", RALLY_RIM_SIZE_MIN + i ), RALLY_RIM_SIZE_MIN + i != current, qfalse );
+			if ( RALLY_RIM_SIZE_MIN + i != factory && !UI_RankUnlocked( GARAGE_RANK_WHEEL_SIZE ) ) {
+				Library_DrawButton( &shop.rimSizes[i], va( "%d\"", RALLY_RIM_SIZE_MIN + i ), qtrue, qtrue );
+			} else {
+				WS_DrawButton( &shop.rimSizes[i], va( "%d\"", RALLY_RIM_SIZE_MIN + i ), RALLY_RIM_SIZE_MIN + i != current, qfalse );
+			}
 		}
 	}
 	if ( showPalette ) {
@@ -1407,6 +1432,10 @@ static void Paintshop_Click( float x, float y ) {
 	}
 	for ( i = 0; i < ARRAY_LEN( shop.styles ); i++ ) {
 		if ( Library_Inside( &shop.styles[i], x, y ) ) {
+			if ( shop.tool == PAINTSHOP_TOOL_RIMS &&
+			     Paintshop_Locked( UI_RimFinishRank( i ), va( "%s rims unlock", Rally_FinishName( i ) ) ) ) return;
+			if ( shop.tool == PAINTSHOP_BODY_COLOR &&
+			     Paintshop_Locked( UI_PaintFinishRank( i ), va( "%s paint unlocks", finishNames[i] ) ) ) return;
 			if ( shop.tool == PAINTSHOP_TOOL_RIMS || shop.tool == PAINTSHOP_TOOL_TYRES ) {
 				if ( shop.tool == PAINTSHOP_TOOL_RIMS ) shop.rim.finish = i;
 				else shop.rim.tyre = i;
@@ -1422,6 +1451,7 @@ static void Paintshop_Click( float x, float y ) {
 	}
 	for ( i = 0; i < PAINTSHOP_RIM_PART_COUNT; i++ ) {
 		if ( Library_Inside( &shop.rimParts[i], x, y ) ) {
+			if ( Paintshop_Locked( Paintshop_PartRank( i ), i == PAINTSHOP_RIM_LIP ? "Lip colors unlock" : "Caliper colors unlock" ) ) return;
 			if ( i != PAINTSHOP_RIM_LIP || shop.car.wheel3d.lip ) {
 				shop.rimPart = i;
 				shop.editing = qfalse;
@@ -1433,6 +1463,8 @@ static void Paintshop_Click( float x, float y ) {
 		if ( Library_Inside( &shop.rimSizes[i], x, y ) ) {
 			/* the car's own size is stored as "factory", so it follows the car */
 			int inches = RALLY_RIM_SIZE_MIN + i;
+			if ( inches != Rally_FactoryRimSize( shop.setup.model ) &&
+			     Paintshop_Locked( GARAGE_RANK_WHEEL_SIZE, "Other wheel sizes unlock" ) ) return;
 			shop.rim.size = inches == Rally_FactoryRimSize( shop.setup.model ) ? 0 : inches;
 			Paintshop_ShowRims();
 			return;
@@ -1667,6 +1699,32 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	if ( !shop.rim.design[0] ) Q_strncpyz( shop.rim.design, RALLY_DEFAULT_RIM3D, sizeof( shop.rim.design ) );
 	shop.initialRim = shop.committedRim = shop.rim;
 	shop.rimPart = PAINTSHOP_RIM_SPOKES;
+	{
+		/* a finish, colour or size set before its rank (older profiles) goes
+		 * back to the factory one; the design is the garage's to lock */
+		char design[MAX_QPATH];
+		const char *dropped;
+		int rank = 0;
+
+		Q_strncpyz( design, shop.rim.design, sizeof( design ) );
+		Q_strncpyz( shop.rim.design, RALLY_DEFAULT_RIM3D, sizeof( shop.rim.design ) );
+		dropped = UI_UnlockRim( &shop.rim, &rank );
+		Q_strncpyz( shop.rim.design, design, sizeof( shop.rim.design ) );
+		if ( !UI_RankUnlocked( UI_PaintFinishRank( shop.recipe.finish ) ) ) {
+			if ( !dropped ) {
+				rank = UI_PaintFinishRank( shop.recipe.finish );
+				dropped = va( "%s paint unlocks", finishNames[shop.recipe.finish] );
+			}
+			shop.recipe.finish = PAINTSHOP_FINISH_SOLID;
+		}
+		shop.committed = shop.recipe;
+		shop.committedRim = shop.rim;
+		shop.lockNote[0] = '\0';
+		if ( dropped ) {
+			Com_sprintf( shop.lockNote, sizeof( shop.lockNote ), "%s at %s: back to the factory setting.",
+			             dropped, UI_Profile_RankName( rank ) );
+		}
+	}
 	if ( UI_PaintshopCustomPaint( setup->skin ) && UI_PaintshopDesignName( setup->model, setup->skin ) ) {
 		Q_strncpyz( shop.designName, UI_PaintshopDesignName( setup->model, setup->skin ), sizeof( shop.designName ) );
 	}
@@ -1685,5 +1743,6 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	Com_sprintf( shop.saveLabel, sizeof( shop.saveLabel ), "Save to Bay %d", bay + 1 );
 	Com_sprintf( model, sizeof( model ), "%s/%s", setup->model, setup->skin );
 	UI_PlayerInfo_SetModel( &shop.car, model, setup->rim, setup->head, setup->plate );
+	Paintshop_ShowRims();
 	UI_PushMenu( &shop.menu );
 }

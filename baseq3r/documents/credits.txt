@@ -33,6 +33,9 @@ Engine
 Quake III Arena source code by id Software, released under the GPLv2 or
 later, and the ioquake3 project. Third-party libraries in engine/code carry
 their own license files.
+The Ed25519 check of the developer unlock is from TweetNaCl by Daniel J.
+Bernstein, Bernard van Gastel, Wesley Janssen, Tanja Lange, Peter Schwabe and
+Sjaak Smetsers (public domain).
 
 
 Live showroom weather

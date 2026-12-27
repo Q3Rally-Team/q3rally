@@ -1952,6 +1952,7 @@ Q3OBJ = \
   $(B)/client/cl_showroom_weather.o \
   $(B)/client/cl_downloads.o \
   $(B)/client/cl_paintshop.o \
+  $(B)/client/cl_devunlock.o \
   $(B)/client/cl_paintshop_decals.o \
   $(B)/client/cl_paintshop_gallery.o \
   $(B)/client/json_shared.o \

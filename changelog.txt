@@ -236,6 +236,17 @@ Fixed:
   triangles gets two simpler versions, which far away cars use (from about
   850 and 1700 units). Up close and in the garage nothing changes; full
   servers get faster. r_lodbias 1 or 2 makes all cars use the simpler ones.
+- Garage and Paintshop: more to unlock with the profile rank, shown like the
+  secret cars (dimmed, with the rank in the status line). Matte rims at
+  Street Newbie, metallic paint at Weekend Racer, caliper colours at Track
+  Learner, brushed rims at Amateur Racer, lip colours at Street Racer, pearl
+  paint at Semi-Pro Driver, wheel sizes other than the car's own at Pro
+  Racer, chrome rims at Elite Driver; the Deep Dish 5, Deep Mesh and Mega
+  Dish rims at Master of Speed, the F421 at Asphalt King and Signature ONE
+  at Q3Rally Icon. A setup made before falls back to the factory setting.
+- Developer unlock: a devunlock.txt signed with the developers' key
+  (tools/devunlock.py) opens every rank lock. The client checks the
+  signature; the code only holds the public key.
 
 v0.9.1
 

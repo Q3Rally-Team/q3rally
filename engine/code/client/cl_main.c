@@ -3745,6 +3745,9 @@ void CL_Init( void ) {
 
 	CL_InitInput ();
 
+	// a signed devunlock.txt lifts the profile rank locks (cl_devUnlock)
+	CL_DevUnlockInit();
+
 	//
 	// register our variables
 	//
