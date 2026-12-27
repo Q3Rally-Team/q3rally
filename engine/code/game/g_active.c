@@ -660,6 +660,166 @@ static qboolean G_SpectatorTargetValid( int clientNum ) {
 	return !isRaceObserver( clientNum );
 }
 
+/*
+=================
+G_SpectatorAutoTarget
+
+Whom a spectator or a driver who is out watches when nobody is picked or
+the one watched drops out: `preferred` if it can be watched (the car that
+put a driver out); in Hot Potato the bomb carrier; in a race the
+best-placed car still running; otherwise the leader on points, the
+nearest of equals. -1: nobody left to watch.
+=================
+*/
+static int G_SpectatorAutoTarget( gentity_t *ent, int preferred ) {
+	int self = ent - g_entities, i, best = -1, key, bestKey = 0;
+	float d, bestDist = 0.0f;
+	qboolean race = isRallyRace();
+
+	if ( preferred != self && G_SpectatorTargetValid( preferred ) )
+		return preferred;
+	if ( g_gametype.integer == GT_HOTPOTATO && level.potatoCarrier != self && G_SpectatorTargetValid( level.potatoCarrier ) )
+		return level.potatoCarrier;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == self || !G_SpectatorTargetValid( i ) )
+			continue;
+		if ( race ) {
+			key = level.clients[i].ps.stats[STAT_POSITION];
+			if ( key <= 0 ) key = 1000;	/* no place yet */
+		} else {
+			key = -level.clients[i].ps.persistant[PERS_SCORE];
+		}
+		d = Distance( ent->client->ps.origin, level.clients[i].ps.origin );
+		if ( best < 0 || key < bestKey || ( key == bestKey && d < bestDist ) ) {
+			best = i;
+			bestKey = key;
+			bestDist = d;
+		}
+	}
+	return best;
+}
+
+/* the watching client goes over to a driver, following him */
+static void G_SpectatorWatch( gentity_t *ent, int target ) {
+	ent->client->sess.spectatorClient = target;
+	ent->client->followBomb = ( g_gametype.integer == GT_HOTPOTATO && target == level.potatoCarrier ) ? qtrue : qfalse;
+}
+
+/*
+=================
+G_SpectatorInterest
+
+The director's measure of how worth watching a car is right now:
+- a crash coming: another car close and closing in;
+- Hot Potato: the bomb carrier, and the cars it is about to reach;
+- a race: a fight for a place (the car just ahead close), the leader a bit;
+- the leader on points a little everywhere else.
+=================
+*/
+static float G_SpectatorInterest( int c ) {
+	gclient_t *cl = &level.clients[c], *o;
+	vec3_t d, dv;
+	float dist, closing, near = 0.0f, score = 0.0f, gap;
+	int i, pos = cl->ps.stats[STAT_POSITION];
+	qboolean race = isRallyRace();
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == c || !G_SpectatorTargetValid( i ) )
+			continue;
+		o = &level.clients[i];
+		VectorSubtract( o->ps.origin, cl->ps.origin, d );
+		dist = VectorNormalize( d );
+		VectorSubtract( cl->ps.velocity, o->ps.velocity, dv );
+		closing = DotProduct( dv, d );			/* > 0: getting closer */
+		if ( dist < 900.0f ) {
+			float f = ( 900.0f - dist ) / 900.0f * ( 1.0f + ( closing > 0.0f ? closing / 600.0f : 0.0f ) );
+			if ( f > near ) near = f;
+		}
+		if ( race && pos > 1 && o->ps.stats[STAT_POSITION] == pos - 1 ) {
+			gap = dist;
+			if ( gap < 500.0f )
+				score += 1.5f * ( 500.0f - gap ) / 500.0f;	/* hunting the car ahead */
+		}
+		if ( g_gametype.integer == GT_HOTPOTATO && i == level.potatoCarrier && dist < 700.0f )
+			score += 0.8f * ( 700.0f - dist ) / 700.0f;	/* the bomb is coming */
+	}
+	score += near;
+	if ( g_gametype.integer == GT_HOTPOTATO && c == level.potatoCarrier )
+		score += 2.0f;
+	if ( race ) {
+		if ( pos == 1 ) score += 0.5f;
+	} else if ( level.numPlayingClients > 0 && cl->ps.persistant[PERS_RANK] == 0 ) {
+		score += 0.4f;
+	}
+	return score;
+}
+
+/*
+=================
+G_SpectatorDirector
+
+The director: once a second it looks round, and cuts to a car clearly more
+worth watching, though never sooner than four seconds after the last cut
+(at once if the car followed is out).
+=================
+*/
+#define DIRECTOR_HOLD		4000
+#define DIRECTOR_MARGIN		0.35f
+
+static void G_SpectatorDirector( gentity_t *ent ) {
+	gclient_t *client = ent->client;
+	int i, best = -1, cur = client->sess.spectatorClient;
+	float s, bestScore = -1.0f, curScore = -1.0f;
+
+	if ( level.time < client->directorCheck && G_SpectatorTargetValid( cur ) )
+		return;
+	client->directorCheck = level.time + 1000;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == ent->s.number || !G_SpectatorTargetValid( i ) )
+			continue;
+		s = G_SpectatorInterest( i );
+		if ( i == cur ) curScore = s;
+		if ( s > bestScore ) {
+			bestScore = s;
+			best = i;
+		}
+	}
+	if ( best < 0 || best == cur )
+		return;
+	if ( curScore >= 0.0f && ( level.time - client->directorSwitch < DIRECTOR_HOLD || bestScore < curScore + DIRECTOR_MARGIN ) )
+		return;
+	client->sess.spectatorClient = best;
+	client->followBomb = ( g_gametype.integer == GT_HOTPOTATO && best == level.potatoCarrier ) ? qtrue : qfalse;
+	client->directorSwitch = level.time;
+}
+
+/*
+=================
+G_Spectator_BombPassed
+
+Hot Potato's bomb cam: whoever follows the car that hands the bomb on, or
+went with the bomb before, follows the new carrier (giver -1: a new bomb).
+=================
+*/
+void G_Spectator_BombPassed( int giver, int taker ) {
+	gclient_t *cl;
+	int i;
+
+	if ( !G_SpectatorTargetValid( taker ) )
+		return;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		cl = &level.clients[i];
+		if ( i == taker || cl->pers.connected != CON_CONNECTED || cl->sess.spectatorState != SPECTATOR_FOLLOW )
+			continue;
+		if ( cl->sess.sessionTeam != TEAM_SPECTATOR && !isRaceObserver( i ) )
+			continue;
+		if ( ( giver >= 0 && cl->sess.spectatorClient == giver ) || cl->followBomb ) {
+			cl->sess.spectatorClient = taker;
+			cl->followBomb = qtrue;
+		}
+	}
+}
+
 void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	pmove_t	pm;
 	gclient_t	*client;
@@ -725,6 +885,27 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	client->oldbuttons = client->buttons;
 	client->buttons = ucmd->buttons;
 
+	/* watching a driver: forward/back (W S, the arrows) and the alt fire
+	 * button (right mouse) go to the next and the previous one, as fire
+	 * does to the next; in the free camera they fly */
+	if ( client->sess.spectatorState != SPECTATOR_FREE && level.raceState != RACE_STATE_INTRO_CAM ) {
+		int sign = ucmd->forwardmove > 0 ? 1 : ucmd->forwardmove < 0 ? -1 : 0;
+
+		if ( sign && sign != client->spectatorMoveSign ) {
+			Cmd_FollowCycle_f( ent, sign );
+			client->followBomb = qfalse;
+			client->director = qfalse;	/* picked by hand */
+		}
+		client->spectatorMoveSign = sign;
+		if ( ( client->buttons & BUTTON_ALT_ATTACK ) && !( client->oldbuttons & BUTTON_ALT_ATTACK ) ) {
+			Cmd_FollowCycle_f( ent, -1 );
+			client->followBomb = qfalse;
+			client->director = qfalse;
+		}
+	} else {
+		client->spectatorMoveSign = 0;
+	}
+
 	// attack button cycles through spectators
 // STONELANCE
 //	if ( ( client->buttons & BUTTON_ATTACK ) && ! ( client->oldbuttons & BUTTON_ATTACK ) ) {
@@ -736,18 +917,28 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 			return;
 		}
 		Cmd_FollowCycle_f( ent, 1 );
+		client->followBomb = qfalse;
+		client->director = qfalse;
 	}
 
 // STONELANCE
-	if ( ( client->buttons & BUTTON_REARATTACK ) && ! ( client->oldbuttons & BUTTON_REARATTACK ) ) {
+	/* the view: the rear attack button (keypad 0) or the handbrake (space,
+	 * which every keyboard has) */
+	if ( ( ( client->buttons & BUTTON_REARATTACK ) && !( client->oldbuttons & BUTTON_REARATTACK ) ) ||
+	     ( ( client->buttons & BUTTON_HANDBRAKE ) && !( client->oldbuttons & BUTTON_HANDBRAKE ) ) ) {
 		G_DebugClientRaceSnapshot( ent, "SpectatorThink RearAttack edge (before)" );
 		if ( G_BlockSpectatorButtonsDuringIntro( ent ) ) {
 			return;
 		}
 		
-		/* the views in turn: follow -> track cameras -> free -> follow. A
-		 * driver who has finished watches from the cameras, never free
-		 * (his car is still in the world). */
+		/* the views in turn: chase camera -> TV cameras -> the map's track
+		 * cameras -> free -> chase camera. A driver who has finished never
+		 * gets the free camera (his car is still in the world). */
+		if ( client->sess.spectatorState == SPECTATOR_FOLLOW && !client->tvCam ) {
+			client->tvCam = qtrue;		/* still following, from the TV cameras (cg_view.c) */
+			return;
+		}
+		client->tvCam = qfalse;
 		if ( client->sess.spectatorState == SPECTATOR_FREE )
 			newState = SPECTATOR_FOLLOW;
 		else if ( client->sess.spectatorState == SPECTATOR_OBSERVE )
@@ -767,18 +958,15 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					break;
 				}
 			}
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Follow\n\"" );
 			client->sess.spectatorState = SPECTATOR_FOLLOW;
 			break;
 
 		case SPECTATOR_FREE:
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Free\n\"" );
 			StopFollowing( ent );
 			client->ps.pm_flags &= ~PMF_OBSERVE;
 			break;
 
 		case SPECTATOR_OBSERVE:
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Observe\n\"" );
 
 			StopFollowing( ent );
 
@@ -806,6 +994,12 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 				VectorCopy(origin, ent->client->ps.origin);
 				VectorCopy(angles, ent->client->ps.viewangles);
 			}
+			else if ( !isRaceObserver( ent->s.number ) )
+			{
+				/* no track camera sees him: on to the free camera */
+				StopFollowing( ent );
+				client->ps.pm_flags &= ~PMF_OBSERVE;
+			}
 			else
 				client->sess.spectatorState = SPECTATOR_FOLLOW;
 
@@ -818,6 +1012,23 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		G_DebugClientRaceSnapshot( ent, "SpectatorThink Use edge" );
 		if ( G_BlockSpectatorButtonsDuringIntro( ent ) ) {
 			return;
+		}
+		/* the use key (enter) hands the camera to the director, or takes it
+		 * back; from the free camera it starts following */
+		client->director = !client->director;
+		if ( client->director ) {
+			client->directorCheck = 0;
+			client->directorSwitch = 0;
+			if ( client->sess.spectatorState == SPECTATOR_FREE || !G_SpectatorTargetValid( client->sess.spectatorClient ) ) {
+				int target = G_SpectatorAutoTarget( ent, -1 );
+				if ( target >= 0 ) {
+					client->sess.spectatorState = SPECTATOR_FOLLOW;
+					client->ps.pm_flags &= ~PMF_OBSERVE;
+					G_SpectatorWatch( ent, target );
+				} else {
+					client->director = qfalse;
+				}
+			}
 		}
 	}
 // END
@@ -921,7 +1132,7 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 			// count down health when over max
 // STONELANCE
 //			if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] ) {
-			if (((!isRallyRace() && g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS)
+			if (((!isRallyRace() && !BG_GametypeIsLastStanding( g_gametype.integer ))
 				|| level.startRaceTime) && ent->health > client->ps.stats[STAT_MAX_HEALTH]){
 // END
 				ent->health--;
@@ -931,7 +1142,7 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 		// count down armor when over max
 // STONELANCE
 //		if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] ) {
-		if (((!isRallyRace() && g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS) || level.startRaceTime)
+		if (((!isRallyRace() && !BG_GametypeIsLastStanding( g_gametype.integer )) || level.startRaceTime)
 			&& client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH]){
 // END
 			client->ps.stats[STAT_ARMOR]--;
@@ -1019,7 +1230,7 @@ void G_UseTrunkItem( gentity_t *ent, holdable_t tag ) {
 	     client->sess.sessionTeam == TEAM_SPECTATOR || client->finishRaceTime || level.intermissiontime ) {
 		return;
 	}
-	if ( ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) &&
+	if ( ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) ) &&
 	     ( !level.startRaceTime || level.startRaceTime > level.time ) ) {
 		return;
 	}
@@ -1940,7 +2151,7 @@ void ClientThink_real( gentity_t *ent ) {
 
 	G_DragFilterCommand( ent, ucmd );
 
-	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)){
+	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ))){
 		/* the tutorial: alone, ready at once */
 		if ( level.tutorial && !ent->ready && !( ent->r.svFlags & SVF_BOT ) ) ent->ready = qtrue;
 		if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) && !ent->ready ) {
@@ -2003,6 +2214,21 @@ void ClientThink_real( gentity_t *ent ) {
         ent->r.contents = 0;
         trap_UnlinkEntity(ent);
 		ent->raceObserver = qtrue;
+
+		/* out: follow someone straight away instead of looking at the own
+		 * wreck (G_SpectatorAutoTarget: the car that did it, the bomb, the
+		 * leader) */
+		{
+			int target = G_SpectatorAutoTarget( ent, client->lasthurt_client );
+			if ( target >= 0 ) {
+				client->sess.spectatorState = SPECTATOR_FOLLOW;
+				client->ps.pm_flags &= ~PMF_OBSERVE;
+				G_SpectatorWatch( ent, target );
+				client->director = qtrue;	/* and the director takes over from there */
+				client->directorSwitch = level.time;
+				client->directorCheck = level.time + DIRECTOR_HOLD;
+			}
+		}
 
 		if( ent->frontBounds )
       trap_UnlinkEntity( ent->frontBounds );
@@ -2196,8 +2422,7 @@ void ClientThink_real( gentity_t *ent ) {
         pm.car_friction_scale = car_friction_scale.value;
         pm.car_impact_transfer = g_carImpactTransfer.value;
         pm.car_impact_elasticity = g_carImpactElasticity.value;
-        pm.useFuel = ( g_useFuel.integer && g_gametype.integer != GT_AUTOBALL &&
-                g_gametype.integer != GT_DRAG ) ? qtrue : qfalse;
+        pm.useFuel = ( g_useFuel.integer && BG_GametypeUsesFuel( g_gametype.integer ) ) ? qtrue : qfalse;
 // END
 
         VectorCopy( client->ps.origin, client->oldOrigin );
@@ -2438,6 +2663,7 @@ void ClientThink_real( gentity_t *ent ) {
 	G_ApplyDerbyVehicleCollisionDamage( ent, &pm.vehicleCollision );
 	G_DerbyHitFrame( ent );
 	G_Autoball_VehicleContact( ent, &pm.vehicleCollision );
+	G_HotPotato_VehicleContact( ent, &pm.vehicleCollision );
 	if ( g_derbyCollisionLog.integer && g_gametype.integer == GT_DERBY &&
 		pm.collisionDetected && !pm.vehicleCollision.valid ) {
 		G_Printf( "Derby collision detected for %d but no body-body impulse was recorded\n",
@@ -2598,7 +2824,7 @@ void ClientThink_real( gentity_t *ent ) {
 		if ( level.time > client->respawnTime && canRespawn ) {
 			if ( kothWaveRespawn ) {
 // STONELANCE
-				if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+				if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 				return;
@@ -2608,7 +2834,7 @@ void ClientThink_real( gentity_t *ent ) {
 			if ( g_forcerespawn.integer > 0 && 
 				( level.time - client->respawnTime ) > g_forcerespawn.integer * 1000 ) {
 // STONELANCE
-                                if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+                                if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 				return;
@@ -2617,7 +2843,7 @@ void ClientThink_real( gentity_t *ent ) {
 			// pressing attack or use is the normal respawn method
 			if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) ) {
 // STONELANCE
-                                if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+                                if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 			}
@@ -2698,12 +2924,70 @@ SpectatorClientEndFrame
 
 ==================
 */
+/*
+==================
+G_FollowRestoreOwn
+
+A follower's playerState carries the followed car's score, kills and place
+for the snapshot. Put his own back before anything reads or changes them:
+at the start of each frame, when he stops following and when he spawns.
+==================
+*/
+void G_FollowRestoreOwn( gclient_t *client ) {
+	if ( !client || !client->followOwnSaved )
+		return;
+	memcpy( client->ps.persistant, client->followOwnPersistant, sizeof( client->ps.persistant ) );
+	client->ps.stats[STAT_POSITION] = client->followOwnPosition;
+	client->followOwnSaved = qfalse;
+}
+
+/*
+==================
+G_FollowShowFollowed
+
+Last thing in a frame: the followed car's score, kills and place into each
+follower's playerState, for his HUD. The follower's own are kept.
+==================
+*/
+void G_FollowShowFollowed( void ) {
+	gclient_t *client, *cl;
+	int i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		client = &level.clients[i];
+		if ( !client->followShow )
+			continue;
+		client->followShow = qfalse;
+		if ( client->pers.connected != CON_CONNECTED ||
+			client->followShowClient < 0 || client->followShowClient >= level.maxclients )
+			continue;
+		cl = &level.clients[client->followShowClient];
+		G_FollowRestoreOwn( client );
+		memcpy( client->followOwnPersistant, client->ps.persistant, sizeof( client->followOwnPersistant ) );
+		client->followOwnPosition = client->ps.stats[STAT_POSITION];
+		client->followOwnSaved = qtrue;
+		memcpy( client->ps.persistant, cl->ps.persistant, sizeof( client->ps.persistant ) );
+		client->ps.stats[STAT_POSITION] = cl->ps.stats[STAT_POSITION];
+	}
+}
+
+/* a client's own score fields, also between frames (the score command) */
+const int *G_ClientOwnPersistant( const gclient_t *client ) {
+	return client->followOwnSaved ? client->followOwnPersistant : client->ps.persistant;
+}
+
+int G_ClientOwnPosition( const gclient_t *client ) {
+	return client->followOwnSaved ? client->followOwnPosition : client->ps.stats[STAT_POSITION];
+}
+
 void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t	*cl;
 // STONELANCE
 	int			i;
 	int			savedDmgDealt;
 	int			savedDmgTaken;
+	int			ownPersistant[MAX_PERSISTANT];
+	int			ownPosition;
 
 //	Com_Printf( "Spectator Mode: %i\n", ent->client->sess.spectatorState );
 // END
@@ -2730,6 +3014,9 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		int		clientNum, flags;
 
+		if ( ent->client->director )
+			G_SpectatorDirector( ent );
+
 		clientNum = ent->client->sess.spectatorClient;
 
 		// team follow1 and team follow2 go to whatever clients are playing
@@ -2751,7 +3038,17 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 
 				savedDmgDealt = ent->client->ps.stats[STAT_DAMAGE_DEALT];
 				savedDmgTaken = ent->client->ps.stats[STAT_DAMAGE_TAKEN];
+				/* his score, kills and place stay ours for the rest of the
+				 * frame (exit rules, Ladder); G_FollowShowFollowed puts the
+				 * followed car's in for the snapshot */
+				G_FollowRestoreOwn( ent->client );
+				memcpy( ownPersistant, ent->client->ps.persistant, sizeof( ownPersistant ) );
+				ownPosition = ent->client->ps.stats[STAT_POSITION];
 				memcpy( &ent->client->ps, &cl->ps, sizeof(playerState_t) );
+				memcpy( ent->client->ps.persistant, ownPersistant, sizeof( ownPersistant ) );
+				ent->client->ps.stats[STAT_POSITION] = ownPosition;
+				ent->client->followShow = qtrue;
+				ent->client->followShowClient = clientNum;
 				ent->client->ps.stats[STAT_DAMAGE_DEALT] = savedDmgDealt;
 				ent->client->ps.stats[STAT_DAMAGE_TAKEN] = savedDmgTaken;
 /*
@@ -2777,6 +3074,9 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 */
 // END
 				ent->client->ps.pm_flags |= PMF_FOLLOW;
+				ent->client->ps.pm_flags &= ~( PMF_TVCAM | PMF_DIRECTOR );
+				if ( ent->client->tvCam ) ent->client->ps.pm_flags |= PMF_TVCAM;
+				if ( ent->client->director ) ent->client->ps.pm_flags |= PMF_DIRECTOR;
 				ent->client->ps.eFlags = flags;
 
 // STONELANCE
@@ -2797,6 +3097,16 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 				}
 // END
 
+				return;
+			}
+		}
+
+		/* the one followed is out or gone: over to the next one worth
+		 * watching, rather than the free camera or a frozen view */
+		if ( ent->client->sess.spectatorClient >= 0 ) {
+			int next = G_SpectatorAutoTarget( ent, -1 );
+			if ( next >= 0 ) {
+				G_SpectatorWatch( ent, next );
 				return;
 			}
 		}

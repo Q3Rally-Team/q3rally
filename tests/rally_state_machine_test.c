@@ -112,6 +112,10 @@ qboolean isRallyRace(void) {
     return rallyMode;
 }
 
+qboolean BG_GametypeIsLastStanding( int gametype ) {
+    return gametype == GT_DERBY || gametype == GT_LCS || gametype == GT_HOTPOTATO;
+}
+
 qboolean isRaceObserver( int clientNum ) {
     (void)clientNum;
     return qfalse;

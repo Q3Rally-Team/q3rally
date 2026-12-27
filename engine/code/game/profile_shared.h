@@ -101,6 +101,11 @@ typedef struct profile_stats_s {
     int    lcsCompleted;
     int    lcsTotalSurvivalMs;
 
+    /* ── GT_HOTPOTATO ────────────────────────────────────────────────────── */
+    int    hotPotatoWins;
+    int    hotPotatoCompleted;
+    int    hotPotatoPasses;     /* bombs handed on by ramming */
+
     /* ── GT_DERBY ────────────────────────────────────────────────────────── */
     int    derbyWins;
     int    derbyCompleted;

@@ -36,6 +36,9 @@ void CG_DrawHUD_DerbyHitImpact( void ) {
 		return;
 	if ( !cg.derbyHitFxTime )
 		return;
+	/* from the TV cameras the hit is seen, not felt */
+	if ( cg.snap && ( cg.snap->ps.pm_flags & PMF_FOLLOW ) && ( cg.snap->ps.pm_flags & PMF_TVCAM ) )
+		return;
 
 	elapsed  = cg.time - cg.derbyHitFxTime;
 	duration = cg_derbyHitOverlayTime.integer;
@@ -60,5 +63,8 @@ void CG_DrawHUD_DerbyHitImpact( void ) {
 	if ( alpha > 0.80f ) alpha = 0.80f;
 	color[3] = alpha * frac;
 
+	/* the whole screen, also wider than 4:3 */
+	CG_SetScreenPlacement( PLACE_STRETCH, PLACE_STRETCH );
 	CG_FillRect( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, color );
+	CG_PopScreenPlacement();
 }

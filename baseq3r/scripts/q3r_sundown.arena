@@ -2,7 +2,7 @@
 	map "q3r_sundown"
 	longname "Sundown Stadium"
 	author "Q3Rally Team"
-	type "q3r_autoball"
+	type "q3r_autoball q3r_hotpotato"
 	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
 	starts "8"
 	powerups "10"

@@ -83,6 +83,31 @@ int main( void ) {
         assert( strstr( json, "\"teamHoldMs\"" ) == NULL );
         Z_Free( json );
 
+        /* Hot Potato passes are serialized only for GT_HOTPOTATO. */
+        payload.players[0].hotPotatoPasses = 6;
+        json = SV_LadderSerializeMatch( &payload, &length );
+        assert( json != NULL );
+        assert( strstr( json, "\"hotPotatoPasses\"" ) == NULL );
+        Z_Free( json );
+
+        payload.gametype = GT_HOTPOTATO;
+        payload.players[0].survivalMs = 95000;
+        payload.players[0].profileAttached = qtrue;
+        payload.players[0].profile.valid = qtrue;
+        payload.players[0].profile.hotPotatoWins = 2;
+        payload.players[0].profile.hotPotatoCompleted = 7;
+        payload.players[0].profile.hotPotatoPasses = 31;
+        json = SV_LadderSerializeMatch( &payload, &length );
+        assert( json != NULL );
+        assert( strstr( json, "\"hotPotatoPasses\":6" ) != NULL );
+        assert( strstr( json, "\"hotPotatoWins\":2" ) != NULL );
+        assert( strstr( json, "\"hotPotatoCompleted\":7" ) != NULL );
+        assert( strstr( json, "\"hotPotatoPasses\":31" ) != NULL );
+        assert( strstr( json, "\"autoballDemos\"" ) == NULL );
+        Z_Free( json );
+        payload.players[0].profileAttached = qfalse;
+        payload.players[0].profile.valid = qfalse;
+
         payload.gametype = GT_DRAG;
         payload.dragDuel = qtrue;
         payload.players[0].reactionMs = 200;
@@ -95,6 +120,7 @@ int main( void ) {
         payload.players[0].profile.dragCompleted = 4;
         payload.players[0].profile.dragBestReactionMs = 0;
         payload.players[0].profile.achievementTiers[21] = 8;
+        payload.players[0].profile.achievementTiers[22] = 3;
         json = SV_LadderSerializeMatch( &payload, &length );
         assert( json != NULL );
         assert( strstr( json, "\"dragDuel\":true" ) != NULL );
@@ -105,7 +131,7 @@ int main( void ) {
         assert( strstr( json, "\"trapSpeedKph\":151.2" ) != NULL );
         assert( strstr( json, "\"dragCompleted\":4" ) != NULL );
         assert( strstr( json, "\"dragBestReactionMs\":0" ) != NULL );
-        assert( strstr( json, "\"achievementTiers\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8]" ) != NULL );
+        assert( strstr( json, "\"achievementTiers\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,3]" ) != NULL );
         Z_Free( json );
 
         puts( "ok" );

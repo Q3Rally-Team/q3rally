@@ -255,7 +255,7 @@ int main(void) {
 def test_sticker_catalog_contains_every_icon_and_safe_paths():
     table = (ROOT / "engine/code/qcommon/paintshop_stickers.h").read_text()
     entries = re.findall(r'\{ "([a-z0-9_]+)", "[^"]+", (\d+), ([\d.]+)f \}', table)
-    assert len(entries) == 399
+    assert len(entries) == 400
     assert len({name for name, _, _ in entries}) == len(entries)
     assert {int(category) for _, category, _ in entries} == set(range(14))
     for name, _, aspect in entries:

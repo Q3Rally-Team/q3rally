@@ -3001,7 +3001,7 @@ car-aware driving below has to be applied.
 ==================
 */
 static qboolean Bot_IsCarBrawlMode( void ) {
-	return ( gametype == GT_DERBY || gametype == GT_LCS ) ? qtrue : qfalse;
+	return ( BG_GametypeIsLastStanding( gametype ) ) ? qtrue : qfalse;
 }
 
 /*
@@ -3034,6 +3034,9 @@ static qboolean Bot_NearestOpponentOrigin( bot_state_t *bs, vec3_t out ) {
 		}
 		if ( !other->inuse || !other->client || other->health <= 0 ) {
 			continue;
+		}
+		if ( G_HotPotato_Shielded( i ) ) {
+			continue;	/* Hot Potato: the bomb can't reach a shielded car */
 		}
 
 		VectorSubtract( other->client->ps.origin, bs->cur_ps.origin, toOther );
@@ -3095,6 +3098,172 @@ static void Bot_DerbyRoamDrive( bot_state_t *bs ) {
 		BotRoamGoal( bs, target );
 	}
 	Bot_DerbyDriveToward( bs, target );
+}
+
+/*
+==================
+Bot_HotPotatoPick
+
+Hot Potato: where a car without the bomb drives. Straight away from the
+carrier ends at the arena wall, and the stock roam goal lies right in front
+of a wall too, so bots ended up pinned along the edge, easy to tag. Instead
+the bot looks round in POTATO_DIRS headings, a box traced out to POTATO_LOOK
+for each (cut short where the ground drops away), and weighs:
+- how much open floor lies ahead,
+- how far the heading leads toward the middle of the open floor (the mean
+  of all the trace ends: near a wall it points back into the arena),
+- how far it leads from the carrier, the closer the carrier the more,
+- the way it is already going a little, so it sweeps in arcs,
+- a per-bot bias and, when roaming, a random pick among the good ones, so
+  the bots don't all take the same line.
+The heading is held for a moment and only dropped for a clearly better one;
+the car aims a fixed way ahead along it, so it never circles a point.
+==================
+*/
+#define POTATO_DIRS		16
+#define POTATO_LOOK		1400.0f
+#define POTATO_FLEE_HOLD	0.4f
+#define POTATO_ROAM_HOLD	2.0f
+
+static struct {
+	float	time, hold;		/* when the heading was picked, for how long */
+	int	dir;			/* which of the POTATO_DIRS */
+	float	jitter[POTATO_DIRS];	/* the roam's random preference, per heading */
+} potatoBot[MAX_CLIENTS];
+
+static float Bot_HotPotatoOpen( bot_state_t *bs, float yaw ) {
+	static const vec3_t mins = { -20.0f, -20.0f, -6.0f }, maxs = { 20.0f, 20.0f, 6.0f };
+	vec3_t start, end, dir, down;
+	trace_t tr;
+	float open, step;
+
+	dir[0] = cos( DEG2RAD( yaw ) );
+	dir[1] = sin( DEG2RAD( yaw ) );
+	dir[2] = 0.0f;
+	VectorCopy( bs->cur_ps.origin, start );
+	start[2] += 18.0f;
+	VectorMA( start, POTATO_LOOK, dir, end );
+	trap_Trace( &tr, start, mins, maxs, end, bs->entitynum, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+	if ( tr.startsolid )
+		return 0.0f;
+	open = tr.fraction;
+	/* a drop (a roof's edge, a pit) or lava ends the open floor too: look for
+	 * the ground every 250 units along the way */
+	for ( step = 250.0f; step < open * POTATO_LOOK; step += 250.0f ) {
+		VectorMA( start, step, dir, end );
+		VectorCopy( end, down );
+		down[2] -= 512.0f;
+		trap_Trace( &tr, end, NULL, NULL, down, bs->entitynum, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+		if ( tr.fraction >= 1.0f || ( trap_PointContents( tr.endpos, bs->entitynum ) & ( CONTENTS_LAVA | CONTENTS_SLIME ) ) )
+			return ( step - 250.0f ) / POTATO_LOOK;
+	}
+	return open;
+}
+
+/* away: unit vector from the carrier (NULL when roaming); fear: its weight */
+static void Bot_HotPotatoPick( bot_state_t *bs, const vec3_t away, float fear, float hold, vec3_t target ) {
+	float open[POTATO_DIRS], score, best = -1.0e9f, heading, yaw, c, s, room[2] = { 0.0f, 0.0f };
+	float bias = ( ( bs->client * 37 ) % 11 - 5 ) * 0.02f;	/* -0.1 .. 0.1, its own per bot */
+	int i, n = bs->client, pick = -1, keep = -1;
+
+	if ( potatoBot[n].hold != hold || FloatTime() >= potatoBot[n].time + potatoBot[n].hold ) {
+		/* the headings are fixed in the world, so the last one is kept by its index */
+		keep = potatoBot[n].time > 0.0f ? potatoBot[n].dir : -1;
+		for ( i = 0; i < POTATO_DIRS; i++ ) {
+			yaw = i * ( 360.0f / POTATO_DIRS );
+			open[i] = Bot_HotPotatoOpen( bs, yaw );
+			room[0] += open[i] * cos( DEG2RAD( yaw ) ) / POTATO_DIRS;
+			room[1] += open[i] * sin( DEG2RAD( yaw ) ) / POTATO_DIRS;
+			if ( !away )
+				potatoBot[n].jitter[i] = random() * 0.5f;
+		}
+		heading = bs->cur_ps.viewangles[YAW];
+		for ( i = 0; i < POTATO_DIRS; i++ ) {
+			yaw = i * ( 360.0f / POTATO_DIRS );
+			c = cos( DEG2RAD( yaw ) );
+			s = sin( DEG2RAD( yaw ) );
+			score = 1.5f * open[i] + 3.0f * ( c * room[0] + s * room[1] ) +
+				0.35f * cos( DEG2RAD( yaw - heading ) ) + bias * sin( DEG2RAD( yaw - heading ) );
+			if ( open[i] < 0.3f )
+				score -= 1.0f;	/* a wall coming soon, whatever its direction */
+			if ( away )
+				score += fear * ( c * away[0] + s * away[1] );
+			else
+				score += potatoBot[n].jitter[i];
+			if ( i == keep )
+				score += 0.15f;	/* only a clearly better heading takes over */
+			if ( score > best ) {
+				best = score;
+				pick = i;
+			}
+		}
+		potatoBot[n].dir = pick;
+		potatoBot[n].time = FloatTime();
+		potatoBot[n].hold = hold;
+	}
+	yaw = potatoBot[n].dir * ( 360.0f / POTATO_DIRS );
+	target[0] = bs->cur_ps.origin[0] + cos( DEG2RAD( yaw ) ) * 600.0f;
+	target[1] = bs->cur_ps.origin[1] + sin( DEG2RAD( yaw ) ) * 600.0f;
+	target[2] = bs->cur_ps.origin[2];
+}
+
+/*
+==================
+Bot_HotPotatoThink
+
+Hot Potato: the carrier hunts the nearest car without a shield; the others
+go for a bomb shield on the map unless the carrier is right on them, flee
+from the carrier into open floor and roam the arena while it is far off, no
+bomb is out or they are shielded (Bot_HotPotatoPick).
+==================
+*/
+static qboolean Bot_HotPotatoThink( bot_state_t *bs ) {
+	vec3_t target, away;
+	gentity_t *carrier;
+	float dist, pickup;
+	int n = bs->client;
+
+	if ( gametype != GT_HOTPOTATO )
+		return qfalse;
+	/* before the start the cars stand; Seek_LTG must not go looking for a
+	 * fight either (the battle nodes send a bot straight back here) */
+	if ( !level.startRaceTime || level.startRaceTime > level.time ) {
+		potatoBot[n].time = 0.0f;
+		return qtrue;
+	}
+	if ( level.potatoCarrier == bs->client ) {
+		potatoBot[n].time = 0.0f;
+		Bot_DerbyRoamDrive( bs );
+		return qtrue;
+	}
+	carrier = level.potatoCarrier >= 0 ? &g_entities[level.potatoCarrier] : NULL;
+	dist = 1.0e9f;
+	if ( carrier && carrier->inuse && carrier->client ) {
+		VectorSubtract( bs->cur_ps.origin, carrier->client->ps.origin, away );
+		away[2] = 0.0f;
+		dist = VectorNormalize( away );
+	}
+	if ( G_HotPotato_Shielded( n ) )
+		dist = 1.0e9f;	/* nothing to run from */
+	/* the shield pickup, unless the carrier is right here and the pickup far */
+	if ( level.potatoShieldItem && !G_HotPotato_Shielded( n ) ) {
+		pickup = Distance( bs->cur_ps.origin, level.potatoShieldItem->r.currentOrigin );
+		if ( pickup < 2500.0f && ( dist > 350.0f || pickup < 500.0f ) ) {
+			potatoBot[n].time = 0.0f;
+			Bot_DerbyDriveToward( bs, level.potatoShieldItem->r.currentOrigin );
+			return qtrue;
+		}
+	}
+	if ( dist < 1600.0f ) {
+		/* the nearer the carrier, the more running away counts */
+		Bot_HotPotatoPick( bs, away, dist < 400.0f ? 1.6f : dist < 900.0f ? 1.1f : 0.6f, POTATO_FLEE_HOLD,
+			target );
+		Bot_DerbyDriveToward( bs, target );
+		return qtrue;
+	}
+	Bot_HotPotatoPick( bs, NULL, 0.0f, POTATO_ROAM_HOLD, target );
+	Bot_DerbyDriveToward( bs, target );
+	return qtrue;
 }
 // END
 
@@ -3198,6 +3367,10 @@ int AINode_Seek_LTG(bot_state_t *bs)
 // Q3Rally Code Start
 	// Autoball: direct ball driving instead of items and enemies
 	if ( gametype == GT_AUTOBALL && BotAutoball_Think( bs ) ) {
+		return qtrue;
+	}
+	// Hot Potato: hunt with the bomb, flee from it
+	if ( Bot_HotPotatoThink( bs ) ) {
 		return qtrue;
 	}
 // END
@@ -3493,6 +3666,11 @@ int AINode_Battle_Fight(bot_state_t *bs) {
 		AIEnter_Respawn(bs, "battle fight: bot dead");
 		return qfalse;
 	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
+		return qfalse;
+	}
 	//if there is another better enemy
 	if (BotFindEnemy(bs, bs->enemy)) {
 #ifdef DEBUG
@@ -3711,6 +3889,11 @@ int AINode_Battle_Chase(bot_state_t *bs)
 		AIEnter_Respawn(bs, "battle chase: bot dead");
 		return qfalse;
 	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
+		return qfalse;
+	}
 	//if no enemy
 	if (bs->enemy < 0) {
 		AIEnter_Seek_LTG(bs, "battle chase: no enemy");
@@ -3874,6 +4057,11 @@ int AINode_Battle_Retreat(bot_state_t *bs) {
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle retreat: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if no enemy
@@ -4085,6 +4273,11 @@ int AINode_Battle_NBG(bot_state_t *bs) {
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle nbg: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if no enemy

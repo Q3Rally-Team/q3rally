@@ -69,6 +69,7 @@ def test_gametype_values_match_bg_public():
         "SPRINT": "sprint",
         "GHOST": "ghost",
         "DRAG": "drag",
+        "HOTPOTATO": "hotpotato",
         "TEAM": "team",
         "TEAM_RACING": "team_racing",
         "TEAM_RACING_DM": "team_racing_dm",

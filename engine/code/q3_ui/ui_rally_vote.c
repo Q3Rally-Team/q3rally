@@ -64,6 +64,7 @@ static const voteModeInfo_t voteModeInfo[] = {
 	{ GT_DRAG,				"drag",				"Drag Race" },
 	{ GT_DERBY,				"derby",			"Demolition Derby" },
 	{ GT_LCS,				"lcs",				"Last Car Standing" },
+	{ GT_HOTPOTATO,			"hotpotato",		"Hot Potato" },
 	{ GT_ELIMINATION,		"elimination",		"Elimination" },
 	{ GT_DEATHMATCH,		"dm",				"Deathmatch" },
 	{ GT_TEAM,				"team_dm",			"Team Deathmatch" },

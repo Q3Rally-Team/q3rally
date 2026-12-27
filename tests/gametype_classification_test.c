@@ -27,7 +27,7 @@ qboolean isRaceObserver( int clientNum ) {
 
 static const int s_validGametypes[] = {
 	GT_RACING, GT_RACING_DM, GT_SINGLE_PLAYER, GT_DERBY, GT_LCS, GT_ELIMINATION,
-	GT_DEATHMATCH, GT_SPRINT, GT_GHOST, GT_DRAG, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM,
+	GT_DEATHMATCH, GT_SPRINT, GT_GHOST, GT_DRAG, GT_HOTPOTATO, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM,
 	GT_CTF, GT_CTF4, GT_DOMINATION, GT_KOTH, GT_AUTOBALL
 };
 
@@ -104,6 +104,16 @@ int main( void ) {
 	assert( BG_GametypeAllowsBots( GT_AUTOBALL ) );
 	assert( !strcmp( BG_GametypeEntityName( GT_AUTOBALL ), "autoball" ) );
 	assert( !strcmp( BG_GametypeDisplayName( GT_AUTOBALL ), "Autoball" ) );
+	/* Hot Potato: an arena mode with the last-car framing, no race */
+	assert( GT_HOTPOTATO == 10 );
+	assert( GT_HOTPOTATO < GT_TEAM );
+	assert( !BG_GametypeIsRace( GT_HOTPOTATO ) );
+	assert( BG_GametypeIsLastStanding( GT_HOTPOTATO ) );
+	assert( BG_GametypeIsLastStanding( GT_DERBY ) && BG_GametypeIsLastStanding( GT_LCS ) );
+	assert( !BG_GametypeIsLastStanding( GT_DEATHMATCH ) && !BG_GametypeIsLastStanding( GT_ELIMINATION ) );
+	assert( BG_GametypeAllowsBots( GT_HOTPOTATO ) );
+	assert( !strcmp( BG_GametypeEntityName( GT_HOTPOTATO ), "hotpotato" ) );
+	assert( !strcmp( BG_GametypeDisplayName( GT_HOTPOTATO ), "Hot Potato" ) );
 	for ( gt = -1; gt <= GT_MAX_GAME_TYPE; gt++ ) {
 		if ( IsValidGametype( gt ) ) {
 			assert( BG_GametypeEntityName( gt ) != NULL );

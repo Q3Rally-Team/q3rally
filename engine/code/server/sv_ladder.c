@@ -893,7 +893,8 @@ static qboolean SV_LadderJsonAppendLapArray( ladderJsonBuilder_t *builder, const
 }
 
 static qboolean SV_LadderJsonAppendPlayer( ladderJsonBuilder_t *builder,
-        const ladderPlayerPayload_t *player, qboolean isKoth, qboolean isAutoball, qboolean isDrag ) {
+        const ladderPlayerPayload_t *player, qboolean isKoth, qboolean isAutoball, qboolean isDrag,
+        qboolean isHotPotato ) {
         qboolean first = qtrue;
         const char *teamName = SV_LadderTeamName( player->team );
 
@@ -1094,6 +1095,11 @@ static qboolean SV_LadderJsonAppendPlayer( ladderJsonBuilder_t *builder,
                !SV_LadderJsonAppendInt( builder, player->autoballDemos ) ) ) {
                 return qfalse;
         }
+        if ( isHotPotato &&
+             ( !SV_LadderJsonAppendKey( builder, "hotPotatoPasses", &first ) ||
+               !SV_LadderJsonAppendInt( builder, player->hotPotatoPasses ) ) ) {
+                return qfalse;
+        }
         if ( !SV_LadderJsonAppendKey( builder, "zoneActiveSigil", &first ) ||
              !SV_LadderJsonAppendInt( builder, player->zoneActiveSigil ) ) {
                 return qfalse;
@@ -1260,6 +1266,11 @@ static qboolean SV_LadderJsonAppendPlayer( ladderJsonBuilder_t *builder,
                         SNAP_INT( "autoballWins",       autoballWins       )
                         SNAP_INT( "autoballCompleted",  autoballCompleted  )
                         SNAP_INT( "autoballGoals",      autoballGoals      )
+
+                        /* ── GT_HOTPOTATO ── */
+                        SNAP_INT( "hotPotatoWins",       hotPotatoWins       )
+                        SNAP_INT( "hotPotatoCompleted",  hotPotatoCompleted  )
+                        SNAP_INT( "hotPotatoPasses",     hotPotatoPasses     )
 
                         if ( !SV_LadderJsonAppendKey( builder, "achievementTiers", &profFirst ) ||
                              !SV_LadderJsonAppendChar( builder, '[' ) ) {
@@ -1575,7 +1586,8 @@ static char *SV_LadderSerializeMatch( const ladderMatchPayload_t *payload, size_
                         if ( !SV_LadderJsonAppendPlayer( &builder, &payload->players[i],
                                 payload->gametype == GT_KOTH ? qtrue : qfalse,
                                 payload->gametype == GT_AUTOBALL ? qtrue : qfalse,
-                                payload->gametype == GT_DRAG ? qtrue : qfalse ) ) {
+                                payload->gametype == GT_DRAG ? qtrue : qfalse,
+                                payload->gametype == GT_HOTPOTATO ? qtrue : qfalse ) ) {
                                 Z_Free( builder.data );
                                 return NULL;
                         }

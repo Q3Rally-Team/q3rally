@@ -182,6 +182,14 @@ vmCvar_t        g_autoballKickoffDelay;
 vmCvar_t        g_autoballGoalDelay;
 vmCvar_t        g_autoballStartTurbo;
 vmCvar_t        g_autoballWeapons;
+vmCvar_t        g_hotPotatoWeapons;
+vmCvar_t        g_hotPotatoFusePerCar;
+vmCvar_t        g_hotPotatoMinFuse;
+vmCvar_t        g_hotPotatoRandomFuse;
+vmCvar_t        g_hotPotatoRandomFuseMin;
+vmCvar_t        g_hotPotatoRandomFuseMax;
+vmCvar_t        g_hotPotatoShields;
+vmCvar_t        g_hotPotatoShieldTime;
 vmCvar_t        g_autoballDemoSpeed;
 vmCvar_t        g_autoballGoalPush;
 vmCvar_t        g_autoballBalls;
@@ -420,6 +428,15 @@ static cvarTable_t		gameCvarTable[] = {
         { &g_autoballGoalDelay, "g_autoballGoalDelay", "4", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballStartTurbo, "g_autoballStartTurbo", "5000", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballWeapons, "g_autoballWeapons", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+        { &g_hotPotatoWeapons, "g_hotPotatoWeapons", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+        { &g_hotPotatoFusePerCar, "g_hotPotatoFusePerCar", "5", CVAR_ARCHIVE, 0, qfalse },
+        { &g_hotPotatoMinFuse, "g_hotPotatoMinFuse", "20", CVAR_ARCHIVE, 0, qfalse },
+        // Hot Potato mutators (g_hotpotato.c)
+        { &g_hotPotatoRandomFuse, "g_hotPotatoRandomFuse", "0", CVAR_ARCHIVE | CVAR_SERVERINFO, 0, qfalse },
+        { &g_hotPotatoRandomFuseMin, "g_hotPotatoRandomFuseMin", "15", CVAR_ARCHIVE, 0, qfalse },
+        { &g_hotPotatoRandomFuseMax, "g_hotPotatoRandomFuseMax", "25", CVAR_ARCHIVE, 0, qfalse },
+        { &g_hotPotatoShields, "g_hotPotatoShields", "2", CVAR_ARCHIVE | CVAR_SERVERINFO, 0, qfalse },
+        { &g_hotPotatoShieldTime, "g_hotPotatoShieldTime", "20", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballDemoSpeed, "g_autoballDemoSpeed", "110", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballGoalPush, "g_autoballGoalPush", "2200", CVAR_ARCHIVE, 0, qfalse },
         // Autoball mutators
@@ -851,6 +868,8 @@ static const char *G_LadderModeForGametype( int gametype ) {
                 return "GT_DERBY";
         case GT_LCS:
                 return "GT_LCS";
+        case GT_HOTPOTATO:
+                return "GT_HOTPOTATO";
         case GT_ELIMINATION:
                 return "GT_ELIMINATION";
         case GT_DEATHMATCH:
@@ -948,6 +967,7 @@ static int G_LadderWinnerForGametype( int gametype ) {
 
         case GT_DERBY:
         case GT_LCS:
+        case GT_HOTPOTATO:
                 return G_IsMatchParticipant( level.winnerNumber ) ? level.winnerNumber : -1;
 
         case GT_DEATHMATCH:
@@ -1161,7 +1181,7 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
         player->position = client->ps.stats[STAT_POSITION];
 
         killSemantics = qfalse;
-        raceSemantics = ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) ? qtrue : qfalse;
+        raceSemantics = ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) ) ? qtrue : qfalse;
         zoneSemantics = ( g_gametype.integer == GT_DOMINATION || g_gametype.integer == GT_KOTH ) ? qtrue : qfalse;
 
         switch ( g_gametype.integer ) {
@@ -1272,6 +1292,11 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                 player->autoballSaves = client->pers.autoballSaves;
                 player->autoballShots = client->pers.autoballShots;
                 player->autoballDemos = client->pers.autoballDemos;
+        }
+        /* Hot Potato: the bombs this car rammed on (g_hotpotato.c); serialized
+         * only for GT_HOTPOTATO. Its score is the blasts it survived. */
+        if ( g_gametype.integer == GT_HOTPOTATO ) {
+                player->hotPotatoPasses = client->potatoPasses;
         }
 
         /* Attach career profile snapshot for the local client only.
@@ -1408,6 +1433,9 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                         snap->autoballWins = G_Profile_ParseIntPublic( statsBuf, "autoballWins", 0 );
                                         snap->autoballCompleted = G_Profile_ParseIntPublic( statsBuf, "autoballCompleted", 0 );
                                         snap->autoballGoals = G_Profile_ParseIntPublic( statsBuf, "autoballGoals", 0 );
+                                        snap->hotPotatoWins = G_Profile_ParseIntPublic( statsBuf, "hotPotatoWins", 0 );
+                                        snap->hotPotatoCompleted = G_Profile_ParseIntPublic( statsBuf, "hotPotatoCompleted", 0 );
+                                        snap->hotPotatoPasses = G_Profile_ParseIntPublic( statsBuf, "hotPotatoPasses", 0 );
 
                                         {
                                                 /* the stats the categories count (BG_AchievementProgress) */
@@ -1432,6 +1460,7 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                                 ps.dragWins = snap->dragWins;
                                                 ps.derbyKills = snap->derbyKills;
                                                 ps.lcsWins = snap->lcsWins;
+                                                ps.hotPotatoWins = snap->hotPotatoWins;	/* Survivor counts them too */
                                                 ps.eliminationWins = snap->eliminationWins;
                                                 ps.dominationZoneHoldMs = snap->dominationZoneHoldMs;
                                                 ps.kothZoneHoldMs = snap->kothZoneHoldMs;
@@ -1735,6 +1764,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	// set some level globals
 	memset( &level, 0, sizeof( level ) );
+	level.potatoCarrier = -1;	/* Hot Potato: no bomb out (G_HotPotato_Init sends it once the configstrings are up) */
+	level.potatoLastGiver = -1;
 	level.winnerNumber = -1;
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
 		for ( j = 0; j < MAX_CLIENTS; j++ )
@@ -1849,6 +1880,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_FindTeams();
 
 	G_Autoball_InitGame();
+	G_HotPotato_Init();
 
 	// make sure we have flags for CTF, etc
 	if( g_gametype.integer >= GT_TEAM ) {
@@ -2222,7 +2254,7 @@ static void G_RecordMatchOutcome( void ) {
         }
 
         needsFinish = BG_GametypeHasRaceFinish( g_gametype.integer ) && g_gametype.integer != GT_GHOST;
-        if ( needsFinish || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+        if ( needsFinish || BG_GametypeIsLastStanding( g_gametype.integer ) ) {
                 winner = G_LadderWinnerForGametype( g_gametype.integer );
         } else {
                 winner = -1;
@@ -2350,7 +2382,7 @@ int QDECL SortRanks( const void *a, const void *b ) {
 		}
 	}
 	// sort by finish time if derby
-	else if (g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ){
+	else if (BG_GametypeIsLastStanding( g_gametype.integer ) ){
 		if ( ca->finishRaceTime && cb->finishRaceTime ) {
 			if (ca->finishRaceTime < cb->finishRaceTime)
 				return 1;
@@ -2471,7 +2503,7 @@ void CalculateRanks( void ) {
 				   are unique per player, so ties are extremely rare and
 				   only occur when two players genuinely share a position. */
 				newScore = cl->ps.stats[STAT_POSITION];
-			} else if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+			} else if ( BG_GametypeIsLastStanding( g_gametype.integer ) ) {
 				/* Derby/LCS: ranked by survival order (finishRaceTime + health),
 				   not by PERS_SCORE. Using PERS_SCORE would cause every player
 				   with 0 kills to be flagged RANK_TIED_FLAG at rank 0, making
@@ -3070,7 +3102,7 @@ qboolean ScoreIsTied( void ) {
 	
 // STONELANCE
 	// races or rallys can never be tied, otherwise then the level will not end
-	if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS || isRallyRace() )
+	if ( BG_GametypeIsLastStanding( g_gametype.integer ) || isRallyRace() )
 	{
 /*
 		a = level.clients[level.sortedClients[0]].finishRaceTime;
@@ -3240,7 +3272,9 @@ void CheckExitRules( void ) {
 			cl = level.clients + i;
 			if ( cl->pers.connected != CON_CONNECTED ) continue;
 			if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-			if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+			/* by the slot, not ps.clientNum: a car out that follows another carries
+			   the followed car's playerState, its number and health included */
+			if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 			if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 			noRamLimitMs = g_derbyNoRamTime.integer * 1000;
@@ -3291,7 +3325,7 @@ void CheckExitRules( void ) {
 		// Only declare a winner when more than one player participated.
 		// A lone player who started with no opponents never gets a free win.
 		if (winner && count == 1 && level.derbyStartPlayerCount >= g_derbyMinPlayers.integer) {
-			level.winnerNumber = winner->ps.clientNum;
+			level.winnerNumber = winner - level.clients;
 			level.finishRaceTime = level.time;
 
 			trap_SendServerCommand( -1, va("print \"%s won the demolition derby!\n\"", winner->pers.netname ));
@@ -3301,14 +3335,20 @@ void CheckExitRules( void ) {
 		return;
 	}
 
-	if (g_gametype.integer == GT_LCS && level.startRaceTime && !level.finishRaceTime) {
+	if ( ( g_gametype.integer == GT_LCS || g_gametype.integer == GT_HOTPOTATO ) &&
+		level.startRaceTime && !level.finishRaceTime ) {
 		gclient_t	*winner = NULL;
+		const char	*mode = g_gametype.integer == GT_HOTPOTATO ? "Hot Potato" : "the last car standing";
+
+		G_HotPotato_Frame();
 
 		for ( i=0, count = 0 ; i< g_maxclients.integer ; i++ ) {
 			cl = level.clients + i;
 			if ( cl->pers.connected != CON_CONNECTED ) continue;
 			if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-			if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+			/* by the slot, not ps.clientNum: a car out that follows another carries
+			   the followed car's playerState, its number and health included */
+			if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 			if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 			count++;
@@ -3316,17 +3356,17 @@ void CheckExitRules( void ) {
 		}
 
 		if ( !count ) {
-			trap_SendServerCommand( -1, "print \"No cars survived Last Car Standing.\n\"" );
-			LogExit( "No cars survived Last Car Standing." );
+			trap_SendServerCommand( -1, va( "print \"No cars survived %s.\n\"", mode ) );
+			LogExit( "No cars survived." );
 			return;
 		}
 
 		if (winner && count == 1 && level.derbyStartPlayerCount >= g_derbyMinPlayers.integer) {
-			level.winnerNumber = winner->ps.clientNum;
+			level.winnerNumber = winner - level.clients;
 			level.finishRaceTime = level.time;
 
-			trap_SendServerCommand( -1, va("print \"%s won the last car standing!\n\"", winner->pers.netname ));
-			trap_SendServerCommand( level.winnerNumber, "cp \"You won the last car standing!\"");
+			trap_SendServerCommand( -1, va("print \"%s won %s!\n\"", winner->pers.netname, mode ));
+			trap_SendServerCommand( level.winnerNumber, va( "cp \"You won %s!\"", mode ) );
 		}
 
 		return;
@@ -3337,7 +3377,9 @@ void CheckExitRules( void ) {
 		cl = level.clients + i;
 		if ( cl->pers.connected != CON_CONNECTED ) continue;
 		if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-		if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+		/* by the slot, not ps.clientNum: a car out that follows another carries
+		   the followed car's playerState, its number and health included */
+		if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 //		if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 		count++;
@@ -3365,7 +3407,7 @@ void CheckExitRules( void ) {
 		return;
 	}
 	
-	if ( level.finishRaceTime && g_gametype.integer == GT_LCS
+	if ( level.finishRaceTime && ( g_gametype.integer == GT_LCS || g_gametype.integer == GT_HOTPOTATO )
 		&& level.finishRaceTime + 10000 < level.time ){
 		g_entities[ level.winnerNumber ].client->finishRaceTime = level.time;
 		trap_SendServerCommand( -1, va("raceFinishTime %i %i", level.winnerNumber, level.time) );
@@ -3376,7 +3418,7 @@ void CheckExitRules( void ) {
 
 // STONELANCE
 	// dont check frags or captures during a race or derby
-	if ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS || g_gametype.integer == GT_SINGLE_PLAYER ){
+	if ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) || g_gametype.integer == GT_SINGLE_PLAYER ){
 		return;
 	}
 // END
@@ -3868,6 +3910,12 @@ void G_RunFrame( int levelTime ) {
 	level.framenum++;
 	level.previousTime = level.time;
 	level.time = levelTime;
+
+	/* followers: their own score, kills and place back for this frame
+	 * (SpectatorClientEndFrame copies the followed car's for the snapshot) */
+	for ( i = 0; i < level.maxclients; ++i ) {
+		G_FollowRestoreOwn( &level.clients[i] );
+	}
 	G_RunWeather();
 	G_RallyPhysics_RunFrame();
 	G_ScriptedObjects_RunFrame();
@@ -3991,4 +4039,7 @@ void G_RunFrame( int levelTime ) {
 		}
 		trap_Cvar_Set("g_listEntity", "0");
 	}
+
+	/* last: followers' HUDs get the followed car's score and place */
+	G_FollowShowFollowed();
 }

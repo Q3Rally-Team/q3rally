@@ -81,5 +81,9 @@ def test_published_php_thresholds_follow_the_native_category_order():
     }
     categories = native.split("bg_achievementCategories[BG_ACHIEVEMENT_CATEGORY_COUNT]", 1)[1].split("};", 1)[0]
     order = re.findall(r'\{\s*"[^"]+",\s*(\w+),', categories)
-    assert total == len(order) == 22
-    assert [rule[1] for rule in rules] == [thresholds[name] for name in order[:-3]]
+    assert total == len(order) == 23
+    rules = rules.items() if isinstance(rules, dict) else enumerate(rules)
+    by_index = {int(index): rule[1] for index, rule in rules}
+    # 19-21 come only from the client snapshot
+    assert sorted(by_index) == list(range(19)) + [22]
+    assert all(by_index[i] == thresholds[order[i]] for i in by_index)

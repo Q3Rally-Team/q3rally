@@ -116,6 +116,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // Autoball shares the KOTH slot; both modes never run at the same time.
 // "state kickoffEnd ballEntity goalTeam scorerClient goalSpeedKmh"
 #define CS_AUTOBALLSTATUS               CS_KOTHSTATUS
+// Hot Potato, the same slot again: "carrier fuseEnd round fuseLength" (carrier -1: no bomb)
+#define CS_HOTPOTATO                    CS_KOTHSTATUS
 #define CS_INTRO_ROUTE                  33  // BPD path, preview duration, direction, and pending-start flag
 // Q3Rally Code END
 
@@ -198,6 +200,8 @@ typedef enum {
 #define PMF_BACKWARDS_RUN       16              // coast down to backwards run
 */
 // END
+#define PMF_DIRECTOR            4               // spectating: the director picks whom we follow
+#define PMF_TVCAM               128             // spectating: following from the TV cameras (cg_view.c)
 #define PMF_TIME_LAND           32              // pm_time is time before rejump
 #define PMF_TIME_KNOCKBACK      64              // pm_time is an air-accelerate only time
 #define PMF_TIME_WATERJUMP      256             // pm_time is waterjump
@@ -923,7 +927,8 @@ typedef enum {
         MOD_GRAPPLE,
         MOD_BREAKABLE_SPLASH,
         MOD_DERBY_NO_RAM,
-        MOD_AUTOBALL_DEMOLITION
+        MOD_AUTOBALL_DEMOLITION,
+        MOD_HOTPOTATO
 } meansOfDeath_t;
 
 #define MOD_CAR_COLLISION MOD_VEHICLE_COLLISION
@@ -1102,6 +1107,8 @@ typedef enum {
 // Register new gametypes here instead of extending hard-coded lists in
 // game, cgame and ui.
 qboolean        BG_GametypeIsRace( int gametype );
+qboolean        BG_GametypeIsLastStanding( int gametype );	// derby, LCS, Hot Potato: out is out
+qboolean        BG_GametypeUsesFuel( int gametype );	// not in Autoball, drag, Hot Potato
 qboolean        BG_GametypeIsTimedRace( int gametype );
 qboolean        BG_GametypeIsNonDMRace( int gametype, qboolean eliminationWeapons );
 qboolean        BG_GametypeHasRaceFinish( int gametype );

@@ -48,6 +48,15 @@ MODES = [
   ["timelimit 10"], "Demolition Derby", "Happy Smashing!", 16, 8, None, [], mapsfor("q3r_derby"), True),
  ("q3r_lcs", 4, "Last Car Standing", "Weapons and rams: the last car alive wins.",
   ["timelimit 10"], "Last Car Standing", "Happy Surviving!", 16, 8, None, [], mapsfor("q3r_lcs"), True),
+ ("q3r_hotpotato", 10, "Hot Potato", "Pass the bomb by ramming: whoever holds it when the fuse runs out is out, the last car wins.",
+  ["timelimit 10"], "Hot Potato", "Don't hold the bomb!", 16, 8, None,
+  ["// Fuse: seconds per car alive when a bomb is handed out, never below the minimum",
+   "g_hotPotatoFusePerCar 5", "g_hotPotatoMinFuse 20", "// 1 = weapons are allowed", "g_hotPotatoWeapons 0",
+   "// Mutator: 1 = every bomb gets a random fuse between the two lengths, in seconds",
+   "g_hotPotatoRandomFuse 0", "g_hotPotatoRandomFuseMin 15", "g_hotPotatoRandomFuseMax 25",
+   "// Bomb shields a match (0-4): a pickup that keeps the bomb away for the shield time",
+   "g_hotPotatoShields 2", "g_hotPotatoShieldTime 20"],
+  mapsfor("q3r_hotpotato"), False),
  ("q3r_elimination", 5, "Elimination", "A race where the last car is knocked out at every interval.",
   ["timelimit 0", "laplimit 0"], "Elimination", "Survive the countdown!", 16, 8, None,
   ["// Elimination timing in milliseconds: first knockout, interval, warning",
@@ -126,7 +135,8 @@ def write_mode(m):
     if ladder:
         L += [LADDER, ""]
     else:
-        L += ["// Ghost races are never reported to the ladder", "sv_ladderEnabled 0", ""]
+        L += ["// Ghost races are never reported to the ladder" if fn == "q3r_ghost" else
+              "// Not reported to the ladder yet: the Ladder service does not know the mode", "sv_ladderEnabled 0", ""]
     L += ["// Network", "sv_maxRate 25000", "sv_dlRate 1000", ""]
     L += [f"// Map rotation: every {title} map"]
     # per-map bot count where a map has fewer starts than the fill target
@@ -178,8 +188,8 @@ def write_rotation(fn, title, about, host, motd, gts, prefix):
 ROT = [
  ("server_racing_modes_rotation", "Racing Modes", "Every race mode on every track: Racing, Racing Deathmatch, Sprint, Elimination, Team Racing and Team Racing Deathmatch.",
   "Racing Modes", "Every race mode in rotation", [0, 1, 7, 5, 17, 18], "r"),
- ("server_mixed_combat_rotation", "Combat Modes", "The arena modes on every arena: Deathmatch, Team Deathmatch, Demolition Derby, Last Car Standing and Domination.",
-  "Combat Modes", "DM, TDM, Derby, LCS & Domination", [6, 16, 3, 4, 21], "m"),
+ ("server_mixed_combat_rotation", "Combat Modes", "The arena modes on every arena: Deathmatch, Team Deathmatch, Demolition Derby, Last Car Standing, Hot Potato and Domination.",
+  "Combat Modes", "DM, TDM, Derby, LCS, Hot Potato & Domination", [6, 16, 3, 4, 10, 21], "m"),
  ("server_ctf_rotation", "Flag Modes", "Capture the Flag and 4-Team Capture the Flag on every flag map.",
   "Flag Modes", "CTF & 4-Team CTF", [19, 20], "c"),
  ("q3r_team_comp_rotation", "Team Competition", "The team versions of fragging and racing: Team Deathmatch, Team Racing and Team Racing Deathmatch.",

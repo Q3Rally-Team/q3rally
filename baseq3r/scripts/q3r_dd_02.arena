@@ -2,7 +2,7 @@
 	map "q3r_dd_02"
 	longname "Figure of 8"
 	author "P3rlE, rework Q3Rally Team"
-	type "q3r_dm q3r_team_dm q3r_derby q3r_lcs"
+	type "q3r_dm q3r_team_dm q3r_derby q3r_lcs q3r_hotpotato"
 	bots "Kuro Tanya Jim Tobias Ivan Tony Bobby"
 	starts "12"
 	observerspots "0"

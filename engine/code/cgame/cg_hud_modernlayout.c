@@ -2874,6 +2874,50 @@ void MH_VoteLayout( mhVoteLayout_t *v ) {
 	v->box.h = y + MH_PAD_Y + 1.0f - v->box.y;
 }
 
+/* Hot Potato's fuse (mhFuseLayout_t): the vote panel's rows, the text fitted
+ * into the box (MH_Fit shrinks a long name rather than run past the edge) */
+void MH_FuseLayout( mhFuseLayout_t *f ) {
+	wsTextStyle_t label, mono, text;
+	float x, y, w;
+
+	MH_Label( &label, 12.0f );
+	MH_Mono( &mono, 13.0f );
+	MH_Text( &text, 21.0f );
+	MH_Set( &f->labelT, &label, f->label );
+	MH_Set( &f->timeT, &mono, f->time );
+	MH_Set( &f->textT, &text, f->text );
+
+	f->box.w = MH_FUSE_W;
+	f->box.x = ( f->viewWidth - f->box.w ) * 0.5f;
+	f->box.y = f->top > 0.0f ? f->top : MH_TOP;
+	x = f->box.x + 1.0f + MH_PAD_X;
+	w = f->box.w - 2.0f - 2.0f * MH_PAD_X;
+	y = f->box.y + 2.0f + MH_PAD_Y;
+
+	y += MH_BaselineRow( &f->labelT, &f->timeT, x, y, w ) + 4.0f;
+	MH_Fit( &f->textT, w );
+	f->textT.box.w = MH_Width( &f->textT );
+	MH_Place( &f->textT, x + ( w - f->textT.box.w ) * 0.5f, y );
+	y += f->textT.box.h + 8.0f;
+	f->bar.x = x;
+	f->bar.y = y;
+	f->bar.w = w;
+	f->bar.h = 3.0f;
+	y += f->bar.h;
+	if ( f->shieldTime ) {
+		y += 8.0f;
+		MH_Set( &f->shieldLabelT, &label, f->shieldLabel );
+		MH_Set( &f->shieldTimeT, &mono, f->shieldTime );
+		y += MH_BaselineRow( &f->shieldLabelT, &f->shieldTimeT, x, y, w ) + 4.0f;
+		f->shieldBar.x = x;
+		f->shieldBar.y = y;
+		f->shieldBar.w = w;
+		f->shieldBar.h = 3.0f;
+		y += f->shieldBar.h;
+	}
+	f->box.h = y + MH_PAD_Y + 1.0f - f->box.y;
+}
+
 /* -------------------------------------------------------------------------
    the next map on the podium (mhPodiumVoteLayout_t): a panel at the bottom,
    the label row, then the candidates side by side, 10px apart; in a tile

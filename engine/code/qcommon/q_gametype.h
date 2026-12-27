@@ -17,6 +17,7 @@ typedef enum {
         GT_SPRINT          =  7,    // point-to-point sprint race
         GT_GHOST           =  8,    // solo ghost race, no bots
         GT_DRAG            =  9,    // equal-spec drag race, human drivers only
+        GT_HOTPOTATO       = 10,    // pass the bomb by ramming, last car standing
 
         // Team gametypes (16+). Values 24+ are reserved.
         GT_TEAM            = 16,    // team deathmatch

@@ -27,6 +27,7 @@ static int used, applied, dropped;
 void QDECL Com_Error(int code, const char *format, ...) { abort(); }
 qboolean isRallyRace(void) { return racing; }
 qboolean G_Autoball_CarsFrozen(int time) { return qfalse; }
+qboolean BG_GametypeIsLastStanding(int gametype) { return gametype == GT_DERBY || gametype == GT_LCS || gametype == GT_HOTPOTATO; }
 void BG_AddPredictableEventToPlayerstate(int event, int parm, playerState_t *ps) {
     used = event;
     ps->eventSequence++;

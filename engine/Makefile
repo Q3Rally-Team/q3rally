@@ -2770,6 +2770,7 @@ Q3CGOBJ_ = \
   $(B)/$(BASEGAME)/cgame/cg_rally_fx.o \
   $(B)/$(BASEGAME)/cgame/cg_cardirt.o \
   $(B)/$(BASEGAME)/cgame/cg_autoball.o \
+  $(B)/$(BASEGAME)/cgame/cg_hotpotato.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_tools.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_intro_cam.o \
   $(B)/$(BASEGAME)/cgame/cg_servercmds.o \
@@ -2865,6 +2866,7 @@ Q3GOBJ_ = \
   $(B)/$(BASEGAME)/game/g_active.o \
   $(B)/$(BASEGAME)/game/g_arenas.o \
   $(B)/$(BASEGAME)/game/g_autoball.o \
+  $(B)/$(BASEGAME)/game/g_hotpotato.o \
   $(B)/$(BASEGAME)/game/g_bot.o \
   $(B)/$(BASEGAME)/game/g_botpath.o \
   $(B)/$(BASEGAME)/game/g_race_route.o \

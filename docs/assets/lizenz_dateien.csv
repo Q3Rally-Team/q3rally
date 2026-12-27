@@ -315,6 +315,7 @@ gfx/paintshop/stickers/ach_excellent.png,25251,Oberfläche gfx,Oberfläche,eigen
 gfx/paintshop/stickers/ach_flags.png,26770,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_fuel.png,26296,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_ghost.png,31469,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
+gfx/paintshop/stickers/ach_hotpotato.png,34184,Oberfläche gfx,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_sticker.py,
 gfx/paintshop/stickers/ach_impressive.png,27769,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_kills.png,27206,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_nos.png,27208,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
@@ -1160,6 +1161,16 @@ menu/achievements/medal_ghost_t6.png,15742,Oberfläche menu,Oberfläche,eigen (g
 menu/achievements/medal_ghost_t7.png,11463,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_ghost_t8.png,16912,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_ghost_unlocked.png,13781,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_hotpotato_locked.png,10022,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t1.png,14987,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t2.png,15065,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t3.png,16231,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t4.png,16318,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t5.png,16820,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t6.png,16492,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t7.png,12258,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t8.png,17495,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_unlocked.png,14482,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
 menu/achievements/medal_impressive_locked.png,8504,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_impressive_t1.png,12901,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_impressive_t2.png,13041,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
@@ -1523,6 +1534,13 @@ models/gibs/muffler.md3,2476,Modelle gibs,Modelle,unbekannt,,F
 models/gibs/piston.md3,1112,Modelle gibs,Modelle,unbekannt,,F
 models/gibs/shock.md3,2260,Modelle gibs,Modelle,unbekannt,,F
 models/gibs/steer.md3,1444,Modelle gibs,Modelle,unbekannt,,F
+models/hotpotato/bomb.md3,16484,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/bomb_body.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/bomb_cap.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/bomb_fuse.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield.md3,38580,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield_shell.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield_sign.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
 models/items/envmapfuelcan.jpg,12738,Modelle items,Modelle,unbekannt,,F
 models/items/fuelcan-glow.jpg,30993,Modelle items,Modelle,unbekannt,,F
 models/items/fuelcan.md3,24876,Modelle items,Modelle,unbekannt,,F
@@ -4513,6 +4531,7 @@ q3r_dom.cfg,1288,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_drag.cfg,1255,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
 q3r_elimination.cfg,1944,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_ghost.cfg,2215,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_hotpotato.cfg,2282,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/servercfg,
 q3r_koth.cfg,1305,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
 q3r_lcs.cfg,1108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_racing.cfg,1681,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4552,13 +4571,13 @@ scripts/plates.shader,6741,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,
 scripts/powerups.shader,22487,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_arenas.txt,0,"Skripte, Shader, Konfiguration",Text/Code,OpenArena,,A
 scripts/q3r_babel.arena,297,Karte q3r_babel,Karten,unbekannt,,F
-scripts/q3r_battlecanyon.arena,260,Karte q3r_battlecanyon,Karten,unbekannt,,F
+scripts/q3r_battlecanyon.arena,274,Karte q3r_battlecanyon,Karten,unbekannt,,F
 scripts/q3r_canyoncruise.shader,5394,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 scripts/q3r_canyonrush.arena,223,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_canyonrush.shader,12150,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_citydom.arena,234,Karte q3r_citydom,Karten,unbekannt,,F
 scripts/q3r_citydom.shader,2185,Karte q3r_citydom,Karten,unbekannt,,F
-scripts/q3r_coolingtower.arena,196,Karte q3r_coolingtower,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_coolingtower.arena,210,Karte q3r_coolingtower,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_coolingtower.shader,7352,Karte q3r_coolingtower,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_country01.arena,347,Karte q3r_country01,Karten,unbekannt,,F
 scripts/q3r_crossroads.arena,207,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
@@ -4571,11 +4590,11 @@ scripts/q3r_ctf_04.shader,5297,Karte q3r_ctf_04,Karten,unbekannt,,F
 scripts/q3r_ctf_bot_test.arena,230,Karte q3r_ctf_bot_test,Karten,unbekannt,,F
 scripts/q3r_david4.arena,270,Karte q3r_david4,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_david4.shader,20670,Karte q3r_david4,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_david5.arena,262,Karte q3r_david5,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_dd_02.arena,288,Karte q3r_dd_02,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_demobowl.arena,259,Karte q3r_demobowl,Karten,unbekannt,,F
+scripts/q3r_david5.arena,276,Karte q3r_david5,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_dd_02.arena,302,Karte q3r_dd_02,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_demobowl.arena,273,Karte q3r_demobowl,Karten,unbekannt,,F
 scripts/q3r_dirtyfun.arena,363,Karte q3r_dirtyfun,Karten,unbekannt,,F
-scripts/q3r_dm02.arena,252,Karte q3r_dm02,Karten,unbekannt,,F
+scripts/q3r_dm02.arena,266,Karte q3r_dm02,Karten,unbekannt,,F
 scripts/q3r_downtown.arena,370,Karte q3r_downtown,Karten,unbekannt,,F
 scripts/q3r_drag.shader,4203,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_dragstrip.py,
 scripts/q3r_drag_airfield.arena,209,Karte q3r_drag_airfield,Karten,eigen (generiert),tools/maptools,
@@ -4584,16 +4603,17 @@ scripts/q3r_dragstrip.arena,206,Karte q3r_dragstrip,Karten,eigen (generiert),too
 scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_figure8_models.py,F
 scripts/q3r_floodlight.arena,430,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_floodlight.shader,9640,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_funland.arena,279,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_garage_rooms.shader,4665,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
+scripts/q3r_hotpotato.shader,1727,"Skripte, Shader, Konfiguration",Text/Code,eigen,,
 scripts/q3r_koth.shader,1635,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lanterns.shader,3108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lavafalls.arena,377,Karte q3r_lavafalls,Karten,unbekannt,,F
-scripts/q3r_lcs1.arena,212,Karte q3r_lcs1,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_lcs1.arena,226,Karte q3r_lcs1,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_mesaking.arena,235,Karte q3r_mesaking,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_mk.arena,246,Karte q3r_mk,Karten,unbekannt,,F
+scripts/q3r_mk.arena,260,Karte q3r_mk,Karten,unbekannt,,F
 scripts/q3r_nightcity.arena,386,Karte q3r_nightcity,Karten,unbekannt,,F
 scripts/q3r_pennant.shader,365,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_quarry.arena,219,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
@@ -4605,7 +4625,7 @@ scripts/q3r_ridgepass.shader,16424,Karte q3r_ridgepass,Karten,eigen (generiert),
 scripts/q3r_ridgeracer.arena,381,Karte q3r_ridgeracer,Karten,unbekannt,,F
 scripts/q3r_riviera.arena,239,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_riviera.shader,24925,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_rooftop.arena,200,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_rooftop.arena,214,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_school.shader,3685,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_01.arena,378,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
@@ -4618,7 +4638,7 @@ scripts/q3r_school_07.arena,479,Karte q3r_school_07,Karten,eigen (generiert),too
 scripts/q3r_school_08.arena,424,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_showroom_holidays.shader,881,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 scripts/q3r_sk1.arena,351,Karte q3r_sk1,Karten,unbekannt,,F
-scripts/q3r_sundown.arena,203,Karte q3r_sundown,Karten,unbekannt,,F
+scripts/q3r_sundown.arena,217,Karte q3r_sundown,Karten,unbekannt,,F
 scripts/q3r_sundown.shader,3771,Karte q3r_sundown,Karten,unbekannt,,F
 scripts/q3r_textures.shader,74591,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_timberrun.arena,241,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
@@ -4638,8 +4658,8 @@ scripts/test.arena,142,Karte test,Karten,unbekannt,,F
 scripts/weapons.shader,28189,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/wrecks.shader,260,Autowracks,Autos,eigen,,
 server_ctf_rotation.cfg,1756,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_example.cfg,13346,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_mixed_combat_rotation.cfg,4948,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_example.cfg,14507,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_mixed_combat_rotation.cfg,7030,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_racing_modes_rotation.cfg,8587,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 sound/aliens/people.ogg,137638,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F
 sound/aliens/saucer2.ogg,18538,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F
@@ -4700,6 +4720,8 @@ sound/feedback/koth_defend.wav,276558,Sounds feedback,Sounds,eigen (laut Projekt
 sound/feedback/lostlead.ogg,25112,Sounds feedback,Sounds,eigen (laut Projekt),,D
 sound/feedback/one.ogg,9484,Sounds feedback,Sounds,eigen (laut Projekt),,D
 sound/feedback/perfect.ogg,11370,Sounds feedback,Sounds,eigen (laut Projekt),,D
+sound/feedback/potato_alarm.wav,19886,Sounds feedback,Sounds,eigen (generiert),tools/hotpotato,
+sound/feedback/potato_tick.wav,2248,Sounds feedback,Sounds,eigen (generiert),tools/hotpotato,
 sound/feedback/prepare.ogg,20605,Sounds feedback,Sounds,eigen (laut Projekt),,D
 sound/feedback/redleads.ogg,15811,Sounds feedback,Sounds,eigen (laut Projekt),,D
 sound/feedback/sudden_death.ogg,16533,Sounds feedback,Sounds,eigen (laut Projekt),,D

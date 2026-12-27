@@ -573,6 +573,16 @@ struct gclient_s {
 	carHitZone_t derbyDamageZone;
 	int derbyDamageZoneDamage;
 	int derbyLastRamTime;
+	int potatoPasses;		// Hot Potato: bombs this car handed on
+	/* following copies the followed car's playerState for the snapshot. His
+	 * score, kills and place go in only at the very end of the frame
+	 * (G_FollowShowFollowed), after the exit rules; the follower's own wait
+	 * here until the next frame puts them back (G_FollowRestoreOwn) */
+	qboolean followShow;		// SpectatorClientEndFrame copied followShowClient
+	int followShowClient;
+	qboolean followOwnSaved;
+	int followOwnPersistant[MAX_PERSISTANT];
+	int followOwnPosition;
 	int derbyNoRamWarningSecond;
 	/* the hits this driver dealt, sent to him as "derbyHit" (the HUD's
 	 * notification), at most every DERBY_HIT_SEND_MS: hits on the same car in
@@ -601,6 +611,14 @@ struct gclient_s {
 	int			lastkilled_client;	     // last client that this client killed
 	int			lasthurt_client;	     // last client that damaged this client
 	int			lasthurt_mod;		     // type of damage the client did
+
+	// watching (a spectator or a driver who is out)
+	qboolean	followBomb;			     // Hot Potato: the camera goes with the bomb
+	int			spectatorMoveSign;	     // last forward/back key, for the next/previous edge
+	qboolean	tvCam;				     // following from the TV cameras, not the chase camera
+	qboolean	director;			     // the director picks whom to follow (G_SpectatorDirector)
+	int			directorSwitch;		     // level time of the director's last cut
+	int			directorCheck;		     // level time of its next look round
 
 	// timers
 	int			respawnTime;		     // can respawn when time > this, force after g_forcerespwan
@@ -806,6 +824,20 @@ typedef struct {
 	int			finishRaceTime;
 	int			winnerNumber;
 	int			derbyStartPlayerCount;	// number of active players when the Derby/LCS race started
+	/* Hot Potato (g_hotpotato.c) */
+	qboolean	potatoStarted;
+	int			potatoCarrier;		// client with the bomb, -1 none
+	int			potatoFuseEnd;		// level time it goes off
+	int			potatoFuseLength;	// msec the bomb had when it was handed out
+	int			potatoNextBomb;		// level time the next one is handed out, 0 none due
+	int			potatoRound;		// bombs handed out so far
+	int			potatoLastGiver;	// who passed it last, -1 none
+	int			potatoPassTime;		// when
+	int			potatoShieldEnd[MAX_CLIENTS];	// level time a car's bomb shield runs out, 0 none
+	int			potatoShieldBombs[4];	// the bombs during which a shield pickup appears (G_HotPotato_PlanShields)
+	int			potatoShieldsPlanned, potatoShieldsSpawned;
+	int			potatoShieldSpawnTime;	// level time the next pickup appears, 0 none due
+	struct gentity_s	*potatoShieldItem;	// the pickup on the map, NULL none
 	qboolean	trackIsReversable;
 	int			eliminationRound;
 	int			eliminationPlayersRemaining;
@@ -875,6 +907,10 @@ extern void SP_team_CTF_yellowflag( gentity_t *ent );
 void Cmd_Score_f (gentity_t *ent);
 int ClientNumberFromString( gentity_t *to, char *s, qboolean checkNums, qboolean checkNames );
 void StopFollowing( gentity_t *ent );
+void G_FollowRestoreOwn( gclient_t *client );
+void G_FollowShowFollowed( void );
+const int *G_ClientOwnPersistant( const gclient_t *client );
+int G_ClientOwnPosition( const gclient_t *client );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, const char *s );
 void Cmd_FollowCycle_f( gentity_t *ent, int dir );
@@ -1283,6 +1319,20 @@ void G_Autoball_BallTouched( gentity_t *ball, gentity_t *other );
 void G_Autoball_BallHit( gentity_t *ball, gentity_t *other, const vec3_t impulse );
 void G_Autoball_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
 qboolean G_Autoball_BlockDamage( gentity_t *targ, int mod );
+
+//
+// g_hotpotato.c
+//
+void G_HotPotato_Init( void );
+void G_HotPotato_Frame( void );
+int G_HotPotato_FuseSeconds( int alive );
+qboolean G_HotPotato_Shielded( int clientNum );
+void G_Spectator_BombPassed( int giver, int taker );	// g_active.c: the bomb cam follows the pass	// the bomb shield protects this car
+void G_HotPotato_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
+qboolean G_HotPotato_BlockDamage( gentity_t *targ, int mod );
+qboolean G_HotPotato_ItemDisabled( gitem_t *item );
+void G_HotPotato_ClientSpawn( gentity_t *ent );
+void G_Profile_RecordHotPotatoPass( gclient_t *client );
 qboolean G_Autoball_ForceRespawn( gentity_t *ent );
 void G_Autoball_ClientSpawn( gentity_t *ent );
 qboolean G_Autoball_CarsFrozen( int serverTime );
@@ -1531,6 +1581,14 @@ extern  vmCvar_t        g_autoballKickoffDelay;
 extern  vmCvar_t        g_autoballGoalDelay;
 extern  vmCvar_t        g_autoballStartTurbo;
 extern  vmCvar_t        g_autoballWeapons;
+extern  vmCvar_t        g_hotPotatoWeapons;
+extern  vmCvar_t        g_hotPotatoFusePerCar;
+extern  vmCvar_t        g_hotPotatoMinFuse;
+extern  vmCvar_t        g_hotPotatoRandomFuse;
+extern  vmCvar_t        g_hotPotatoRandomFuseMin;
+extern  vmCvar_t        g_hotPotatoRandomFuseMax;
+extern  vmCvar_t        g_hotPotatoShields;
+extern  vmCvar_t        g_hotPotatoShieldTime;
 extern  vmCvar_t        g_autoballDemoSpeed;
 extern  vmCvar_t        g_autoballGoalPush;
 extern  vmCvar_t        g_autoballBalls;

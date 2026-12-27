@@ -2,7 +2,7 @@
 	map "q3r_lcs1"
 	longname "Red Rock Basin"
 	author "insellium"
-	type "q3r_lcs"
+	type "q3r_lcs q3r_hotpotato"
 	bots "Bobby Sam Vlad Josh Steve Janine Kuro Tanya Jim Tobias Ivan"
 	starts "16"
 	weapons "All"

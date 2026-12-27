@@ -1183,6 +1183,14 @@ static void CG_RegisterGraphics( void ) {
 		cgs.media.kothPostModel  = trap_R_RegisterModel( "models/mapobjects/koth/post.md3" );
 		cgs.media.kothGlowShader = trap_R_RegisterShader( "gfx/misc/koth_glow" );
 	}
+	if ( cgs.gametype == GT_HOTPOTATO || cg_buildScript.integer ) {
+		cgs.media.potatoBombModel = trap_R_RegisterModel( "models/hotpotato/bomb.md3" );
+		cgs.media.potatoGlowShader = trap_R_RegisterShader( "gfx/misc/koth_glow" );
+		cgs.media.potatoTickSound = trap_S_RegisterSound( "sound/feedback/potato_tick.wav", qfalse );
+		cgs.media.potatoAlarmSound = trap_S_RegisterSound( "sound/feedback/potato_alarm.wav", qfalse );
+		cgs.media.potatoShieldModel = trap_R_RegisterModel( "models/hotpotato/shield.md3" );
+		cgs.media.potatoShieldShell = trap_R_RegisterShader( "hotpotato/shieldshell" );
+	}
 	cgs.media.medalKothCapture            = trap_R_RegisterShaderNoMip( "medal_koth_capture" );
 	cgs.media.medalKothDefend             = trap_R_RegisterShaderNoMip( "medal_koth_defend" );
 

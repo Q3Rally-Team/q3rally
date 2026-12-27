@@ -3497,6 +3497,7 @@ static qboolean BotIsRallyCombatMode( void ) {
 		case GT_RACING_DM:
 		case GT_SINGLE_PLAYER:
 		case GT_DERBY:
+		case GT_HOTPOTATO:
 		case GT_ELIMINATION:
 		case GT_SPRINT:
 		case GT_TEAM_RACING:

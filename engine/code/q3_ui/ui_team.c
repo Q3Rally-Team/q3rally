@@ -211,6 +211,7 @@ void TeamMain_MenuInit( void ) {
     case GT_DEATHMATCH:
     case GT_DERBY:
     case GT_LCS:
+    case GT_HOTPOTATO:
         s_teammain.joinred.generic.flags  |= QMF_GRAYED;
         s_teammain.joinblue.generic.flags |= QMF_GRAYED;
         s_teammain.joingreen.generic.flags |= QMF_GRAYED;

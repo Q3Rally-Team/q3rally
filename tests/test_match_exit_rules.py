@@ -49,6 +49,7 @@ void CheckIntermissionExit(void) {}
 void SendScoreboardMessageToAllClients(void) {}
 qboolean G_DragCheckExit(void) { return qfalse; }
 qboolean G_Autoball_HoldMatchEnd(void) { return qfalse; }
+void G_HotPotato_Frame(void) {}
 qboolean isRaceObserver(int cn) { return g_entities[cn].raceObserver; }
 gentity_t *G_TempEntity(vec3_t origin, int event) { static gentity_t eventEntity; return &eventEntity; }
 void G_Damage(gentity_t *target, gentity_t *inflictor, gentity_t *attacker,
@@ -108,7 +109,7 @@ static void G_Autoball_SetState(int state) { level.autoballState = state; }
     harness += team[start:end]
     harness += '\n'.join(line for line in ball.splitlines() if line.startswith('#define AUTOBALL_')) + '\n'
     for source, names in (
-        (modes, ('BG_GametypeIsRace', 'BG_GametypeHasRaceFinish')),
+        (modes, ('BG_GametypeIsRace', 'BG_GametypeHasRaceFinish', 'BG_GametypeIsLastStanding')),
         (rally, ('GetTeamAtRank',)),
         (gates, ('G_RallyUpdateTeamTime', 'G_RallyUpdateAllTeamTimes')),
         (main, ('ScoreIsTied', 'G_RaceFinishDelayElapsed', 'G_IsMatchParticipant',

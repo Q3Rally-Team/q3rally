@@ -247,6 +247,51 @@ Fixed:
 - Developer unlock: a devunlock.txt signed with the developers' key
   (tools/devunlock.py) opens every rank lock. The client checks the
   signature; the code only holds the public key.
+- New game mode: Hot Potato. One car carries a bomb and gets rid of it only
+  by ramming another car; the fuse keeps burning across a pass. Whoever holds
+  it when it goes off is out, the others score, and the next bomb goes to a
+  random survivor. The last car wins. Fuse: 5 seconds per car still in, never
+  under 20. No weapons (g_hotPotatoWeapons 1 brings them back) and no damage
+  but from the bomb. On the deathmatch maps, the Derby and LCS arenas and the
+  Autoball arenas; bots hunt with the bomb and flee from it. Own HUD (fuse,
+  "YOU HAVE THE BOMB", toasts, brackets round the carrier), a bomb over the
+  carrier's car, ticking and an alarm. Server config q3r_hotpotato.cfg, in
+  the combat rotation; not reported to the ladder yet. Rules: docs/hot-potato.md.
+- Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
+  a pickup appears at a random time on one of the map's deathmatch spawn
+  points, away from the cars, so no map needs a new entity. Whoever takes it
+  can't get the bomb for 20 seconds (g_hotPotatoShieldTime): no pass reaches
+  the car and no new bomb goes to it. The carrier can't take it, and the last
+  duel never gets one. A cyan shell marks a shielded car; its driver sees the
+  time left in the fuse panel. Bots go for it, and a bot with the bomb hunts
+  cars without one. New mutator Random Fuse (g_hotPotatoRandomFuse): every
+  bomb gets 15 to 25 seconds. Both in the start server menu.
+- Derby, Last Car Standing and Hot Potato: a match no longer hangs when a
+  driver who is out follows the last car left. The exit check read the
+  followed car's number from the follower's copy of its state and counted
+  the follower as a second car still in, so no winner came (and in Hot
+  Potato no further bomb).
+- Watching a match: a driver who is out now follows someone straight away
+  (the car that put him out, in Hot Potato the bomb carrier, in a race the
+  best-placed car still running, else the leader) instead of looking at his
+  own wreck from the ground, and the camera moves on by itself when the car
+  followed drops out or finishes (spectators no longer fall back to the free
+  camera). Hot Potato's bomb cam goes with every pass. Keys while watching a
+  driver: forward/back (W S, the arrows) or fire/alt fire for the next and
+  the previous one, space (or keypad 0) for the view; the panel shows the
+  keys. No more "Spectator Mode" / "Couldnt find valid observer spot" lines.
+  Following the bomb carrier, the fuse panel reads "Jim has it", not "YOU
+  HAVE THE BOMB".
+- Watching a match: TV cameras and a director. The view key (space) now
+  goes chase camera -> TV cameras -> the map's track cameras -> free. The TV
+  cameras stand beside the road ahead of the car followed, a little above,
+  turn with it and zoom in as it gets far; the next one goes up further on
+  when it has gone past or out of sight. They are worked out from the map,
+  so every map has them. The director (on for a driver who is out, enter
+  for spectators) cuts to the car most worth watching: the bomb carrier, a
+  crash coming, a fight for a place, the leader; at most every four
+  seconds. Picking a driver by hand hands the camera back to you. The derby
+  hit flash now covers wide screens and stays off in the TV view.
 
 v0.9.1
 
