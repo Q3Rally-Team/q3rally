@@ -73,7 +73,7 @@ menu/ui/winter_flake
 	cull none
 	sort 10
 	{
-		clampmap menu/ui/web_softshadow.png
+		clampmap menu/ui/winter_flake.png
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen vertex
 		alphaGen vertex
@@ -273,5 +273,129 @@ menu/ui/room_wall
 	{
 		map $whiteimage
 		rgbGen vertex
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Showroom weather (q3_ui/ui_players.c): the view multiplied by the room's
+// light after the car, the car's own lights, sun shafts, ripples and fog
+// ---------------------------------------------------------------------------
+
+menu/ui/showroom_shade
+{
+	nopicmip
+	cull none
+	sort 9.5
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen vertex
+	}
+}
+
+menu/ui/showroom_flash
+{
+	nopicmip
+	cull none
+	sort 9.6
+	{
+		map $whiteimage
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_veil
+{
+	nopicmip
+	cull none
+	sort 9.85
+	{
+		map $whiteimage
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_lamp
+{
+	nopicmip
+	nomipmaps
+	cull none
+	sort 9.7
+	{
+		clampmap menu/ui/web_glow.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_pool
+{
+	nopicmip
+	nomipmaps
+	cull none
+	sort 9.7
+	{
+		clampmap menu/ui/showroom_pool.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_beam
+{
+	nopicmip
+	nomipmaps
+	cull none
+	sort 9.7
+	{
+		clampmap menu/ui/showroom_beam.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_shaft
+{
+	nopicmip
+	nomipmaps
+	cull none
+	sort 9.4
+	{
+		clampmap menu/ui/showroom_shaft.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_ripple
+{
+	nopicmip
+	cull none
+	sort 7.9
+	{
+		clampmap menu/ui/showroom_ripple.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+menu/ui/showroom_star
+{
+	nopicmip
+	nomipmaps
+	{
+		clampmap menu/ui/winter_flake.png
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen vertex
+		alphaGen vertex
 	}
 }

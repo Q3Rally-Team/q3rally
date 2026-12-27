@@ -9,6 +9,11 @@ The native screens draw what the WebUI gets from CSS (garage.css):
                        #141414 75%) in box-relative coordinates
   showroom_clouds.png  horizontally repeating cloud bank with transparent edges
   showroom_lightning.png  forked lightning with a soft halo in alpha
+  winter_flake.png     a snowflake (also the night's stars): a firm core, soft rim
+  showroom_ripple.png  a raindrop's ring on the wet turntable
+  showroom_pool.png    the headlights' pool of light, brighter towards the car
+  showroom_beam.png    a headlight's cone in fog, seen from the side
+  showroom_shaft.png   a shaft of sunlight, soft at the sides and both ends
   web_progress_*.png   Chrome's dark <progress>, as it paints it on a #171717
                        section: columns 0-3 left cap, 4 middle, 12-15 right cap
   web_scrollbar.png    Chrome's dark scrollbar, white with coverage in alpha:
@@ -365,6 +370,42 @@ def showroom_lightning() -> Image.Image:
     return image
 
 
+def showroom_weather_art(output: Path) -> None:
+    """Sprites for the showroom's weather (q3_ui/ui_players.c)."""
+    radial(64, lambda r: max(0.0, 1.0 - r / 0.42) ** 0.7 * 0.85
+           + 0.15 * max(0.0, 1.0 - r) ** 2).save(output / 'winter_flake.png', optimize=True)
+    radial(128, lambda r: 0.9 * math.exp(-((r - 0.80) / 0.07) ** 2)
+           + 0.3 * math.exp(-((r - 0.55) / 0.06) ** 2)).save(output / 'showroom_ripple.png', optimize=True)
+
+    pool = Image.new('RGBA', (128, 128))
+    for y in range(128):
+        for x in range(128):
+            u, v = x / 127 * 2 - 1, y / 127 * 2 - 1
+            r = min(1.0, math.hypot(u, v))
+            near = 1 - 0.55 * (u + 1) / 2                  # s = 0 at the car
+            pool.putpixel((x, y), (255, 255, 255, round(255 * (1 - r) ** 1.6 * near)))
+    pool.save(output / 'showroom_pool.png', optimize=True)
+
+    beam = Image.new('RGBA', (256, 128))
+    for x in range(256):
+        u = x / 255
+        width = 0.16 + 0.84 * u                            # the cone opens
+        along = (1 - u) ** 1.5 * min(1.0, u * 25)
+        for y in range(128):
+            n = abs(y / 127 - 0.5) / (0.5 * width)
+            across = max(0.0, 1 - n * n) ** 1.6
+            beam.putpixel((x, y), (255, 255, 255, round(255 * along * across)))
+    beam.save(output / 'showroom_beam.png', optimize=True)
+
+    shaft = Image.new('RGBA', (256, 64))
+    for x in range(256):
+        along = math.sin(math.pi * x / 255) ** 1.3
+        for y in range(64):
+            across = math.exp(-((y / 63 - 0.5) / 0.2) ** 2)
+            shaft.putpixel((x, y), (255, 255, 255, round(255 * along * across)))
+    shaft.save(output / 'showroom_shaft.png', optimize=True)
+
+
 def grate(size: int = 64) -> Image.Image:
     image = Image.new('RGBA', (size, size), (0x1a, 0x1a, 0x1b, 255))
     for i in range(size):
@@ -408,6 +449,7 @@ def main() -> None:
     showroom_seasons(args.output)
     showroom_clouds().save(args.output / 'showroom_clouds.png', optimize=True)
     showroom_lightning().save(args.output / 'showroom_lightning.png', optimize=True)
+    showroom_weather_art(args.output)
     grate().save(args.output / 'web_grate.png', optimize=True)
     bay_numbers().save(args.output / 'web_baynumbers.png', optimize=True)
 

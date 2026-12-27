@@ -29,7 +29,9 @@ def top_surface(body, xs, ys):
     ab, ac = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
     normal = np.cross(ab, ac)
     nz = normal[:, 2]
-    allowed = np.asarray(eligible) & (abs(nz) > 0.52 * np.linalg.norm(normal, axis=1))
+    # Snow stays on surfaces flatter than about 35 degrees; on the steep nose
+    # and bumpers it slid off and the cap overhung the paint.
+    allowed = np.asarray(eligible) & (abs(nz) > 0.82 * np.linalg.norm(normal, axis=1))
     xmin, xmax = tri[:, :, 0].min(axis=1), tri[:, :, 0].max(axis=1)
     height = np.full((len(xs), len(ys)), np.nan)
     for i, x in enumerate(xs):
@@ -55,6 +57,8 @@ def bake(path):
     pitch = (hi[0] - lo[0]) / 84
     xs, ys = [np.arange(a + pitch * .31, b, pitch) for a, b in zip(lo[:2], hi[:2])]
     z = top_surface(body, xs, ys)
+    # Nothing on the lower part of the body (bumpers, sills): only the top.
+    z[z < hi[2] - .55 * (hi[2] - lo[2])] = np.nan
     if path.parent.name in OPEN_COCKPITS:
         rear, front, width = OPEN_COCKPITS[path.parent.name]
         z[(xs[:, None] > rear) & (xs[:, None] < front) & (abs(ys) < width)] = np.nan
@@ -75,27 +79,34 @@ def bake(path):
     xyz = np.array([[xs[i], ys[j], z[i, j] + .08] for i, j in points])
     edges, counts = np.unique(np.sort(faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1),
                               axis=0, return_counts=True)
-    # Ease the edge back onto the paint. A tall vertical rim would look cut out.
-    distance = np.full(len(points), 5.)
+    # Ease the edge back onto the paint over six cells. A steep rim gets no
+    # powder (alphaGen snow fades out on steep faces) and, inside the faded
+    # edge band, looked transparent from the side once the cap was thick.
+    distance = np.full(len(points), 6.)
     distance[edges[counts == 1]] = 0
     a, b = edges.T
-    for _ in range(5):
+    for _ in range(6):
         np.minimum.at(distance, a, distance[b] + 1)
         np.minimum.at(distance, b, distance[a] + 1)
-    t = np.minimum(1, distance / 4)
+    t = np.minimum(1, distance / 6)
     x, y = xyz[:, :2].T
-    depth = pitch * (4.4 + .45 * np.sin(.15 * x + .09 * y) + .28 * np.cos(.21 * y))
+    # Thinner on slopes: the flatness of the paint under each point.
+    gx, gy = np.gradient(np.where(np.isfinite(z), z, np.nanmean(z)), pitch)
+    flat = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
+    flatness = np.clip((np.array([flat[i, j] for i, j in points]) - .82) / .13, .2, 1)
+    depth = pitch * (3.6 + .40 * np.sin(.15 * x + .09 * y) + .25 * np.cos(.21 * y)) * flatness
     raised = xyz.copy()
-    raised[:, 2] += (.06 + .94*np.sqrt(t * (2-t))) * depth
+    raised[:, 2] += (.06 + .94 * t * t * (3 - 2 * t)) * depth
 
     snow = md3.Model()
     snow.name, snow.flags, snow.tags, snow.frames = 'snow', 0, [[], []], []
     surface = md3.Surf()
     surface.name, surface.flags = 'snow', 0
     surface.shaders = [('menu/ui/winter_powder', 0)]
-    # The base layer samples an opacity ramp across the outer two grid cells.
+    # The base layer samples an opacity ramp across the outer grid cell.
     # The powder layer projects its grain directly from model coordinates.
-    surface.st = [(max(0, 1 - d / 2), .5) for d in distance]
+    # Only the outermost cell fades onto the paint; the rest of the rim is opaque.
+    surface.st = [(max(0, 1 - d), .5) for d in distance]
     surface.tris, surface.frames = faces, []
     for positions in (xyz, raised):
         vertices = positions[faces]
