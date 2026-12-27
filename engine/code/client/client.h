@@ -474,6 +474,12 @@ extern	cvar_t	*cl_voip;
 //
 
 void CL_Init (void);
+
+//
+// cl_devunlock.c
+//
+void CL_DevUnlockInit( void );
+qboolean CL_DevUnlockCheck( const char *text, char *name, int nameSize );
 void CL_AddReliableCommand(const char *cmd, qboolean isDisconnectCmd);
 
 void CL_StartHunkUsers( qboolean rendererOnly );

@@ -19,4 +19,26 @@
 	ENTRY( "skyline", "Skyline", 11 ) \
 	ENTRY( "gtr", "GT-R", 13 )
 
+/*
+The Paintshop and the rims: what needs which profile rank. Everything not
+listed here is open from the start (solid paint, gloss rims, all tyres, the
+car's own wheel size and the other rim designs). Like the cars and paints,
+the locks live in the UI only.
+*/
+#define GARAGE_RANK_RIM_MATTE		1
+#define GARAGE_RANK_PAINT_METALLIC	2
+#define GARAGE_RANK_CALIPER_COLOR	3
+#define GARAGE_RANK_RIM_BRUSHED		4
+#define GARAGE_RANK_LIP_COLOR		5
+#define GARAGE_RANK_PAINT_PEARL		6
+#define GARAGE_RANK_WHEEL_SIZE		7	/* sizes other than the car's own */
+#define GARAGE_RANK_RIM_CHROME		8
+
+#define GARAGE_RIM_UNLOCKS( ENTRY ) \
+	ENTRY( "deep5", 10 ) \
+	ENTRY( "deepmesh", 10 ) \
+	ENTRY( "megadish", 10 ) \
+	ENTRY( "f421", 12 ) \
+	ENTRY( "signature", 14 )
+
 #endif

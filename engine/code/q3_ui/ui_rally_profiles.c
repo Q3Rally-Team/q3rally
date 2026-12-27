@@ -859,6 +859,13 @@ const char *UI_Profile_RankName( int index ) {
 	return s_uiProfileRanks[index].name;
 }
 
+/* the name in a developer unlock the client checked (cl_devunlock.c), or "" */
+const char *UI_DevUnlock( void ) {
+	static char name[64];
+	trap_Cvar_VariableStringBuffer( "cl_devUnlock", name, sizeof( name ) );
+	return name;
+}
+
 int UI_Profile_UnlockedRank( void ) {
 	const profile_info_t *info;
 	const profile_stats_t *stats;
@@ -867,6 +874,9 @@ int UI_Profile_UnlockedRank( void ) {
 
 	if ( !UI_Profile_HasActiveProfile() ) {
 		return -1;
+	}
+	if ( UI_DevUnlock()[0] ) {
+		return (int)UI_PROFILE_RANK_COUNT - 1;
 	}
 	best = 0;
 	info = UI_Profile_GetActiveInfo();
@@ -920,6 +930,65 @@ int UI_SecretCarIndex( const char *model ) {
 		}
 	}
 	return -1;
+}
+
+/*
+The Paintshop and the rims (garage_unlocks.h): rank 0 is open to everyone,
+also without a profile.
+*/
+qboolean UI_RankUnlocked( int rank ) {
+	return (qboolean)( rank <= 0 || UI_Profile_UnlockedRank() >= rank );
+}
+
+int UI_RimDesignRank( const char *design ) {
+#define GARAGE_RIM_ENTRY( key, rank ) if ( design && !Q_stricmp( design, key ) ) return rank;
+	GARAGE_RIM_UNLOCKS( GARAGE_RIM_ENTRY )
+#undef GARAGE_RIM_ENTRY
+	return 0;
+}
+
+int UI_RimFinishRank( int finish ) {
+	return finish == RALLY_FINISH_MATTE ? GARAGE_RANK_RIM_MATTE : finish == RALLY_FINISH_BRUSHED ? GARAGE_RANK_RIM_BRUSHED :
+	       finish == RALLY_FINISH_CHROME ? GARAGE_RANK_RIM_CHROME : 0;
+}
+
+int UI_PaintFinishRank( int finish ) {
+	return finish == PAINTSHOP_FINISH_METALLIC ? GARAGE_RANK_PAINT_METALLIC :
+	       finish == PAINTSHOP_FINISH_PEARL ? GARAGE_RANK_PAINT_PEARL : 0;
+}
+
+/* drops from a rim what the profile has not unlocked: the design falls back
+ * to the default rim, finish, lip, caliper and size to the factory ones;
+ * returns what it dropped first ("Matte rims unlock", for "... at <rank>."),
+ * NULL when all is open */
+const char *UI_UnlockRim( rallyRim_t *rim, int *rank ) {
+	const char *dropped = NULL;
+	int need = 0;
+#define UI_UNLOCK_DROP( locked, r, label, reset ) \
+	if ( !UI_RankUnlocked( r ) && ( locked ) ) { if ( !dropped ) { dropped = label; need = r; } reset; }
+	UI_UNLOCK_DROP( qtrue, UI_RimDesignRank( rim->design ), "This rim unlocks", Q_strncpyz( rim->design, RALLY_DEFAULT_RIM3D, sizeof( rim->design ) ) )
+	UI_UNLOCK_DROP( qtrue, UI_RimFinishRank( rim->finish ), va( "%s rims unlock", Rally_FinishName( rim->finish ) ), rim->finish = RALLY_FINISH_GLOSS )
+	UI_UNLOCK_DROP( rim->caliper >= 0, GARAGE_RANK_CALIPER_COLOR, "Caliper colors unlock", rim->caliper = -1 )
+	UI_UNLOCK_DROP( rim->lip >= 0, GARAGE_RANK_LIP_COLOR, "Lip colors unlock", rim->lip = -1 )
+	UI_UNLOCK_DROP( rim->size != 0, GARAGE_RANK_WHEEL_SIZE, "Other wheel sizes unlock", rim->size = 0 )
+#undef UI_UNLOCK_DROP
+	if ( rank ) *rank = need;
+	return dropped;
+}
+
+/* the same for a rim string; qtrue when it changed */
+qboolean UI_UnlockRimString( const char *in, char *out, int outSize ) {
+	rallyRim_t rim;
+	char was[MAX_QPATH];
+
+	Q_strncpyz( was, in, sizeof( was ) );
+	Rally_ParseRimEx( was, &rim );
+	if ( !UI_UnlockRim( &rim, NULL ) ) {
+		Q_strncpyz( out, was, outSize );
+		return qfalse;
+	}
+	Rally_ComposeRimEx( &rim, out, outSize );
+	return qtrue;
 }
 
 qboolean UI_CarUnlocked( const char *model ) {
@@ -988,6 +1057,11 @@ void UI_EnforceSkinLocks( void ) {
 
 	if ( !UI_Profile_HasActiveProfile() ) {
 		return;
+	}
+	/* the rims: a locked design, finish, colour or size goes back to the factory one */
+	trap_Cvar_VariableStringBuffer( "rim", value, sizeof( value ) );
+	if ( UI_UnlockRimString( value, fixed, sizeof( fixed ) ) ) {
+		trap_Cvar_Set( "rim", fixed );
 	}
 	for ( i = 0; i < (int)( sizeof( names ) / sizeof( names[0] ) ); i++ ) {
 		trap_Cvar_VariableStringBuffer( names[i], value, sizeof( value ) );

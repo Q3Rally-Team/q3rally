@@ -39,3 +39,10 @@ baseq3r/maps/*_aasproxy.*
 
 # Model geometry the map generators write for q3map2 (not shipped)
 baseq3r/models/mapgen/
+
+# Developer unlock (tools/devunlock.py): the signed file and the private key
+# stay with the developer, never in the repository or a release
+baseq3r/devunlock.txt
+devunlock.txt
+*devunlock_private.key
+_dev_private/

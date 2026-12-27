@@ -619,6 +619,15 @@ extern const int				uiSecretCarCount;
 int			UI_SecretCarIndex( const char *model );		/* "car" or "car/skin"; -1 if not secret */
 qboolean	UI_CarUnlocked( const char *model );
 void		UI_CarDefaultSkin( const char *car, char *out, int outSize );	/* red, or the car's first paint */
+
+/* The Paintshop and the rims (garage_unlocks.h): what needs which rank. */
+qboolean	UI_RankUnlocked( int rank );				/* rank 0 is open to everyone */
+const char	*UI_DevUnlock( void );						/* name of a signed developer unlock, or "" */
+int			UI_RimDesignRank( const char *design );		/* 0: open from the start */
+int			UI_RimFinishRank( int finish );				/* rallyFinish_t */
+int			UI_PaintFinishRank( int finish );			/* paintshopFinish_t */
+const char	*UI_UnlockRim( rallyRim_t *rim, int *rank );	/* resets what is locked; what went, or NULL */
+qboolean	UI_UnlockRimString( const char *in, char *out, int outSize );	/* qtrue if it changed */
 extern void UI_RimModelName( const char *rim, char *out, int outSize );
 extern int trap_UI_ImportAvatarPath( const char *profileName, const char *sourcePath,
 								char *shaderPath, int shaderPathSize );

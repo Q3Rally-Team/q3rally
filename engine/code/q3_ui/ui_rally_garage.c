@@ -136,9 +136,14 @@ static garageSetup_t *Garage_Setup( int vehicle ) {
 	return s;
 }
 
+/* the rank a rim design needs (garage_unlocks.h), 0: open from the start */
+static int Garage_RimRank( int wheel ) {
+	return wheel >= 0 && wheel < garageCatalog.wheels ? UI_RimDesignRank( garageCatalog.wheel[wheel].key ) : 0;
+}
+
 static qboolean Garage_SetupLocked( int vehicle, const garageSetup_t *s ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
-	return Garage_Locked( v->rank ) || Garage_Locked( v->paint[s->paint].rank );
+	return Garage_Locked( v->rank ) || Garage_Locked( v->paint[s->paint].rank ) || Garage_Locked( Garage_RimRank( s->wheel ) );
 }
 
 static void Garage_SetupValues( int vehicle, const garageSetup_t *s, profile_favorite_car_t *values ) {
@@ -153,7 +158,9 @@ static void Garage_SetupValues( int vehicle, const garageSetup_t *s, profile_fav
 
 static void Garage_RefreshStatus( void ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
-	const garageOption_t *paint = &v->paint[Garage_Setup( s_garage.vehicle )->paint];
+	const garageSetup_t *s = Garage_Setup( s_garage.vehicle );
+	const garageOption_t *paint = &v->paint[s->paint];
+	int rimRank = Garage_RimRank( s->wheel );
 	s_garage.status[0] = '\0';
 	if ( Garage_Locked( v->rank ) ) {
 		Q_strcat( s_garage.status, sizeof( s_garage.status ), va( "%s unlocks at %s.", v->name, Garage_RankName( v->rank ) ) );
@@ -161,6 +168,14 @@ static void Garage_RefreshStatus( void ) {
 	if ( Garage_Locked( paint->rank ) ) {
 		if ( s_garage.status[0] ) Q_strcat( s_garage.status, sizeof( s_garage.status ), " " );
 		Q_strcat( s_garage.status, sizeof( s_garage.status ), va( "%s unlocks at %s.", paint->name, Garage_RankName( paint->rank ) ) );
+	}
+	if ( Garage_Locked( rimRank ) ) {
+		if ( s_garage.status[0] ) Q_strcat( s_garage.status, sizeof( s_garage.status ), " " );
+		Q_strcat( s_garage.status, sizeof( s_garage.status ),
+		          va( "%s unlocks at %s.", garageCatalog.wheel[s->wheel].name, Garage_RankName( rimRank ) ) );
+	}
+	if ( !s_garage.status[0] && UI_DevUnlock()[0] ) {
+		Q_strncpyz( s_garage.status, va( "Developer unlock (%s): every rank is open.", UI_DevUnlock() ), sizeof( s_garage.status ) );
 	}
 }
 
@@ -349,6 +364,8 @@ static void Garage_UseCar( int slot ) {
 	}
 	Garage_SetupValues( f->vehicle, &f->setup, &values );
 	trap_Cvar_Set( "model", va( "%s/%s", values.model, values.skin ) );
+	/* a finish, colour or size set before its rank (older profiles) goes */
+	UI_UnlockRimString( values.rim, values.rim, sizeof( values.rim ) );
 	trap_Cvar_Set( "rim", values.rim );
 	trap_Cvar_Set( "head", values.head );
 	trap_Cvar_Set( "plate", values.plate );
@@ -490,6 +507,7 @@ static const char *Garage_Entry( int picker, int index, qboolean *locked, char *
 		if ( icon ) Garage_PaintIcon( s_garage.vehicle, index, icon, size );
 		return v->paint[index].name;
 	case 2:
+		*locked = Garage_Locked( Garage_RimRank( index ) );
 		if ( icon ) Com_sprintf( icon, size, RALLY_RIM_ICON, garageCatalog.wheel[index].key );
 		return garageCatalog.wheel[index].name;
 	case 3:
