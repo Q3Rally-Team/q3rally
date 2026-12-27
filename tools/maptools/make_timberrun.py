@@ -32,8 +32,12 @@ from __future__ import annotations
 import json
 import math
 import random
+from functools import partial
 from itertools import combinations
 from pathlib import Path
+
+from q3r_mapgen import (Course, HeightField, MapBuilder, Race, ShaderKit, fitted, keyed, plane, runs, smooth)
+from q3r_mapgen import strip as course_strip
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "q3r_timberrun"
@@ -85,11 +89,26 @@ L_FOREST, L_GRAVEL, L_GRASS, L_ROCK, L_CLIFF, L_MUD = range(6)
 FRICTION = {L_FOREST: "dirt", L_GRAVEL: "gravel", L_GRASS: "grass", L_ROCK: "rock", L_CLIFF: "rock",
             L_MUD: "wet"}
 
-PATH, S, TAN, NOR, KAPPA, ZTAB = [], [], [], [], [], []
-CTRL_S = []
-GRID, MAT, LEAVES, LEAFOF, TRIS = {}, {}, [], {}, []
-BRUSHES, GROUPS, ENTITIES, SOLIDS, TRIGGERS = [], {}, [], [], []
+# the shared building blocks (tools/maptools/q3r_mapgen); the lists and dicts
+# below are the objects' own, so the code of this script fills them directly
 BOUNDS = {}
+COURSE = Course(CTRL, SAMPLE)
+MAP = MapBuilder(floor=FLOOR, detail=DETAIL)
+TERRAIN = HeightField(STEP, BOUNDS)
+PATH, S, TAN, NOR, KAPPA, ZTAB = COURSE.path, COURSE.s, COURSE.tan, COURSE.nor, COURSE.kappa, COURSE.ztab
+CTRL_S = COURSE.ctrl_s
+GRID, MAT, LEAVES, LEAFOF, TRIS = TERRAIN.grid, TERRAIN.mat, TERRAIN.leaves, TERRAIN.leafof, TERRAIN.tris
+BRUSHES, GROUPS, ENTITIES, SOLIDS, TRIGGERS = MAP.brushes, MAP.groups, MAP.entities, MAP.solids, MAP.triggers
+(build_path, length, road_z, idx, at, sample_at, heading_deg, road_point, local, speed_profile,
+ hash_path, nearby, leg_nearest, nearest) = (
+    COURSE.build_path, COURSE.length, COURSE.road_z, COURSE.idx, COURSE.at, COURSE.sample_at, COURSE.heading_deg,
+    COURSE.road_point, COURSE.local, COURSE.speed_profile, COURSE.hash_path, COURSE.nearby, COURSE.leg_nearest,
+    COURSE.nearest)
+face, brush, prism, convex, obox, hexa, box, entity = (MAP.face, MAP.brush, MAP.prism, MAP.convex, MAP.obox,
+                                                      MAP.hexa, MAP.box, MAP.entity)
+cell_height, ground = TERRAIN.cell_height, TERRAIN.ground
+boulder = partial(MAP.boulder, ground)
+strip = partial(course_strip, COURSE, MAP)
 SECTIONS = {}       # name -> (first sample, last sample)
 HOLLOW, OPEN = {}, {}               # sample -> depth of the sunken lane; sample -> how open the land is
 FORD = {}                           # sample -> 0..1 how much it belongs to the ford
@@ -99,75 +118,7 @@ PLACED = {}                         # side -> sample -> lateral distance of the 
 CREST_AT = []                       # samples of the crest tops
 
 
-def smooth(a, b, x):
-    t = min(1.0, max(0.0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-
-
-def keyed(keys, f):
-    for (f0, v0), (f1, v1) in zip(keys, keys[1:]):
-        if f <= f1:
-            return v0 + (v1 - v0) * smooth(f0, f1, f)
-    return keys[-1][1]
-
-
 # ---------------------------------------------------------------- course
-
-def build_path():
-    pts2 = [(p[0], p[1]) for p in CTRL]
-    pts = [pts2[0]] + pts2 + [pts2[-1]]
-    dense, marks = [], []
-    for i in range(1, len(pts) - 2):
-        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-        marks.append(len(dense))
-        n = max(4, int(math.dist(p1, p2) / 8))
-        for k in range(n):
-            t = k / n
-            dense.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t
-                                      + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
-                                      + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3)
-                               for j in range(2)))
-    marks.append(len(dense))
-    dense.append(pts2[-1])
-    # arc length of the dense polyline, the control points' positions on it
-    acc_d = [0.0]
-    for a, b in zip(dense, dense[1:]):
-        acc_d.append(acc_d[-1] + math.dist(a, b))
-    CTRL_S.extend(acc_d[m] for m in marks)
-    PATH.append(dense[0])
-    acc = 0.0
-    for a, b in zip(dense, dense[1:]):
-        seg = math.dist(a, b)
-        while acc + seg >= SAMPLE:
-            t = (SAMPLE - acc) / seg
-            a = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-            seg = math.dist(a, b)
-            PATH.append(a)
-            acc = 0.0
-        acc += seg
-    n = len(PATH)
-    for i, p in enumerate(PATH):
-        S.append(i * SAMPLE)
-        q0, q1 = PATH[max(0, i - 1)], PATH[min(n - 1, i + 1)]
-        d = math.dist(q0, q1)
-        t = ((q1[0] - q0[0]) / d, (q1[1] - q0[1]) / d)
-        TAN.append(t)
-        NOR.append((-t[1], t[0]))                     # left of the driving direction
-    heading = [math.atan2(t[1], t[0]) for t in TAN]
-    raw = []
-    for i in range(n):
-        a, b = heading[max(0, i - 1)], heading[min(n - 1, i + 1)]
-        db = (b - a + math.pi) % (2 * math.pi) - math.pi
-        raw.append(db / (2 * SAMPLE))
-    w = 8
-    for i in range(n):
-        part = raw[max(0, i - w): i + w + 1]
-        KAPPA.append(sum(part) / len(part))
-
-
-def length():
-    return S[-1]
-
 
 def frac(s):
     """Position as a fraction of the course without the run-out (1 = the old
@@ -177,6 +128,9 @@ def frac(s):
 
 def half_width(s):
     return keyed(HALF_WIDTH, frac(s))
+
+
+COURSE.half_width = half_width      # the course uses this map's own
 
 
 def foot(t):
@@ -226,28 +180,12 @@ def build_profile():
         CREST_AT.append(top)
 
 
-def road_z(s):
-    n = len(PATH)
-    u = min(n - 1.0, max(0.0, s / SAMPLE))
-    i = min(n - 2, int(u))
-    t = u - i
-    return ZTAB[i] * (1 - t) + ZTAB[i + 1] * t
-
-
-
-
 def bank(i):
     """Cross fall in the bends; none in the ford (the water is level)."""
     return max(-0.08, min(0.08, -120 * KAPPA[i])) * (1 - FORD.get(i, 0.0))
 
 
-def idx(i):
-    return max(0, min(len(PATH) - 1, i))
-
-
-def sample_at(x, y):
-    """Nearest sample to a point (used to find the sections from the control points)."""
-    return min(range(len(PATH)), key=lambda i: (PATH[i][0] - x) ** 2 + (PATH[i][1] - y) ** 2)
+COURSE.bank = bank      # the course uses this map's own
 
 
 def sections():
@@ -268,56 +206,7 @@ def sections():
 
 # ---------------------------------------------------------------- spatial lookups
 
-BUCKET = 512
-HASH = {}
-
-
-def hash_path():
-    for i, (x, y) in enumerate(PATH):
-        HASH.setdefault((int(x // BUCKET), int(y // BUCKET)), []).append(i)
-
-
-def nearby(x, y, radius):
-    r = int(radius // BUCKET) + 1
-    bx, by = int(x // BUCKET), int(y // BUCKET)
-    for gx in range(bx - r, bx + r + 1):
-        for gy in range(by - r, by + r + 1):
-            yield from HASH.get((gx, gy), ())
-
-
-def leg_nearest(x, y, radius):
-    """The closest centre line sample of every part of the course in reach."""
-    cand = sorted(i for i in nearby(x, y, radius)
-                  if abs(x - PATH[i][0]) <= radius and abs(y - PATH[i][1]) <= radius)
-    groups, prev = [], -10
-    for i in cand:
-        if i - prev > 2:
-            groups.append([])
-        groups[-1].append(i)
-        prev = i
-    return [min(g, key=lambda i: (x - PATH[i][0]) ** 2 + (y - PATH[i][1]) ** 2) for g in groups]
-
-
-def nearest(x, y, radius=2000):
-    best, bi = 1e18, 0
-    for i in nearby(x, y, radius):
-        d = (x - PATH[i][0]) ** 2 + (y - PATH[i][1]) ** 2
-        if d < best:
-            best, bi = d, i
-    return math.sqrt(best), bi
-
-
-def local(i, x, y):
-    """Continuous position along the course, signed lateral offset (left +).
-    Beyond the ends the road ends in a round head."""
-    px, py = PATH[i]
-    dx, dy = x - px, y - py
-    along = dx * TAN[i][0] + dy * TAN[i][1]
-    lat = dx * NOR[i][0] + dy * NOR[i][1]
-    if (i == 0 and along < 0) or (i == len(PATH) - 1 and along > 0):
-        return S[i], math.copysign(math.hypot(lat, along), lat or 1)
-    s = S[i] + max(-SAMPLE / 2, min(SAMPLE / 2, along))
-    return s, lat
+HASH = COURSE.hash
 
 
 # ---------------------------------------------------------------- landscape
@@ -524,207 +413,7 @@ def build_terrain():
             prism(tri, TEX + "t_" + major, group=major)
 
 
-def cell_height(x0, y0, size, diag, x, y):
-    u, v = (x - x0) / size, (y - y0) / size
-    a, b = GRID[x0, y0], GRID[x0 + size, y0]
-    c, d = GRID[x0 + size, y0 + size], GRID[x0, y0 + size]
-    if diag == "ac":
-        if v <= u:
-            return a + (b - a) * u + (c - b) * v
-        return a + (c - d) * u + (d - a) * v
-    if u + v <= 1:
-        return a + (b - a) * u + (d - a) * v
-    return c + (d - c) * (1 - u) + (b - c) * (1 - v)
-
-
-def ground(x, y):
-    fx = BOUNDS["x0"] + math.floor((x - BOUNDS["x0"]) / STEP) * STEP
-    fy = BOUNDS["y0"] + math.floor((y - BOUNDS["y0"]) / STEP) * STEP
-    lx, ly, size, diag = LEAFOF[fx, fy]
-    return cell_height(lx, ly, size, diag, x, y)
-
-
 # ---------------------------------------------------------------- brushes
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def plane(normal, point):
-    up = (1, 0, 0) if abs(normal[0]) < 1e-9 and abs(normal[1]) < 1e-9 else (0, 0, 1)
-    t1 = cross(up, normal)
-    t2 = cross(normal, t1)
-    size = max(abs(c) for c in t1 + t2)
-    return (point, tuple(p + c * 128 / size for p, c in zip(point, t2)),
-            tuple(p + c * 128 / size for p, c in zip(point, t1)))
-
-
-def num(v):
-    s = f"{v:.4f}".rstrip("0").rstrip(".")
-    return s if s not in ("", "-0") else "0"
-
-
-def face(points, material, scale=0.5, detail=True, tex=None):
-    """tex: (x offset, y offset, x scale, y scale) instead of the plain scale."""
-    p = " ".join("( %s )" % " ".join(num(v) for v in xyz) for xyz in points)
-    xo, yo, ss, ts = tex or (0, 0, scale, scale)
-    return f"{p} {material} {num(xo)} {num(yo)} 0 {num(ss)} {num(ts)} {DETAIL if detail else 0} 0 0"
-
-
-def brush(faces, group=None):
-    text = "{\n" + "\n".join(faces) + "\n}"
-    (BRUSHES if group is None else GROUPS.setdefault(group, [])).append(text)
-
-
-def prism(vertices, material, group=None):
-    a, b, c = vertices
-    faces = [face((a, c, b), material, scale=1),
-             face(plane((0, 0, -1), (0, 0, FLOOR)), "common/caulk")]
-    for p, q in ((a, b), (b, c), (c, a)):
-        faces.append(face(((p[0], p[1], FLOOR), p, q), "common/caulk"))
-    brush(faces, group)
-
-
-def polytope(planes):
-    eq = [(n, sum(a * b for a, b in zip(n, p))) for n, p in planes]
-    out = []
-    for i in range(len(eq)):
-        for j in range(i + 1, len(eq)):
-            for k in range(j + 1, len(eq)):
-                (n1, d1), (n2, d2), (n3, d3) = eq[i], eq[j], eq[k]
-                c23, c31, c12 = cross(n2, n3), cross(n3, n1), cross(n1, n2)
-                det = sum(a * b for a, b in zip(n1, c23))
-                if abs(det) < 1e-9:
-                    continue
-                p = tuple((d1 * c23[m] + d2 * c31[m] + d3 * c12[m]) / det for m in range(3))
-                if all(sum(a * b for a, b in zip(n, p)) <= d + 0.01 for n, d in eq):
-                    out.append(p)
-    return out
-
-
-def convex(planes, solid=True, scale=0.5, detail=True):
-    """(outward normal, point, material[, texture fit]) planes."""
-    brush([face(plane(q[0], q[1]), q[2], scale=scale, detail=detail, tex=q[3] if len(q) > 3 else None)
-           for q in planes])
-    if solid:
-        corners = polytope([(q[0], q[1]) for q in planes])
-        if corners:
-            SOLIDS.append((tuple(min(c[i] for c in corners) for i in range(3)),
-                           tuple(max(c[i] for c in corners) for i in range(3))))
-
-
-def obox(cx, cy, t, along, across, z0, z1, mat, side=None, solid=True, top=None, bottom=None, scale=0.5):
-    """Box turned to the direction t (unit), centred on cx, cy."""
-    n = (-t[1], t[0])
-    side = side or mat
-    convex([((t[0], t[1], 0), (cx + t[0] * along, cy + t[1] * along, z0), side),
-            ((-t[0], -t[1], 0), (cx - t[0] * along, cy - t[1] * along, z0), side),
-            ((n[0], n[1], 0), (cx + n[0] * across, cy + n[1] * across, z0), mat),
-            ((-n[0], -n[1], 0), (cx - n[0] * across, cy - n[1] * across, z0), mat),
-            ((0, 0, 1), (cx, cy, z1), top or side), ((0, 0, -1), (cx, cy, z0), bottom or side)],
-           solid=solid, scale=scale)
-
-
-def hexa(corners, mats, solid=True, scale=0.5, texfit=None):
-    """Convex 8-corner block: corners 0-3 one end (ring order), 4-7 the other.
-    mats: one material or a dict per face index (0 end a, 1 end b, 2-5 sides).
-    texfit: face index -> (x offset, y offset, x scale, y scale)."""
-    c = [sum(p[i] for p in corners) / 8 for i in range(3)]
-    quads = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
-    planes = []
-    for k, q in enumerate(quads):
-        p0, p1, p2 = corners[q[0]], corners[q[1]], corners[q[2]]
-        n = cross(tuple(b - a for a, b in zip(p0, p1)), tuple(b - a for a, b in zip(p0, p2)))
-        if sum(nc * (pc - cc) for nc, pc, cc in zip(n, p0, c)) < 0:
-            n = tuple(-v for v in n)
-        m = mats.get(k, mats.get("default")) if isinstance(mats, dict) else mats
-        planes.append((n, p0, m, (texfit or {}).get(k)))
-    convex(planes, solid=solid, scale=scale)
-
-
-def strip(i0, i1, lat0, lat1, z0, z1, mats, step=2, follow=True, solid=True, scale=0.5):
-    """Blocks along the centre line from sample i0 to i1, lateral lat0..lat1
-    (left +; either may be a function of the sample, so the block follows a
-    changing road width). follow: heights relative to the road surface."""
-    for k in range(i0, i1, step):
-        a, b = idx(k), idx(min(k + step, i1))
-        if a == b:
-            continue
-        corners = []
-        for j in (a, b):
-            (px, py), n = PATH[j], NOR[j]
-            l0 = lat0(j) if callable(lat0) else lat0
-            l1 = lat1(j) if callable(lat1) else lat1
-            for lat, z in ((l0, z0), (l1, z0), (l1, z1), (l0, z1)):
-                zz = z + (road_z(S[j]) + bank(j) * lat if follow else 0)
-                corners.append((px + n[0] * lat, py + n[1] * lat, zz))
-        hexa(corners, mats, solid=solid, scale=scale)
-
-
-def boulder(x, y, radius, tall, seed, mat):
-    z0 = min(ground(x + dx, y + dy) for dx in (-radius, 0, radius) for dy in (-radius, 0, radius))
-    centre = (x, y, z0)
-    planes = [((0, 0, -1), (x, y, z0 - 24), mat), ((0, 0, 1), (x, y, z0 + tall), mat)]
-    rnd = abs(math.sin(seed * 12.9898) * 43758.5453) % 233280
-    for k in range(14):
-        rnd = (rnd * 9301 + 49297) % 233280
-        jitter = rnd / 233280
-        if k < 7:
-            azimuth = (k + 0.4 * jitter) * 2 * math.pi / 7 + seed
-            elevation = math.radians(4 + 10 * jitter)
-            reach = radius * (0.85 + 0.25 * jitter)
-        else:
-            azimuth = (k - 7 + 0.5 * jitter) * 2 * math.pi / 7 + seed + 0.3
-            elevation = math.radians(30 + 30 * ((k * 7 + int(seed * 3)) % 5) / 4)
-            reach = radius * (0.7 + 0.25 * jitter)
-        n = (math.cos(azimuth) * math.cos(elevation), math.sin(azimuth) * math.cos(elevation), math.sin(elevation))
-        reach = reach * (1 - n[2]) + tall * 0.92 * n[2]
-        planes.append((n, tuple(c + nc * reach for c, nc in zip(centre, n)), mat))
-    convex(planes)
-
-
-def box(lo, hi, material, collision=True, faces=None, scale=0.5):
-    x1, y1, z1 = lo
-    x2, y2, z2 = hi
-    assert x2 > x1 and y2 > y1 and z2 > z1, (lo, hi)
-    keys = ("bot", "top", "-x", "+x", "-y", "+y")
-    normals = ((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
-    points = ((x1, y1, z1), (x2, y2, z2), (x1, y1, z1), (x2, y2, z2), (x1, y1, z1), (x2, y2, z2))
-    brush([face(plane(n, p), (faces or {}).get(k, material), scale=scale) for k, n, p in zip(keys, normals, points)])
-    if collision:
-        SOLIDS.append((lo, hi))
-
-
-def entity(classname, x, y, z, **keys):
-    fields = {"classname": classname, "origin": f"{round(x)} {round(y)} {round(z)}", **keys}
-    ENTITIES.append(fields)
-    return fields
-
-
-def heading_deg(i):
-    return math.degrees(math.atan2(TAN[i][1], TAN[i][0])) % 360
-
-
-def road_point(i, lat=0.0):
-    (px, py), n = PATH[i], NOR[i]
-    x, y = px + n[0] * lat, py + n[1] * lat
-    return x, y, road_z(S[i]) + bank(i) * lat
-
-
-def at(s):
-    return idx(int(round(s / SAMPLE)))
-
-
-def runs(indices):
-    """Consecutive runs of sample numbers."""
-    out = []
-    for i in sorted(indices):
-        if out and i == out[-1][1] + 1:
-            out[-1][1] = i
-        else:
-            out.append([i, i])
-    return out
-
 
 LAND_GAP = 130      # verge between the road shoulder and the invisible wall
 
@@ -792,166 +481,19 @@ def corridor():
 
 # ---------------------------------------------------------------- course objects
 
-def trigger(classname, i, number=None, target=None):
-    """Thin trigger across the road; it must not reach a neighbouring leg."""
-    (px, py), t, n = PATH[i], TAN[i], NOR[i]
-    hw = half_width(S[i])
-    z = road_z(S[i])
-    reach = hw + 200
-    for j in nearby(px, py, 1400):
-        if abs(j - i) * SAMPLE > 1500:
-            dlat = (PATH[j][0] - px) * n[0] + (PATH[j][1] - py) * n[1]
-            dalong = (PATH[j][0] - px) * t[0] + (PATH[j][1] - py) * t[1]
-            if abs(dalong) < half_width(S[j]) + 80:
-                reach = min(reach, abs(dlat) - half_width(S[j]) - 40)
-    reach = max(reach, hw + 40)
-    keys = {"classname": classname}
-    if number is not None:
-        keys["number"] = str(number)
-    if target:
-        keys["target"] = target
-    tex = "common/checkpoint" if classname == "rally_checkpoint" else "common/startfinish"
-    planes = [((t[0], t[1], 0), (px + t[0] * 24, py + t[1] * 24, z), tex),
-              ((-t[0], -t[1], 0), (px - t[0] * 24, py - t[1] * 24, z), tex),
-              ((n[0], n[1], 0), (px + n[0] * reach, py + n[1] * reach, z), tex),
-              ((-n[0], -n[1], 0), (px - n[0] * reach, py - n[1] * reach, z), tex),
-              ((0, 0, 1), (px, py, z + 400), tex),
-              ((0, 0, -1), (px, py, z - 100), tex)]
-    body = "\n".join(face(plane(nn, p), m, detail=False) for nn, p, m in planes)
-    TRIGGERS.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in keys.items()) + "\n{\n" + body + "\n}\n}")
-    if target:
-        x, y, zz = road_point(i)
-        entity("info_notnull", x, y, zz + 40, targetname=target, angle=f"{heading_deg(i):.0f}")
-    return reach
-
-
-CHECKPOINTS = []
 ROUTE_TOL = 64          # how far the bot route (Bezier between checkpoints) may stray from the centre line
 ROUTE_SPAN = 64         # at most this many samples between two checkpoints
 HANDLE_MAX = 900        # longest Bezier handle (it is shared by the segments either side)
 
 
-def bez_point(i):
-    x, y, z = road_point(i)
-    return (x, y, z + 40)            # same as the info_notnull target the trigger moves to
+RACE = Race(COURSE, MAP, NAME, ROOT, START_AT, FINISH_AT, route_tol=ROUTE_TOL, route_span=ROUTE_SPAN,
+            handle_max=HANDLE_MAX, bounds=BOUNDS)
+CHECKPOINTS, ROUTE = RACE.checkpoints, RACE.route
+bez_point, bez_handle, bez_error, plan_checkpoints = (RACE.bez_point, RACE.bez_handle, RACE.bez_error,
+                                                     RACE.plan_checkpoints)
+trigger, course, write_bpd, write_route = RACE.trigger, RACE.build_course, RACE.write_bpd, RACE.write_route
 
 
-def bez_handle(i, length):
-    """Handle along the road at sample i (3D: it follows the gradient)."""
-    j0, j1 = idx(i - 1), idx(i + 1)
-    dz = (road_z(S[j1]) - road_z(S[j0])) / max(1.0, S[j1] - S[j0])
-    return (TAN[i][0] * length, TAN[i][1] * length, dz * length)
-
-
-def bez_error(a, b, ha, hb):
-    """Largest gap between the cubic a..b (handles ha out of a, hb into b, as
-    g_race_route.c builds it) and the centre line between the two samples."""
-    import numpy as np
-    p0, p3 = np.array(bez_point(a)[:2]), np.array(bez_point(b)[:2])
-    c1, c2 = p0 + np.array(ha[:2]), p3 - np.array(hb[:2])
-    n = max(24, (b - a) * 2)
-    t = np.linspace(0, 1, n)[:, None]
-    curve = ((1 - t) ** 3) * p0 + 3 * t * (1 - t) ** 2 * c1 + 3 * t * t * (1 - t) * c2 + t ** 3 * p3
-    line = np.array(PATH[a:b + 1])
-    d = np.sqrt(((curve[:, None, :] - line[None, :, :]) ** 2).sum(-1))
-    return max(d.min(1).max(), d.min(0).max())
-
-
-def plan_checkpoints(i0, i1):
-    """Checkpoints where the bot route needs them: from the start line on, each
-    one as far along as a single cubic (the BPD segment the bots drive) still
-    follows the road within ROUTE_TOL. Returns [(sample, handle length)] and
-    keeps the handles for write_bpd()."""
-    def straight(a, b):
-        pa, pb = bez_point(a), bez_point(b)
-        return tuple((q - p) / 3 for p, q in zip(pa, pb))
-    def candidates(prev, hprev):
-        cands = []
-        for j in range(prev + 6, min(i1 - 6, prev + ROUTE_SPAN) + 1, 2):
-            chord = math.dist(bez_point(prev)[:2], bez_point(j)[:2])
-            ho = straight(prev, j) if hprev is None else hprev
-            for f in (0.15, 0.22, 0.3, 0.36, 0.42, 0.5, 0.6):
-                length_j = min(chord * f, HANDLE_MAX)
-                hj = bez_handle(j, length_j)
-                if bez_error(prev, j, ho, hj) <= ROUTE_TOL:
-                    cands.append((j, length_j, hj))
-                    break
-        return sorted(cands, key=lambda c: -c[0])
-
-    def finishes(prev, hprev):
-        h_out = straight(prev, i1) if hprev is None else hprev
-        return i1 - prev <= ROUTE_SPAN and bez_error(prev, i1, h_out, straight(prev, i1)) <= ROUTE_TOL
-
-    # depth first, farthest checkpoint first; back up when a handle leaves no way on
-    stack = [(i0, None, candidates(i0, None))]
-    chosen = []
-    while True:
-        prev, hprev, cands = stack[-1]
-        if finishes(prev, hprev):
-            break
-        if not cands:
-            stack.pop()
-            if not stack:
-                raise SystemExit("no checkpoint plan fits the road")
-            chosen.pop()
-            continue
-        j, length_j, hj = cands.pop(0)
-        chosen.append((j, length_j, hj))
-        stack.append((j, hj, candidates(j, hj)))
-    ROUTE.extend((j, hj) for j, _, hj in chosen)
-    return [(j, length_j) for j, length_j, _ in chosen]
-
-
-ROUTE = []      # (sample, handle) per checkpoint, for the .bpd
-
-
-def write_bpd():
-    """maps/<name>.bpd: checkpoint number : point : handle (see g_rally_tools.c)."""
-    lines = []
-    for k, (i, h) in enumerate(ROUTE, 1):
-        p = bez_point(i)
-        lines.append(f"{k} : {p[0]:.3f} {p[1]:.3f} {p[2]:.3f} : {h[0]:.3f} {h[1]:.3f} {h[2]:.3f}")
-    target = ROOT / "baseq3r" / "maps" / f"{NAME}.bpd"
-    target.write_text("\n".join(lines) + "\n", encoding="ascii")
-
-
-def course():
-    """Start, checkpoints (one per section, more on long ones), finish, grid."""
-    L = length()
-    i0, i1 = at(START_AT), at(L - FINISH_AT)
-    BOUNDS.update(i_start=i0, i_finish=i1)
-    trigger("rally_start", i0, target="start")
-    for k, (i, h) in enumerate(plan_checkpoints(i0, i1), 1):
-        reach = trigger("rally_checkpoint", i, number=k, target=f"cp{k}")
-        CHECKPOINTS.append({"number": k, "sample": i, "fraction": round(i / len(PATH), 3),
-                            "half_reach": round(reach), "handle": round(h)})
-    trigger("rally_finish", i1, target="finish")
-    # start grid: 4 rows of 2, staggered, behind the line
-    for row in range(4):
-        for col, lat in enumerate((-110, 110)):
-            j = idx(i0 - int((170 + row * 180 + col * 90) / SAMPLE))
-            x, y, z = road_point(j, lat)
-            entity("info_player_start", x, y, z + 48, angle=f"{heading_deg(j):.0f}")
-    j = idx(i0 - int(880 / SAMPLE))
-    x, y, z = road_point(j)
-    entity("info_player_deathmatch", x, y, z + 48, angle=f"{heading_deg(j):.0f}")
-
-
-BASE_AXES = (((0, 0, 1), (1, 0, 0), (0, -1, 0)), ((0, 0, -1), (1, 0, 0), (0, -1, 0)),
-             ((1, 0, 0), (0, 1, 0), (0, 0, -1)), ((-1, 0, 0), (0, 1, 0), (0, 0, -1)),
-             ((0, 1, 0), (1, 0, 0), (0, 0, -1)), ((0, -1, 0), (1, 0, 0), (0, 0, -1)))
-
-
-def fitted(normal, left, top_z, width, height, img_w, img_h):
-    """Shift/scale of the Q3 axial texture projection that fits an image
-    unmirrored onto an upright face of any yaw."""
-    best = max(BASE_AXES, key=lambda b: sum(x * y for x, y in zip(normal, b[0])))
-    sv = best[1]
-    right = (-normal[1], normal[0], 0.0)
-    ss = width * sum(x * y for x, y in zip(right, sv)) / img_w
-    dl = sum(x * y for x, y in zip(left, sv))
-    ts = height / img_h
-    return (-dl / ss) % img_w, (top_z / ts) % img_h, ss, ts
 
 
 GANTRY_TOWER = 36         # tower centre beyond the road edge
@@ -2027,45 +1569,9 @@ PARENTS = (("dirt", ("surfaceparm SURF_DIRT",), 0), ("gravel", ("surfaceparm SUR
 TINT = {"forest": "\t\trgbGen const ( 0.95 0.90 0.84 )", "gravel": "\t\trgbGen const ( 0.92 0.88 0.80 )",
         "grass": "\t\trgbGen const ( 0.86 0.82 0.62 )", "rock": "\t\trgbGen const ( 0.80 0.78 0.74 )",
         "cliff": "\t\trgbGen const ( 0.76 0.74 0.70 )", "mud": "\t\trgbGen const ( 0.62 0.56 0.48 )"}
-
-
-def tcgen(layer):
-    name, _, tile = LAYER_TEX[layer]
-    k = 1.0 / tile
-    if name == "cliff":
-        return f"\t\ttcGen vector ( {0.71 * k:.7f} {0.71 * k:.7f} 0 ) ( 0 0 {k:.7f} )"
-    return f"\t\ttcGen vector ( {k:.7f} 0 0 ) ( 0 {k:.7f} 0 )"
-
-
-def stage(layer, blend):
-    lines = ["\t{", f"\t\tmap {LAYER_TEX[layer][1]}"]
-    if blend:
-        lines += ["\t\tblendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA", "\t\talphaGen vertex"]
-    return lines + [tcgen(layer), TINT.get(LAYER_TEX[layer][0], "\t\trgbGen identity"), "\t}"]
-
-
-def tail():
-    return ["\t{", f"\t\tmap textures/{TEX}macro.jpg", "\t\tblendFunc GL_DST_COLOR GL_SRC_COLOR",
-            "\t\ttcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )", "\t\trgbGen identity", "\t}",
-            "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}"]
-
-
-def lit(name, image, extra=(), tex_extra=()):
-    rg = [] if any("rgbGen" in s for s in tex_extra) else ["\t\trgbGen identity"]
-    return [f"textures/{TEX}{name}", "{", f"\tqer_editorimage {image}", *extra, "\t{", f"\t\tmap {image}",
-            *tex_extra, *rg, "\t}", "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO",
-            "\t\trgbGen identity", "\t}", "}", ""]
-
-
-def tinted(name, image, rgb, extra=()):
-    return lit(name, image, extra, (f"\t\trgbGen const ( {rgb[0]:.2f} {rgb[1]:.2f} {rgb[2]:.2f} )",))
-
-
-def glow(name, rgb, light):
-    return [f"textures/{TEX}{name}", "{", "\tqer_editorimage textures/q3r_signage/white.jpg", "\tsurfaceparm nomarks",
-            "\tsurfaceparm nolightmap", "\tsurfaceparm nonsolid", f"\tq3map_surfacelight {light}",
-            f"\tq3map_lightRGB {rgb[0]} {rgb[1]} {rgb[2]}", "\t{", "\t\tmap textures/q3r_signage/white.jpg",
-            f"\t\trgbGen const ( {rgb[0]} {rgb[1]} {rgb[2]} )", "\t}", "}", ""]
+SHADERS = ShaderKit(TEX, LAYER_TEX, TINT)
+lit, glow, tail, tinted, stage, tcgen = (SHADERS.lit, SHADERS.glow, SHADERS.tail, SHADERS.tinted, SHADERS.stage,
+                                         SHADERS.tcgen)
 
 
 def write_shader():
@@ -2143,30 +1649,7 @@ def write_textures():
 
 
 
-def index_map():
-    from PIL import Image
-    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
-    w, h = (x1 - x0) // STEP + 1, (y1 - y0) // STEP + 1
-    im = Image.new("L", (w, h))
-    im.putdata([MAT[x0 + i * STEP, y1 - j * STEP] for j in range(h) for i in range(w)])
-    im.save(ROOT / "baseq3r" / "maps" / f"{NAME}_index.pcx")
-
-
 # ---------------------------------------------------------------- checks and output
-
-def speed_profile():
-    vmax, alat, acc, brake = 560.0, 900.0, 160.0, 450.0
-    n = len(PATH)
-    lim = [min(vmax, math.sqrt(alat / max(1e-6, abs(KAPPA[i])))) for i in range(n)]
-    v = lim[:]
-    v[0] = 0.0
-    for i in range(1, n):
-        g = (ZTAB[i] - ZTAB[i - 1]) / SAMPLE
-        v[i] = min(lim[i], math.sqrt(max(0.0, v[i - 1] ** 2 + 2 * (acc - 800 * g) * SAMPLE)))
-    for i in range(n - 2, -1, -1):
-        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * brake * SAMPLE))
-    return v
-
 
 def validate():
     n = len(PATH)
@@ -2256,26 +1739,6 @@ def overview(report):
     (out / "validation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
-def write_route():
-    """Intro camera flight along the course (same format as the recorded routes)."""
-    n = len(PATH)
-    v = speed_profile()
-    lines = ["Q3RALLY_INTRO_ROUTE 1", f"map {NAME}", "track_length 1", "track_reversed 0"]
-    frames, t = [], 0.0
-    target = 20.0
-    total = sum(SAMPLE / max(120.0, v[k]) for k in range(n))
-    for k in range(0, n, 2):
-        x, y, z = road_point(k)
-        j = idx(k + 1)
-        pitch = -math.degrees(math.atan2(ZTAB[j] - ZTAB[k], SAMPLE))
-        frames.append(f"{round(t * 1000)} {x:.3f} {y:.3f} {z + 60:.3f} {pitch:.3f} {heading_deg(k):.3f} 0.000")
-        t += sum(SAMPLE / max(120.0, v[idx(k + m)]) for m in range(2)) * target / total
-    lines.append(f"frames {len(frames)}")
-    out = ROOT / "baseq3r" / "intro_routes"
-    out.mkdir(parents=True, exist_ok=True)
-    (out / f"{NAME}_tl1_rev0.route").write_text("\n".join(lines + frames) + "\n", encoding="ascii")
-
-
 def write_map():
     fields = {"classname": "worldspawn", "message": TITLE, "_ambient": "26", "_minlight": "18",
               "gridsize": "128 128 256", "_blocksize": "1024 1024 4096",
@@ -2320,6 +1783,10 @@ def write_map():
         '}\n'
         , encoding="ascii")
     return target
+
+
+def index_map():
+    TERRAIN.index_map(ROOT / "baseq3r" / "maps" / f"{NAME}_index.pcx")
 
 
 def main():
