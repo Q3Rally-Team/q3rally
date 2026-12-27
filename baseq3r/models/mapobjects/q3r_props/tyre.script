@@ -1,0 +1,11 @@
+rally_scripted_object
+{
+	model "models/mapobjects/q3r_props/tyre.md3"
+	moveable 1
+	mass 8
+	elasticity 0.55
+	health -1
+	mins -8 -8 0
+	maxs 8 8 5.5
+	hitsound "sound/props/tyre_hit.ogg"
+}

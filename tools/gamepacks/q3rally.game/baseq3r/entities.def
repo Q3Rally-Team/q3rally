@@ -2575,8 +2575,16 @@ opens the model browser. Declaring the same classname here shadows that field.
 "health" : hit points; 0 (default) is indestructible, values above 0 are damageable.
 "mins" : minimum network/broadphase and fallback box corner relative to the entity origin; set together with "maxs".
 "maxs" : maximum network/broadphase and fallback box corner relative to the entity origin (without script bounds, defaults are -16 -16 -16 and 16 16 16).
+"hazard" : explosive, oil, bio, poison, fire or none; overrides the script. Explosive props explode when destroyed; the others leak for a few seconds after a hard ram or a hit.
+"hitsound" : sound on car impacts and bounces; overrides the script, "none" is silent.
+"destroysound" : sound when destroyed; overrides the script, "none" is silent.
+"reset_time" : seconds a moved prop rests away from its spot before it is put back (default 20 for dynamic props, 0 = never).
+"respawn_time" : seconds until a destroyed prop comes back (default 30 when it has health, 0 = never).
 "angle" : yaw orientation of the model.
 -------- NOTES --------
+Ready-made props: rally_prop_* (see ROADSIDE OBJECTS) use the scripts in models/mapobjects.
+Cars ramming a prop with health damage it (faster = more). Props are only put back or
+respawned when no player is within 900 units and the spot is free.
 When Bullet is enabled, the MD3 convex hull is used for prop physics and server traces;
 unsupported/oversized model hulls fall back to mins/maxs. Healthless Bullet props are
 indestructible but react physically to player weapons. Weapon impact scale only affects
@@ -2799,43 +2807,219 @@ Use it where a ball can get but no car can: roofs, gaps, ledges, anything outsid
 
 //ROADSIDE OBJECTS
 
-/*QUAKED rally_misc_cone (1 .5 0) (-6 -6 -7) (6 6 7)
-"model"		selects skin type by path, random by default
-model="models/mapobjects/cones/cone01.md3"*/
+/*
+Ready-made roadside objects. Each rally_prop_* is a rally_scripted_object with
+the template models/mapobjects/<group>/<name>.script; every rally_scripted_object
+key can be set on top (physics, mass, health, sounds, ...). The old rally_misc_*
+names still spawn the matching template.
+-------- KEYS (all optional, override the template) --------
+"angle" : yaw of the object.
+"physics" : "static" or "dynamic".
+"health" : 0 = indestructible; above 0 cars (ramming) and weapons can destroy it.
+"hazard" : explosive, oil, bio, poison, fire or none.
+"hitsound" / "destroysound" : sound played on impacts / when destroyed ("none" = silent).
+"reset_time" : seconds a moved object rests away from its spot before it is put back (default 20 for dynamic objects, 0 = never).
+"respawn_time" : seconds until a destroyed object comes back (default 30 when it has health, 0 = never).
+Objects are only put back or respawned when no player is within 900 units and the spot is free.
+*/
 
-/*QUAKED rally_misc_pylon (1 .5 0) (-4 -4 0) (4 4 32)
-"model"		selects skin type by path, random by default
-model="models/mapobjects/pylons/pylon01.md3"*/
-
-/*QUAKED rally_misc_barreloil (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_oil.md3"*/
-
-/*QUAKED rally_misc_barrelexp (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_exp.md3"*/
-
-/*QUAKED rally_misc_barrelbio (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_bio.md3"*/
-
-/*QUAKED rally_misc_barrelpoison (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_psn.md3"*/
-
-/*QUAKED rally_misc_barrelq3r (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_q3r.md3"*/
-
-/*QUAKED rally_misc_barrel311 (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_311.md3"*/
-
-/*QUAKED rally_misc_barreldef (1 .5 0) (-8 -8 -13) (8 8 13)
-model="models/mapobjects/barrels/b_default.md3"*/
-
-/*QUAKED rally_misc_barrel01 (1 .5 0) (-10 -10 -13) (10 10 13)
+/*QUAKED rally_prop_barrel01 (1 .5 0) (-10 -10 -13) (10 10 13)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel01.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
 model="models/mapobjects/barrels/barrel01.md3"*/
 
-/*QUAKED rally_misc_barrel02 (1 .5 0) (-10 -10 -13) (10 10 21)
+/*QUAKED rally_prop_barrel02 (1 .5 0) (-10 -10 -13) (10 10 21)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel02.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
 model="models/mapobjects/barrels/barrel02.md3"*/
 
-/*QUAKED rally_misc_barrel03 (1 .5 0) (-10 -10 -16) (10 10 18)
+/*QUAKED rally_prop_barrel03 (1 .5 0) (-10.5 -10.5 -16) (10.5 10.5 18)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel03.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
 model="models/mapobjects/barrels/barrel03.md3"*/
+
+/*QUAKED rally_prop_barrel_311 (1 .5 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel_311.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_311.md3"*/
+
+/*QUAKED rally_prop_barrel_def (1 .5 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel_def.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_default.md3"*/
+
+/*QUAKED rally_prop_barrel_q3r (1 .5 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 20 kg. Indestructible.
+Template: models/mapobjects/barrels/barrel_q3r.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_q3r.md3"*/
+
+/*QUAKED rally_prop_barrel_exp (1 .3 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 200 kg. Health 30: ramming or weapons destroy it; it comes back after respawn_time. Explodes when destroyed (a hard ram or a few hits): area damage, burning fuel, sets off other explosive barrels nearby.
+Template: models/mapobjects/barrels/barrel_exp.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_exp.md3"*/
+
+/*QUAKED rally_prop_barrel_oil (1 .3 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 200 kg. Indestructible. Leaks oil for a few seconds after a hard ram or a hit; leaves a slippery trail when it rolls.
+Template: models/mapobjects/barrels/barrel_oil.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_oil.md3"*/
+
+/*QUAKED rally_prop_barrel_bio (1 .3 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 200 kg. Indestructible. Leaks a radiation pool for a few seconds after a hard ram or a hit; the pool hurts.
+Template: models/mapobjects/barrels/barrel_bio.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_bio.md3"*/
+
+/*QUAKED rally_prop_barrel_poison (1 .3 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 200 kg. Indestructible. Releases a poison cloud for a few seconds after a hard ram or a hit.
+Template: models/mapobjects/barrels/barrel_poison.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_psn.md3"*/
+
+/*QUAKED rally_prop_barrel_flame (1 .3 0) (-8.5 -8.5 -13) (8.5 8.5 13)
+Dynamic, 200 kg. Indestructible. Spills burning fuel for a few seconds after a hard ram or a hit.
+Template: models/mapobjects/barrels/barrel_flame.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/barrels/b_flame.md3"*/
+
+/*QUAKED rally_prop_cone01 (1 .5 0) (-6 -6 -7.5) (6 6 7.5)
+Dynamic, 1 kg. Indestructible.
+Template: models/mapobjects/cones/cone01.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cones/cone01.md3"*/
+
+/*QUAKED rally_prop_cone02 (1 .5 0) (-6 -6 -7.5) (6 6 7.5)
+Dynamic, 1 kg. Indestructible.
+Template: models/mapobjects/cones/cone02.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cones/cone02.md3"*/
+
+/*QUAKED rally_prop_cone03 (1 .5 0) (-6 -6 -7.5) (6 6 7.5)
+Dynamic, 1 kg. Indestructible.
+Template: models/mapobjects/cones/cone03.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cones/cone03.md3"*/
+
+/*QUAKED rally_prop_cone04 (1 .5 0) (-6 -6 -7.5) (6 6 7.5)
+Dynamic, 1 kg. Indestructible.
+Template: models/mapobjects/cones/cone04.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cones/cone04.md3"*/
+
+/*QUAKED rally_prop_cone05 (1 .5 0) (-6 -6 -7.5) (6 6 7.5)
+Dynamic, 1 kg. Indestructible.
+Template: models/mapobjects/cones/cone05.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cones/cone05.md3"*/
+
+/*QUAKED rally_prop_pylon01 (1 .5 0) (-2 -2 0) (2 2 28)
+Static. Indestructible.
+Template: models/mapobjects/pylons/pylon01.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/pylons/pylon01.md3"*/
+
+/*QUAKED rally_prop_pylon02 (1 .5 0) (-2 -2 0) (2 2 28)
+Static. Indestructible.
+Template: models/mapobjects/pylons/pylon02.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/pylons/pylon02.md3"*/
+
+/*QUAKED rally_prop_pylon03 (1 .5 0) (-2 -2 0) (2 2 28)
+Dynamic, 40 kg. Health 60: ramming or weapons destroy it; it comes back after respawn_time.
+Template: models/mapobjects/pylons/pylon03.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/pylons/pylon03.md3"*/
+
+/*QUAKED rally_prop_pylon04 (1 .5 0) (-2 -2 0) (2 2 28)
+Static. Indestructible.
+Template: models/mapobjects/pylons/pylon04.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/pylons/pylon04.md3"*/
+
+/*QUAKED rally_prop_pylon_movable (1 .5 0) (-2 -2 0) (2 2 28)
+Dynamic, 40 kg. Health 60: ramming or weapons destroy it; it comes back after respawn_time.
+Template: models/mapobjects/pylons/pylon_movable.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/pylons/pylon03.md3"*/
+
+/*QUAKED rally_prop_woodpole (1 .5 0) (-4.5 -5.5 0) (4.5 5.5 230)
+Static. Health 10: ramming or weapons destroy it; it comes back after respawn_time.
+Template: models/mapobjects/woodpole/polew.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/woodpole/pole.md3"*/
+
+/*QUAKED rally_prop_cactus (1 .5 0) (-18 -5.5 0) (18 5.5 78)
+Dynamic, 40 kg. Indestructible.
+Template: models/mapobjects/cactus/cactus.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/cactus/cactus.md3"*/
+
+/*QUAKED rally_prop_haybale (1 .5 0) (-28 -14 0) (28 14 24)
+Straw bale, 56 x 28 x 24. Dynamic, 350 kg, high friction: soaks up a hit and slides a little.
+Template: models/mapobjects/q3r_props/haybale.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/haybale.md3"*/
+
+/*QUAKED rally_prop_haybale_round (1 .5 0) (-19 -15 0) (19 15 38)
+Round straw bale on its side (axis along y), 38 across. Dynamic, 500 kg, high friction.
+Template: models/mapobjects/q3r_props/haybale_round.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/haybale_round.md3"*/
+
+/*QUAKED rally_prop_tyre (1 .5 0) (-8 -8 0) (8 8 5.5)
+Single tyre lying flat. Dynamic, 8 kg, bouncy.
+Template: models/mapobjects/q3r_props/tyre.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/tyre.md3"*/
+
+/*QUAKED rally_prop_tyrestack (1 .5 0) (-8.4 -8.3 0) (8.4 8.3 22)
+Four stacked tyres, 22 high. Dynamic, 40 kg, bouncy.
+Template: models/mapobjects/q3r_props/tyrestack.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/tyrestack.md3"*/
+
+/*QUAKED rally_prop_tyrestack_painted (1 .5 0) (-8.4 -8.3 0) (8.4 8.3 22)
+Four stacked tyres painted red and white. Dynamic, 40 kg, bouncy.
+Template: models/mapobjects/q3r_props/tyrestack_painted.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/tyrestack_painted.md3"*/
+
+/*QUAKED rally_prop_waterbarrier_red (1 .5 0) (-26 -7 0) (26 7 22)
+Water-filled plastic barrier, red, 52 long along x. Dynamic, 600 kg.
+Template: models/mapobjects/q3r_props/waterbarrier_red.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/waterbarrier_red.md3"*/
+
+/*QUAKED rally_prop_waterbarrier_white (1 .5 0) (-26 -7 0) (26 7 22)
+Water-filled plastic barrier, white, 52 long along x. Dynamic, 600 kg.
+Template: models/mapobjects/q3r_props/waterbarrier_white.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/waterbarrier_white.md3"*/
+
+/*QUAKED rally_prop_chevron_left (1 .5 0) (-6 -10 0) (6 10 34)
+Curve marker, chevrons pointing left; the board faces +x. Dynamic, 12 kg: knocked over when hit.
+Template: models/mapobjects/q3r_props/chevron_left.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/chevron_left.md3"*/
+
+/*QUAKED rally_prop_chevron_right (1 .5 0) (-6 -10 0) (6 10 34)
+Curve marker, chevrons pointing right; the board faces +x. Dynamic, 12 kg: knocked over when hit.
+Template: models/mapobjects/q3r_props/chevron_right.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/chevron_right.md3"*/
+
+/*QUAKED rally_prop_crate (1 .5 0) (-10 -10 0) (10 10 20)
+Wooden crate, 20 cube. Dynamic, 25 kg, health 15: breaks into boards when rammed or shot.
+Template: models/mapobjects/q3r_props/crate.script
+-------- MODEL FOR RADIANT ONLY - DO NOT SET THIS AS A KEY --------
+model="models/mapobjects/q3r_props/crate.md3"*/
 
 
 //=============================================================================

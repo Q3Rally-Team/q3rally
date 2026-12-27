@@ -673,6 +673,9 @@ qboolean G_CallSpawn( gentity_t *ent ) {
 			return qtrue;
 		}
 	}
+	// Q3Rally: ready-made roadside objects (rally_prop_*, legacy rally_misc_*)
+	if ( G_ScriptedObject_SpawnPreset( ent ) )
+		return qtrue;
 	G_Printf ("%s doesn't have a spawn function\n", ent->classname);
 	return qfalse;
 }

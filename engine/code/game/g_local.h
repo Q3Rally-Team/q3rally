@@ -295,6 +295,30 @@ struct gentity_s {
 	int			ballSolidSince;		/* level.time its centre got stuck in solid, 0 = free */
 	int			ballRescueTime;		/* level.time of its last rescue */
 	int			ballDebugLogTime;	/* rate limit for g_autoballDebug */
+	/* scripted props (roadside objects): sounds, hazards, reset */
+	int			propHitSound;		/* sound index played on impacts, 0 = none */
+	int			propDestroySound;	/* sound index played when destroyed, 0 = none */
+	int			propHitSoundTime;	/* no further hit sound before this level.time */
+	int			propContactTime;	/* last car contact (level.time) */
+	float		propContactSoundSpeed;	/* impact speed of the last car hit sound */
+	int			propDamageTime;		/* no further ramming damage before this level.time */
+	vec3_t		propPrevVelocity;	/* last frame, for bounce sounds */
+	int			propLastTouchTime;	/* level.time of the last car or weapon contact */
+	int			propLastAttacker;	/* client that last hit it, -1 = none */
+	int			propHazard;			/* hazard_t released when hit or destroyed */
+	int			propLeakUntil;		/* leaking hazard until this level.time */
+	int			propLeakNext;		/* next hazard drop while leaking */
+	int			propPoisonNext;		/* next poison damage tick while leaking */
+	qboolean	propMoveable;		/* physics mode at spawn (destruction clears moveable) */
+	qboolean	propHomeSet;		/* home captured; it settles once after spawn */
+	qboolean	propHomeSettled;
+	vec3_t		propHome;			/* where the reset puts it back */
+	vec3_t		propHomeAngles;
+	int			propResetMs;		/* back home after resting this long away from it, 0 = never */
+	int			propRespawnMs;		/* destroyed props come back after this, 0 = never */
+	int			propRestSince;		/* level.time since it rests away from home, 0 = not resting */
+	int			propDeadSince;		/* level.time it was destroyed */
+	int			propSpawnTime;		/* level.time it spawned */
 	vec3_t		*collisionHullVerts;
 	int		collisionHullVertCount;
 	vec3_t	collisionHullMins;
@@ -1233,6 +1257,9 @@ void G_ScriptedObject_ApplyWeaponImpact( gentity_t *target, gentity_t *inflictor
 qboolean G_ParseScriptedObject( gentity_t *ent );
 void G_ApplyScriptedObjectMapProperties( gentity_t *ent );
 void G_ScriptedObject_FinishSpawn( gentity_t *ent );
+void G_ScriptedObjects_RunFrame( void );
+void G_ScriptedObject_Disturb( gentity_t *ent, gentity_t *attacker, float strength );
+qboolean G_ScriptedObject_SpawnPreset( gentity_t *ent );
 // END
 
 //

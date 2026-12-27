@@ -3870,6 +3870,7 @@ void G_RunFrame( int levelTime ) {
 	level.time = levelTime;
 	G_RunWeather();
 	G_RallyPhysics_RunFrame();
+	G_ScriptedObjects_RunFrame();
 
 	// get any cvar changes
 	G_UpdateCvars();

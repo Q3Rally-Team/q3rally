@@ -5,7 +5,7 @@ rally_scripted_object
 	mass 1
 	elasticity 0.5
 	health -1
-	mins -4 -4 -8
-	maxs 4 4 8
-	hitsound "sound/plastic/conehit.wav"
+	mins -6 -6 -7.5
+	maxs 6 6 7.5
+	hitsound "sound/plastic/conehit.ogg"
 }

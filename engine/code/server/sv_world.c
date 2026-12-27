@@ -594,6 +594,26 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 
 /*
 ==================
+SV_MergeRallyPhysicsTrace
+
+Combines a Bullet prop trace with the stock result exactly as
+SV_ClipMoveToEntities combines entities: the closer hit wins, and the solid
+flags of both are kept. (A prop the trace merely starts in used to replace
+the whole result, nearer wall hit included.)
+==================
+*/
+static void SV_MergeRallyPhysicsTrace( trace_t *result, const trace_t *bullet ) {
+	qboolean startsolid = result->startsolid || bullet->startsolid;
+	qboolean allsolid = result->allsolid || bullet->allsolid;
+
+	if ( bullet->fraction < result->fraction )
+		*result = *bullet;
+	result->startsolid = startsolid;
+	result->allsolid = allsolid;
+}
+
+/*
+==================
 SV_Trace
 
 Moves the given mins/maxs volume through the world from start to end.
@@ -656,10 +676,8 @@ void SV_Trace( trace_t *results, const vec3_t start, vec3_t mins, vec3_t maxs, c
 	hasBulletTrace = SV_RallyPhysics_Trace( start, mins, maxs, end,
 		passEntityNum, contentmask,
 		capsule && extents[0] == extents[1] && extents[0] == extents[2], &bulletTrace );
-	if ( hasBulletTrace && ( bulletTrace.fraction < clip.trace.fraction ||
-		( bulletTrace.startsolid && !clip.trace.startsolid ) ) ) {
-		clip.trace = bulletTrace;
-	}
+	if ( hasBulletTrace )
+		SV_MergeRallyPhysicsTrace( &clip.trace, &bulletTrace );
 
 	*results = clip.trace;
 }
@@ -729,10 +747,8 @@ void SV_TraceConvex( trace_t *results, const vec3_t start, const vec3_t end,
 	SV_ClipMoveToEntities( &clip );
 	hasBulletTrace = SV_RallyPhysics_Trace( start, worldMins, worldMaxs, end,
 		passEntityNum, contentmask, qfalse, &bulletTrace );
-	if ( hasBulletTrace && ( bulletTrace.fraction < clip.trace.fraction ||
-		( bulletTrace.startsolid && !clip.trace.startsolid ) ) ) {
-		clip.trace = bulletTrace;
-	}
+	if ( hasBulletTrace )
+		SV_MergeRallyPhysicsTrace( &clip.trace, &bulletTrace );
 	*results = clip.trace;
 }
 

@@ -1007,8 +1007,16 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		attacker = &g_entities[ENTITYNUM_WORLD];
 	}
 	if ( targ->s.eType == ET_SCRIPTED ) {
-		G_ScriptedObject_ApplyWeaponImpact( targ, inflictor, attacker, dir,
-			point, damage );
+		/* ramming damage comes with its own contact impulse */
+		if ( mod != MOD_VEHICLE_COLLISION ) {
+			G_ScriptedObject_ApplyWeaponImpact( targ, inflictor, attacker, dir,
+				point, damage );
+			/* a shot or a blast makes a hazard barrel leak; the hazards
+			   themselves (fire, poison, radiation) do not, or a leaking
+			   barrel would keep itself leaking */
+			if ( damage > 0 && mod != MOD_FIRE && mod != MOD_POISON && mod != MOD_BIOHAZARD )
+				G_ScriptedObject_Disturb( targ, attacker, 1000.0f );
+		}
 		if ( targ->maxHealth <= 0 ) {
 			/* Healthless Bullet props react physically but are not destructible. */
 			return;

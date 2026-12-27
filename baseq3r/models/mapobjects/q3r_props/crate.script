@@ -1,0 +1,20 @@
+rally_scripted_object
+{
+	model "models/mapobjects/q3r_props/crate.md3"
+	moveable 1
+	mass 25
+	elasticity 0.3
+	health 15
+	mins -10 -10 0
+	maxs 10 10 20
+	hitsound "sound/props/wood_hit.ogg"
+	destroysound "sound/props/wood_break.ogg"
+	gibs
+	{
+		model "models/mapobjects/q3r_props/crate_plank.md3"
+		model "models/mapobjects/q3r_props/crate_plank_broken.md3"
+		model "models/mapobjects/q3r_props/crate_plank.md3"
+		model "models/mapobjects/q3r_props/crate_splinter.md3"
+		model "models/mapobjects/q3r_props/crate_splinter.md3"
+	}
+}

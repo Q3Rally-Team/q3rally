@@ -5,7 +5,8 @@ rally_scripted_object
 	mass 200
 	elasticity 0.6
 	health 10
-	mins -6 -6 -16
-	maxs 6 6 16
-	hitsound "sound/plastic/plastichit.wav"
+	mins -4.5 -5.5 0
+	maxs 4.5 5.5 230
+	hitsound "sound/autoball/hit_hard.ogg"
+	destroysound "sound/autoball/hit_hard.ogg"
 }

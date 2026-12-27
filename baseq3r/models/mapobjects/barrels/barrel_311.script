@@ -5,7 +5,7 @@ rally_scripted_object
 	mass 20
 	elasticity 0.6
 	health -1
-	mins -8 -8 -13
-	maxs 8 8 13
-	hitsound "sound/metal/hollowmetalbang.wav"
+	mins -8.5 -8.5 -13
+	maxs 8.5 8.5 13
+	hitsound "sound/metal/hollowmetalbang.ogg"
 }
