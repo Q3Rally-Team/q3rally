@@ -2753,7 +2753,7 @@ void R_LoadLamps( void ) {
 			char		classname[64] = "", targetname[64] = "", target[64] = "";
 			vec3_t		origin, spotOrigin;
 			qboolean	hasOrigin = qfalse, hasSpot = qfalse, isSun = qfalse;
-			float		light = 300.0f, spotRadius = 64.0f;
+			float		light = 300.0f, spotRadius = 64.0f, shadowRange = 0.0f;
 
 			token = COM_ParseExt( &p, qtrue );
 			if ( !token[0] ) {
@@ -2788,6 +2788,8 @@ void R_LoadLamps( void ) {
 					spotRadius = atof( token );
 				} else if ( !Q_stricmp( key, "_sun" ) ) {
 					isSun = atoi( token ) != 0;
+				} else if ( !Q_stricmp( key, "_q3r_shadowrange" ) ) {
+					shadowRange = atof( token );
 				} else if ( !Q_stricmp( key, "_q3r_spotorigin" ) ) {
 					hasSpot = ( sscanf( token, "%f %f %f", &spotOrigin[0], &spotOrigin[1], &spotOrigin[2] ) == 3 );
 				}
@@ -2824,6 +2826,12 @@ void R_LoadLamps( void ) {
 				VectorCopy( origin, l->origin );
 				l->light = light;
 				l->radius = sqrt( light * LAMP_LIGHT_SCALE / LAMP_MIN_LIT );
+				// a map can keep the shadows of a strong lamp near its target:
+				// a smaller frustum, so far fewer map surfaces in its depth map
+				l->shadowRange = 0.0f;
+				if ( shadowRange > 0.0f && shadowRange < l->radius ) {
+					l->radius = l->shadowRange = shadowRange;
+				}
 
 				if ( hasSpot ) {
 					VectorSubtract( spotOrigin, origin, l->axis[0] );
@@ -2880,6 +2888,8 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// set default map light scale
 	tr.sunShadowScale = 0.5f;
+
+	tr.drawSurfsOverflowWarned = qfalse;
 
 	// set default sun direction to be used if it isn't
 	// overridden by a shader

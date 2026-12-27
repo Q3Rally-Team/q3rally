@@ -274,7 +274,6 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
       <tr><td>q3r_citydom</td><td>Dominate the City</td><td>P3rlE</td><td>Domination</td><td>All</td></tr>
       <tr><td>q3r_coolingtower</td><td>Cooling Tower</td><td>Q3Rally Team</td><td>Autoball</td><td>—</td></tr>
       <tr><td>q3r_crossroads</td><td>Crossroads V0.2</td><td>—</td><td>CTF4</td><td>SG, RL</td></tr>
-      <tr><td>q3r_ctf4_01</td><td>Flag Frenzy Speedway</td><td>P3rlE</td><td>CTF4</td><td>—</td></tr>
       <tr><td>q3r_ctf4_03</td><td>Industrial Crossfire</td><td>P3rlE</td><td>CTF4</td><td>SG, GL, RL, RG, PG</td></tr>
       <tr><td>q3r_ctf_01</td><td>Capture in the Jungle</td><td>P3rlE</td><td>CTF</td><td>FT, PG, RL, SG, RG</td></tr>
       <tr><td>q3r_ctf_04</td><td>Trophy Square</td><td>P3rlE</td><td>CTF</td><td>BFG, SG, GL, FT, RG</td></tr>
@@ -283,6 +282,7 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
       <tr><td>q3r_dd_02</td><td>Figure of 8</td><td>P3rlE, rework Q3Rally Team</td><td>DM, Team DM, Derby, Last Car Standing</td><td>SG, RL, RG, FT</td></tr>
       <tr><td>q3r_demobowl</td><td>Destroy Yourself Now</td><td>Stecki</td><td>DM, Team DM, Derby</td><td>LG, RL, RG</td></tr>
       <tr><td>q3r_dm02</td><td>Classic Demolition Derby</td><td>gout</td><td>Derby, DM, Team DM</td><td>RL, PG, SG</td></tr>
+      <tr><td>q3r_floodlight</td><td>Floodlight Speedway</td><td>P3rlE</td><td>CTF4, Racing, Team Racing, Racing DM, Team Racing DM, Elimination (3 lengths, reversible; night, floodlights)</td><td>SG, GL, RL, RG, PG, FT</td></tr>
       <tr><td>q3r_funland</td><td>Funland</td><td>Q3Rally Team</td><td>DM, Team DM</td><td>RL, RG, SG, PG, FT</td></tr>
       <tr><td>q3r_lcs1</td><td>Red Rock Basin</td><td>insellium</td><td>Last Car Standing</td><td>All</td></tr>
       <tr><td>q3r_mesaking</td><td>Mesa King</td><td>Q3Rally Team</td><td>KOTH</td><td>SG, RL</td></tr>
@@ -792,7 +792,7 @@ seta sv_ladderApiKey "&lt;your approved server key&gt;"</pre>
       <tr><td><code>_sun</code></td><td>Lights with <code>_sun 1</code> are skipped (they are a sun, not a lamp).</td></tr>
     </tbody>
   </table></div>
-  <div class="callout orange"><strong>Tips</strong>Fill lights hidden in the ceiling cast shadows like real lamps. If a map has many of them, a car can get several faint shadows in odd directions; keep fill lights weak or high up. Daylight maps with a sun gain little from lamp shadows. Maps with lamp shadows so far: q3r_nightcity, q3r_demobowl, q3r_babel, q3r_ctf_04, q3r_david5, q3r_lavafalls, q3r_dd_02, q3r_ctf_01, q3r_david4, q3r_dm02.</div>
+  <div class="callout orange"><strong>Tips</strong>Fill lights hidden in the ceiling cast shadows like real lamps. If a map has many of them, a car can get several faint shadows in odd directions; keep fill lights weak or high up. Daylight maps with a sun gain little from lamp shadows. Maps with lamp shadows so far: q3r_nightcity, q3r_demobowl, q3r_babel, q3r_ctf_04, q3r_david5, q3r_lavafalls, q3r_dd_02, q3r_ctf_01, q3r_david4, q3r_dm02, q3r_floodlight.</div>
 
   <h3>Haze &mdash; Mapper Guide</h3>
   <p>With the OpenGL2 renderer the air between the camera and far surfaces can be hazy: a thin haze everywhere and a ground haze that lies thick near a given height and thins out upwards (mist in valleys, dust over a desert floor). The sky only gets haze at the horizon; towards the sun the haze glows in the sun's colour (from <code>q3map_sun</code> / <code>q3gl2_sun</code>).</p>
@@ -840,7 +840,7 @@ seta sv_ladderApiKey "&lt;your approved server key&gt;"</pre>
       <tr><td><code>neutral</code></td><td>No change (for comparisons).</td></tr>
     </tbody>
   </table></div>
-  <div class="callout"><strong>Shipped maps</strong><code>warm</code>: q3r_sk1, q3r_lcs1, q3r_mk, q3r_valley, q3r_lavafalls. <code>night</code>: q3r_nightcity, q3r_babel, q3r_demobowl, q3r_ctf_04, q3r_dm02, q3r_battlecanyon, q3r_david4. <code>dusk</code>: q3r_dirtyfun, q3r_dd_02. <code>cold</code>: q3r_ridgeracer. All others: <code>q3r_default</code>. The look sits in the sky shader, so every map with the same sky gets the same look.</div>
+  <div class="callout"><strong>Shipped maps</strong><code>warm</code>: q3r_sk1, q3r_lcs1, q3r_mk, q3r_valley, q3r_lavafalls. <code>night</code>: q3r_nightcity, q3r_babel, q3r_demobowl, q3r_ctf_04, q3r_dm02, q3r_battlecanyon, q3r_david4, q3r_floodlight. <code>dusk</code>: q3r_dirtyfun, q3r_dd_02. <code>cold</code>: q3r_ridgeracer. All others: <code>q3r_default</code>. The look sits in the sky shader, so every map with the same sky gets the same look.</div>
   <div class="callout"><strong>Own looks</strong>A LUT is a 1024&times;32 TGA: 32 slices of 32&times;32 side by side, red across a slice, green from top to bottom, blue from slice to slice. Add a function to <code>tools/maptools/make_color_luts.py</code> and run it, or grade a screenshot in an image editor together with <code>gfx/luts/neutral.tga</code> using the same adjustments and save the graded neutral LUT under a new name. <code>developer 1</code> prints which LUT a map uses.</div>
 
   <h3>Texture Scale — Mapper Guide</h3>

@@ -1159,7 +1159,7 @@ const void	*RB_DrawSurfs( const void *data ) {
 
 						GLSL_SetUniformMat4(&tr.lampShadowShader, UNIFORM_SHADOWMVP, backEnd.refdef.lampShadowMvp[n]);
 						GLSL_SetUniformVec4(&tr.lampShadowShader, UNIFORM_SHADOWPARAMS, backEnd.refdef.lampShadowOrigin[n]);
-						VectorSet4(color, backEnd.refdef.lampShadowParams[n][0], 0.0f, 0.0f, 0.0f);
+						VectorSet4(color, backEnd.refdef.lampShadowParams[n][0], backEnd.refdef.lampShadowParams[n][1], 0.0f, 0.0f);
 						GLSL_SetUniformVec4(&tr.lampShadowShader, UNIFORM_COLOR, color);
 
 						RB_InstantQuad2(quadVerts, texCoords);

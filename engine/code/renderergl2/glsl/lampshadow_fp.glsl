@@ -8,7 +8,7 @@ uniform sampler2DShadow u_ShadowMap2;  // the map seen from the lamp
 
 uniform mat4   u_ShadowMvp;
 uniform vec4   u_ShadowParams; // xyz = lamp origin, w = light * LAMP_LIGHT_SCALE
-uniform vec4   u_Color;        // x = shadow strength * fade
+uniform vec4   u_Color;        // x = shadow strength * fade, y = shadow range (0 = none)
 
 uniform vec3   u_ViewOrigin;
 uniform vec4   u_ViewInfo; // zfar / znear, zfar
@@ -49,6 +49,10 @@ void main()
 		vec3 toLamp = u_ShadowParams.xyz - pos;
 		float d2 = dot(toLamp, toLamp);
 		float lit = sqrt(min(u_ShadowParams.w / max(d2, 1.0), 1.0));
+
+		// a lamp with a shadow range: fade out over its last quarter
+		if (u_Color.y > 0.0)
+			lit *= clamp((u_Color.y - sqrt(d2)) * 4.0 / u_Color.y, 0.0, 1.0);
 
 		if (lit > 0.15)
 		{

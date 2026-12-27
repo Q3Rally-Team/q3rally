@@ -1,5 +1,86 @@
 !!! --- Q3Rally Changelog --- !!!
 
+v1.0 DevBuild - unreleased
+
+Changed:
+
+- Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
+  Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
+  speedway with four banked turns, bases outside the turns with pit lanes
+  and tunnels into the infield, and a race track in three lengths (oval,
+  oval with the paddock loop, the whole outer ring), all reversible, for
+  Racing, Team Racing, Racing DM, Team Racing DM and Elimination. Built by
+  tools/maptools/make_floodlight.py; what belongs to which mode and length
+  is set with the gametype and onlyTrackLength keys. The CTF4 rotations now
+  run q3r_floodlight.
+- Floodlight Speedway: smooth banked turns (16 degrees, road surface of
+  triangle prisms without steps). Stage 2a: the night with a sky of its own,
+  16 floodlight masts round the oval, team-coloured masts at the bases,
+  masts in the infield and sodium street lamps on the outer ring and the
+  pit lanes; the lamps cast lamp shadows. New models floodmast_green.md3 and
+  floodmast_yellow.md3.
+- Floodlight Speedway stage 2b: main grandstand with roof and race control
+  at the start/finish, back-straight grandstand, small stands in the infield,
+  catch fence on the oval, start gantry with start lights, pit buildings at
+  the bases (garage fronts, team-coloured band, canopy).
+- Floodlight Speedway: finer catch fence with posts (also at every end of
+  the fence) and a top rail.
+- Floodlight Speedway stage 2c: the outer ring crosses an access road on a
+  bridge with a crest (north), paddock with race transporters in the
+  north-east chicane, spectators' car park behind the back straight, fuel
+  station with shop and workshop in the south-west bend, a belt of trees
+  beyond the ring.
+- Floodlight Speedway: guardrails (W-beam rail with posts) instead of the
+  concrete walls on the outer ring, the link, the pit lanes and the access
+  road; the walls stay behind them as invisible solids.
+- Floodlight Speedway stage 3a: textures and markings: white edge lines,
+  red and white kerbs on the inside of the turns, painted grid boxes, light
+  concrete wall panels with a red band on the oval, team-coloured yard walls
+  and flag-zone outlines at the bases, stadium lawn and paths in the
+  infield, corrugated metal crane hall.
+- Floodlight Speedway: road markings, kerbs and the red wall band draw only
+  their visible face (35,108 instead of 49,427 surfaces, BSP 33.6 instead
+  of 38.8 MB).
+- Floodlight Speedway performance: guardrails, their posts and the fence's
+  posts and top rail are model geometry lit per vertex (205 surfaces
+  instead of about 14,500), the hidden sides inside the road blocks are
+  caulk, and the masts' lamp shadows reach 3,000 to 4,100 units instead of
+  the whole map. 13,237 surfaces in all (stage 3a: 49,427); on Ultra a frame
+  draws about 7,100 surfaces instead of 25,000, the first frames 12,800
+  instead of 94,500.
+- Lamp shadows (OpenGL2): a light can limit how far its shadows reach with
+  the key "_q3r_shadowrange"; the shadow fades out over the last quarter.
+  A smaller range keeps the lamp's depth map small on big maps.
+- Floodlight Speedway: street lamps no longer stand on the road where the
+  link joins the outer ring, and the pit-lane lamps (and those on the ramps
+  and the bridge) stand on the road block behind the guardrail instead of
+  floating 128 units up where the wall used to be.
+
+Fixed:
+
+- Renderer (OpenGL2): "R_AddEntitySurfaces: Bad reType" on big maps with
+  lamp shadows (Floodlight Speedway on Ultra). When a frame needed more than
+  MAX_DRAWSURFS draw surfaces, the list wrapped around, and the shadow views
+  then sorted past the end of the array into the render entities. Surfaces
+  over the limit are now dropped (with a warning once per map), the limit
+  is twice as high (131,072), and decals (polygonOffset) are left out of
+  the shadow maps.
+- Floodlight Speedway stage 3b: a score tower over the crane hall (the
+  Autoball stadium scoreboard), 12 LED advertising boards on the oval's
+  outer wall and billboards over the hall gates with the Paintshop's
+  Q3Rally world brands, PIT painted on the pit lanes and the team names on
+  the base yards.
+- Floodlight Speedway stage 3c: levelshot; the bot routes (BPD) now follow
+  the road height through the banking and the ramps (largest height error
+  44 instead of 147 units), so the race intro camera stays on the track on
+  all three lengths in both directions; the map joins the Racing, Racing
+  DM, Team Racing, Team Racing DM, Elimination and Ghost Race server
+  configs and rotations; arena botsupport "Good" and lap times
+  (0:26 / 0:40 / 0:53). Rain showers about 55 % of the time.
+- Stadium scoreboard (rally_scoreboard): shows the four team scores in
+  4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
+  over the race time. The glyph texture has ten more letters.
+
 v0.9.1
 
 - The main-menu showroom follows the seasons and decorates for Christmas,

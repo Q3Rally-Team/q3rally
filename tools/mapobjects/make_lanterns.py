@@ -19,7 +19,8 @@
                        heads on a frame, facing +x. Origin on the ground,
                        about 500 high (md3 coordinates end at 512: use modelscale
                        for taller masts).
-    floodmast_red.md3, floodmast_blue.md3   the same with team-coloured lenses.
+    floodmast_red.md3, floodmast_blue.md3, floodmast_green.md3,
+    floodmast_yellow.md3   the same with team-coloured lenses.
   plus textures; shaders in scripts/q3r_lanterns.shader.
 
 The models carry no light: put a light entity at the glass (see
@@ -330,7 +331,8 @@ def textures(mdir):
     ribs = 0.9 + 0.1 * np.abs(np.sin(cx * math.pi * 9))
     hotc = np.clip(1.25 - 0.75 * r, 0.45, 1.0)
     v = rings * ribs * hotc
-    for suffix, tint in (("", (1.0, 0.98, 0.92)), ("_red", (1.0, 0.42, 0.32)), ("_blue", (0.42, 0.6, 1.0))):
+    for suffix, tint in (("", (1.0, 0.98, 0.92)), ("_red", (1.0, 0.42, 0.32)), ("_blue", (0.42, 0.6, 1.0)),
+                         ("_green", (0.42, 1.0, 0.48)), ("_yellow", (1.0, 0.88, 0.30))):
         img = np.stack([np.minimum(1, v * tint[0] + 0.25 * np.clip(1 - r * 2.2, 0, 1)),
                         np.minimum(1, v * tint[1] + 0.25 * np.clip(1 - r * 2.2, 0, 1)),
                         np.minimum(1, v * tint[2] + 0.25 * np.clip(1 - r * 2.2, 0, 1))], -1)
@@ -348,7 +350,9 @@ def main():
     for fname, mesh in (("lantern.md3", lantern()), ("lantern_post.md3", lantern_post()),
                         ("lantern_wall.md3", lantern_wall()), ("streetlamp.md3", streetlamp()),
                         ("floodmast.md3", fm), ("floodmast_red.md3", retexture(fm, {FLOOD: FLOOD + "_red"})),
-                        ("floodmast_blue.md3", retexture(fm, {FLOOD: FLOOD + "_blue"}))):
+                        ("floodmast_blue.md3", retexture(fm, {FLOOD: FLOOD + "_blue"})),
+                        ("floodmast_green.md3", retexture(fm, {FLOOD: FLOOD + "_green"})),
+                        ("floodmast_yellow.md3", retexture(fm, {FLOOD: FLOOD + "_yellow"}))):
         ns, nv, nt, mins, maxs = write_md3(os.path.join(mdir, fname), D + fname, mesh)
         print(f"{fname}: {ns} surfaces, {nv} verts, {nt} tris, bounds {np.round(mins, 1)} .. {np.round(maxs, 1)}")
     textures(mdir)

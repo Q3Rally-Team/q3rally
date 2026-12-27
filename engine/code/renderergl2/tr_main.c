@@ -1512,9 +1512,20 @@ void R_AddDrawSurf( surfaceType_t *surface, shader_t *shader,
 				   int fogIndex, int dlightMap, int pshadowMap, int cubemap ) {
 	int			index;
 
-	// instead of checking for overflow, we just mask the index
-	// so it wraps around
-	index = tr.refdef.numDrawSurfs & DRAWSURF_MASK;
+	// Q3Rally: once the buffer is full, further surfaces are dropped. It
+	// used to wrap around instead, which overwrote views that were already
+	// queued; and the shadow views (sun, lamp and headlight shadows) sort
+	// drawSurfs + firstDrawSurf without a clamp, so after a wrap they sorted
+	// past the end of the array into the dlights and refentities
+	// ("R_AddEntitySurfaces: Bad reType" on big maps with lamp shadows).
+	if ( tr.refdef.numDrawSurfs >= MAX_DRAWSURFS ) {
+		if ( !tr.drawSurfsOverflowWarned ) {
+			ri.Printf( PRINT_WARNING, "WARNING: R_AddDrawSurf: MAX_DRAWSURFS (%i) reached, surfaces dropped\n", MAX_DRAWSURFS );
+			tr.drawSurfsOverflowWarned = qtrue;
+		}
+		return;
+	}
+	index = tr.refdef.numDrawSurfs;
 	// the sort data is packed into a single 32 bit value so it can be
 	// compared quickly during the qsorting process
 	tr.refdef.drawSurfs[index].sort = (shader->sortedIndex << QSORT_SHADERNUM_SHIFT) 
@@ -2823,7 +2834,7 @@ void R_SelectLampShadows( void ) {
 		tr.refdef.lampShadowSlot[n] = j;
 		VectorCopy( l->origin, tr.refdef.lampShadowOrigin[n] );
 		tr.refdef.lampShadowOrigin[n][3] = l->light * LAMP_LIGHT_SCALE;
-		VectorSet4( tr.refdef.lampShadowParams[n], strength * fade, 0.0f, 0.0f, 0.0f );
+		VectorSet4( tr.refdef.lampShadowParams[n], strength * fade, l->shadowRange, 0.0f, 0.0f );
 	}
 }
 

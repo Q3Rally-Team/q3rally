@@ -322,6 +322,13 @@ R_AddWorldSurface
 static void R_AddWorldSurface( msurface_t *surf, int dlightBits, int pshadowBits ) {
 	// FIXME: bmodel fog?
 
+	// Q3Rally: decals (road markings, kerbs, paint) lie on another surface
+	// and cast no shadow of their own; leaving them out of the shadow maps
+	// saves thousands of draw surfaces on maps with lamp shadows
+	if ( ( tr.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW ) ) && surf->shader->polygonOffset ) {
+		return;
+	}
+
 	// try to cull before dlighting or adding
 	if ( R_CullSurface( surf ) ) {
 		return;
