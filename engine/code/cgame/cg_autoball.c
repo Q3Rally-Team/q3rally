@@ -194,6 +194,10 @@ HUD helpers
 static void CG_Autoball_TeamColor( int team, float alpha, vec4_t out ) {
 	if ( team == TEAM_BLUE ) {
 		out[0] = 0.16f; out[1] = 0.38f; out[2] = 0.92f;
+	} else if ( team == TEAM_GREEN ) {
+		out[0] = 0.18f; out[1] = 0.78f; out[2] = 0.26f;
+	} else if ( team == TEAM_YELLOW ) {
+		out[0] = 0.96f; out[1] = 0.78f; out[2] = 0.12f;
 	} else {
 		out[0] = 0.88f; out[1] = 0.18f; out[2] = 0.16f;
 	}
@@ -613,7 +617,8 @@ Stadium scoreboard (rally_scoreboard)
 A cgame-only map entity like rally_fx_spray: the server maps it to info_null,
 cgame reads it from the entity string at map load. It marks the centre of a
 scoreboard model (models/mapobjects/q3r_scoreboard) whose screens show the
-live match: red score, blue score and the clock, drawn as glowing glyph
+live match: red score, blue score and the clock (four team scores in 4-team
+CTF; in a race the leader's lap and race time), drawn as glowing glyph
 polys just in front of each screen. Goals make the scorer's number blink and
 the clock line read GOAL!, the kick-off countdown reads KICK-OFF.
 
@@ -628,7 +633,7 @@ Keys:  origin   centre of the screens
 */
 
 #define AB_MAX_BOARDS		4
-#define AB_GLYPHS			"0123456789:+-!ACFGIKLO"
+#define AB_GLYPHS			"0123456789:+-!ACFGIKLOPNERSTHD/Y"	/* digits.tga, 16 x 2 cells */
 
 typedef struct {
 	vec3_t	origin;
@@ -706,11 +711,55 @@ static void CG_Autoball_BoardText( const vec3_t centre, const vec3_t right, cons
 	}
 }
 
+/* the race on the board: the leader's lap ("LAP 2/3", "FINISH") and race time */
+static void CG_Autoball_RaceLines( char *line1, int size1, char *line2, int size2 ) {
+	int i, leader = -1, msec = 0, lap, laps = CG_RaceLapLimit();
+	centity_t *cent;
+
+	for ( i = 0; i < cgs.maxclients && i < MAX_CLIENTS; i++ ) {
+		int position;
+		if ( !cgs.clientinfo[i].infoValid || cgs.clientinfo[i].team == TEAM_SPECTATOR ) continue;
+		position = cg_entities[i].currentPosition;
+		if ( position <= 0 ) position = cgs.clientinfo[i].position;
+		if ( position == 1 ) {
+			leader = i;
+			break;
+		}
+	}
+	line1[0] = line2[0] = '\0';
+	if ( leader < 0 ) {
+		Q_strncpyz( line1, "READY", size1 );
+		Q_strncpyz( line2, "0:00", size2 );
+		return;
+	}
+	cent = &cg_entities[leader];
+	if ( cent->finishRaceTime && cent->startRaceTime ) {
+		msec = cent->finishRaceTime - cent->startRaceTime;
+		Q_strncpyz( line1, "FINISH", size1 );
+	} else if ( cent->startRaceTime && cg.time >= cent->startRaceTime ) {
+		msec = cg.time - cent->startRaceTime;
+		if ( CG_IsSprintTrack() ) {
+			Q_strncpyz( line1, "SPRINT", size1 );
+		} else {
+			lap = cent->currentLap > 0 ? cent->currentLap : 1;
+			if ( laps > 0 && lap > laps ) lap = laps;
+			if ( laps > 1 ) Com_sprintf( line1, size1, "LAP %i/%i", lap, laps );
+			else Com_sprintf( line1, size1, "LAP %i", lap );
+		}
+	} else {
+		Q_strncpyz( line1, "READY", size1 );
+	}
+	if ( msec < 0 ) msec = 0;
+	Com_sprintf( line2, size2, "%i:%02i", msec / 60000, ( msec / 1000 ) % 60 );
+}
+
 /* called every frame with the scene effects */
 static void CG_Autoball_DrawScoreboards( void ) {
 	vec4_t red, blue, white, accent, line2col;
-	char line2[16];
+	char line2[16], race1[16], race2[16];
 	int msec, seconds, i, side;
+	qboolean four = cgs.gametype == GT_CTF4;
+	qboolean race = isRallyRace() && cgs.gametype != GT_DRAG;
 	qboolean overtime = qfalse, blinkOn;
 	float redA = 1.0f, blueA = 1.0f;
 
@@ -757,6 +806,7 @@ static void CG_Autoball_DrawScoreboards( void ) {
 	}
 	red[3] = redA;
 	blue[3] = blueA;
+	if ( race ) CG_Autoball_RaceLines( race1, sizeof( race1 ), race2, sizeof( race2 ) );
 
 	for ( i = 0; i < ab_numBoards; i++ ) {
 		abBoard_t *b = &ab_boards[i];
@@ -777,6 +827,29 @@ static void CG_Autoball_DrawScoreboards( void ) {
 			if ( DotProduct( toEye, n ) <= 0.0f )
 				continue;
 
+			if ( race ) {
+				/* the leader's lap over the race time */
+				CG_Autoball_BoardText( centre, right, up, 0.0f, 0.04f * b->height,
+					0.25f * b->height, race1, accent );
+				CG_Autoball_BoardText( centre, right, up, 0.0f, -0.24f * b->height,
+					0.20f * b->height, race2, white );
+				continue;
+			}
+			if ( four ) {
+				/* four teams: red, blue, green, yellow over the clock */
+				static const int teams[4] = { TEAM_RED, TEAM_BLUE, TEAM_GREEN, TEAM_YELLOW };
+				int t;
+				for ( t = 0; t < 4; t++ ) {
+					vec4_t c;
+					CG_Autoball_TeamColor( teams[t], 1.0f, c );
+					VectorScale( c, 1.25f, c );
+					CG_Autoball_BoardText( centre, right, up, ( -0.36f + 0.24f * t ) * b->width, -0.04f * b->height,
+						0.25f * b->height, va( "%i", cg.teamScores[t] ), c );
+				}
+				CG_Autoball_BoardText( centre, right, up, 0.0f, -0.28f * b->height,
+					0.15f * b->height, line2, line2col );
+				continue;
+			}
 			s1 = va( "%i", cgs.scores1 == SCORE_NOT_PRESENT ? 0 : cgs.scores1 );
 			CG_Autoball_BoardText( centre, right, up, -0.21f * b->width, -0.06f * b->height,
 				0.27f * b->height, s1, red );

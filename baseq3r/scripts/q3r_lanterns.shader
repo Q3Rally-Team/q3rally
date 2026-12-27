@@ -114,3 +114,25 @@ models/mapobjects/q3r_lanterns/floodlens_blue
 		rgbGen identity
 	}
 }
+
+models/mapobjects/q3r_lanterns/floodlens_green
+{
+	qer_editorimage models/mapobjects/q3r_lanterns/floodlens_green.tga
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	{
+		map models/mapobjects/q3r_lanterns/floodlens_green.tga
+		rgbGen identity
+	}
+}
+
+models/mapobjects/q3r_lanterns/floodlens_yellow
+{
+	qer_editorimage models/mapobjects/q3r_lanterns/floodlens_yellow.tga
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	{
+		map models/mapobjects/q3r_lanterns/floodlens_yellow.tga
+		rgbGen identity
+	}
+}

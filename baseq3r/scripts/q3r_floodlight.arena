@@ -1,0 +1,18 @@
+{
+	map "q3r_floodlight"
+	longname "Floodlight Speedway"
+	author "P3rlE"
+	type "q3r_ctf4 q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"
+	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
+	starts "8"
+	laps "3"
+	laptime "0:26 / 0:40 / 0:53"
+	checkpoints "13 / 22 / 30"
+	observerspots "5"
+	weapons "SG,GL,RL,RG,PG,FT"
+	powerups "1"
+	reversable "1"
+	tracklengths "0 1 2"
+	botsupport "Good"
+	teams "4"
+}

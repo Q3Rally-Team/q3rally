@@ -49,6 +49,7 @@ with empty output folders) and compares its files with the committed ones.
 | --- | --- |
 | `make_riviera.py` | on the package, identical output |
 | `make_timberrun.py` | on the package, identical output |
+| `make_floodlight.py` | new, built on the package (Course, MapBuilder, ShaderKit) |
 | other `make_*.py` | still on their own copies; next |
 
 Found on the way: `q3r_riviera.arena` and `q3r_timberrun.arena` in the

@@ -12,7 +12,7 @@ gemeinsame Mesh-Werkzeuge in `tools/mapobjects/meshlib.py`), Shader in
 | `lantern_wall.md3` | Wandarm mit Platte, Strebe und Laterne | Wandfläche, Arm nach +x | Arm 22, Laterne hängt bis 51 unter den Ansatz |
 | `streetlamp.md3` | Natriumdampf-Straßenlaterne: konischer Mast, Schwanenhals, flacher Leuchtenkopf mit glühender Unterseite | Boden, Arm nach +x | 328 hoch, Kopf 88 vom Mast, Glas bei z 316 |
 | `floodmast.md3` | Flutlichtmast: konischer, verzinkter Mast mit Fußflansch, Muffen, Kabelkasten, Steigleiter mit Rückenschutz, runde Plattform mit Geländer, Rahmen mit sechs geneigten Strahlern | Boden, Strahler zeigen nach +x | 500 hoch, Plattform bei z 428, Strahler bei z 460 und 486 |
-| `floodmast_red.md3`, `floodmast_blue.md3` | wie `floodmast.md3`, Gläser in Teamfarbe | | |
+| `floodmast_red.md3`, `floodmast_blue.md3`, `floodmast_green.md3`, `floodmast_yellow.md3` | wie `floodmast.md3`, Gläser in Teamfarbe | | |
 
 Die Ausrichtung setzt der Schlüssel `angle` (0 = Arm bzw. Strahler nach +x).
 
@@ -47,5 +47,8 @@ Flutlichtmast etwa 26 × 26 mal `modelscale`). Arm, Laterne und Flutlichtkopf h�
   Flutlichtmasten an den Hofecken, auf die Flagge gerichtet.
 - `q3r_ridgepass` (Ridge Pass): 2 Flutlichtmasten an den Enden der Tribüne, `modelscale`
   1.92 (rund 960 hoch), auf die Mitte der Start-Ziel-Geraden gerichtet.
+- `q3r_floodlight` (Floodlight Speedway): 16 Flutlichtmasten ums Oval (`modelscale` 2), je
+  zwei in Teamfarbe an den Basen (1.4), vier im Infield (1.2), alle mit Spotlicht auf ein
+  Ziel; Straßenlaternen am Außenring und auf den Mauern der Boxengassen.
 
 `shaderlist.txt` muss `q3r_lanterns` enthalten, damit q3map2 die Shader kennt.

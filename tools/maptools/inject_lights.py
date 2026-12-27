@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import q3bsp  # noqa: E402
 
 KEEP_KEYS = ('classname', 'origin', 'light', '_light', '_color', 'color', 'target',
-             'targetname', 'radius', 'spawnflags', '_sun')
+             'targetname', 'radius', 'spawnflags', '_sun', '_q3r_shadowrange')
 
 
 def parse_map_entities(text):

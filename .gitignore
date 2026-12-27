@@ -36,3 +36,6 @@ baseq3r/maps/*_aasproxy.*
 /ladder.db-wal
 /demo-build.log
 /wiki_export/
+
+# Model geometry the map generators write for q3map2 (not shipped)
+baseq3r/models/mapgen/

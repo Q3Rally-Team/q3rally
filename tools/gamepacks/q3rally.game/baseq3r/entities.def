@@ -2651,7 +2651,10 @@ Live score on a stadium scoreboard model. Place it at the centre of the
 screens of models/mapobjects/q3r_scoreboard/scoreboard.md3 (the origin of
 that misc_model). Purely client side, like rally_fx_spray: cgame draws red
 score, blue score and the match clock on every screen; goals make the
-scorer's number blink and show GOAL!, the kick-off shows KICK-OFF.
+scorer's number blink and show GOAL!, the kick-off shows KICK-OFF. In 4-team
+CTF the four team scores; in the races the leader's lap (LAP 2/3, FINISH,
+READY before the start) over the race time. With a scaled model (modelscale)
+scale dist, width and height the same.
 
 -------- KEYS --------
 "angle"	yaw the first screen faces (default 0)

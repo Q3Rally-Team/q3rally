@@ -51,3 +51,4 @@ q3r_figure8
 q3r_tutorial
 q3r_school
 q3r_funland
+q3r_floodlight
