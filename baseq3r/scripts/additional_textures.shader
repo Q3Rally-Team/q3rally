@@ -77,7 +77,7 @@ textures/proto2/blueflare
 	surfaceparm nolightmap
 	cull none
 	{
-		clampmap textures/proto2/blueflare.tga
+		clampmap textures/proto2/blueflare.jpg
 		tcmod rotate 25
 		blendfunc add
 		rgbgen identity
@@ -97,7 +97,7 @@ textures/proto2/redflare
 	surfaceparm nolightmap
 	cull none
 	{
-		clampmap textures/proto2/redflare.tga
+		clampmap textures/proto2/redflare.jpg
 		tcmod rotate 25
 		blendfunc add
 		rgbgen identity

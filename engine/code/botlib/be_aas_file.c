@@ -353,7 +353,9 @@ int AAS_LoadAASFile(char *filename)
 	botimport.FS_FOpenFile( filename, &fp, FS_READ );
 	if (!fp)
 	{
-		AAS_Error("can't open %s\n", filename);
+		//Q3Rally: maps without bots (the driving school lessons, the drag
+		//strips, whose duels need no navigation) ship no .aas: a note, no "Fatal"
+		botimport.Print(PRT_MESSAGE, "no %s: bots cannot find their way on this map\n", filename);
 		return BLERR_CANNOTOPENAASFILE;
 	} //end if
 	//read the header

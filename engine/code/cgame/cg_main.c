@@ -407,17 +407,17 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_autoballTrail, "cg_autoballTrail", "1", CVAR_ARCHIVE },
 	{ &cg_autoballTVCam, "cg_autoballTVCam", "1", CVAR_ARCHIVE },
 	{ &cg_autoballIntro, "cg_autoballIntro", "1", CVAR_ARCHIVE },
-	{ &cg_minSkidLength, "cg_minSkidLength", "20", CVAR_ARCHIVE },
+	{ &cg_minSkidLength, "cg_minSkidLength", "12", CVAR_ARCHIVE },	/* as the ui */
 	{ &cg_drawRearView, "cg_drawRearView", "0", CVAR_ARCHIVE },
 	{ &cg_drawMMap, "cg_drawMMap", "1", CVAR_ARCHIVE }, //TBB minimap - default on
 	{ &cg_mmap_fov, "cg_mmap_fov", "60", CVAR_ARCHIVE },
-	{ &cg_mmap_size, "cg_mmap_size", "0.7", CVAR_ARCHIVE },
+	{ &cg_mmap_size, "cg_mmap_size", "1.0", CVAR_ARCHIVE },	/* as the ui */
 	{ &cg_mmap_renderLevel, "cg_mmap_renderLevel", "3", CVAR_ARCHIVE },
 	{ &cg_mmap_rotate, "cg_mmap_rotate", "0", CVAR_ARCHIVE },	/* 0: north up, 1: turns with the car */
 	{ &cg_controlMode, "cg_controlMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_manualShift, "cg_manualShift", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_transmissionMode, "cg_transmissionMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
-	{ &cg_checkpointArrowMode, "cg_checkpointArrowMode", "1", CVAR_ARCHIVE },
+	{ &cg_checkpointArrowMode, "cg_checkpointArrowMode", "2", CVAR_ARCHIVE },	/* as the ui */
 	{ &cg_checkpointSound, "cg_checkpointSound", "1", CVAR_ARCHIVE },
         { &cg_distanceFormat, "cg_distanceFormat", "0", CVAR_ARCHIVE },
 	{ &cg_jukeboxShuffle, "cg_jukeboxShuffle", "0", CVAR_ARCHIVE },
@@ -453,7 +453,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_autodrop, "cg_autodrop", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_drawPositionSprites, "cg_drawPositionSprites", "1", CVAR_ARCHIVE },
 
-        { &cg_tightCamTracking, "cg_tightCamTracking", "0", CVAR_ARCHIVE },
+        { &cg_tightCamTracking, "cg_tightCamTracking", "1", CVAR_ARCHIVE },	/* as the ui */
 
         { &cg_debugpredict, "cg_debugpredict", "0", 0 },
 
@@ -520,8 +520,8 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_smoothClients, "cg_smoothClients", "0", CVAR_USERINFO | CVAR_ARCHIVE},
 	{ &cg_cameraMode, "com_cameraMode", "0", CVAR_CHEAT},
 
-	{ &pmove_fixed, "pmove_fixed", "0", CVAR_SYSTEMINFO},
-	{ &pmove_msec, "pmove_msec", "8", CVAR_SYSTEMINFO},
+	{ &pmove_fixed, "pmove_fixed", "1", CVAR_SYSTEMINFO},	/* as the game (g_main.c); the server's value wins */
+	{ &pmove_msec, "pmove_msec", "18", CVAR_SYSTEMINFO},
 #ifdef MISSIONPACK
 	{ &cg_smallFont, "ui_smallFont", "0.25", CVAR_ARCHIVE},
 	{ &cg_bigFont, "ui_bigFont", "0.4", CVAR_ARCHIVE},
@@ -558,15 +558,17 @@ void CG_RegisterCvars( void ) {
 
 	forceModelModificationCount = cg_forceModel.modificationCount;
 
-	trap_Cvar_Register(NULL, "model", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
+	/* Q3Rally: the defaults the client and the ui register too (one default per
+	 * cvar, else "given initial values"); DEFAULT_MODEL stays the fallback car */
+	trap_Cvar_Register(NULL, "model", DEFAULT_PLAYER_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 // Q3Rally Code Start
-	trap_Cvar_Register(NULL, "headmodel", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
+	trap_Cvar_Register(NULL, "headmodel", DEFAULT_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "head", DEFAULT_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "rim", RALLY_DEFAULT_RIM3D, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "plate", DEFAULT_PLATE_SKIN, CVAR_USERINFO | CVAR_ARCHIVE );
 	// UPDATE: remove team versions?
 // Q3Rally Code END
-	trap_Cvar_Register(NULL, "team_model", DEFAULT_TEAM_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
+	trap_Cvar_Register(NULL, "team_model", DEFAULT_PLAYER_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "team_headmodel", DEFAULT_TEAM_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
 
 	/* Register HUD split-module cvars (including cg_hudOptionsOpen). */
@@ -1318,7 +1320,7 @@ static void CG_RegisterGraphics( void ) {
 	if ( cgs.gametype >= GT_TEAM || cg_buildScript.integer ) {
 		cgs.media.friendShader = trap_R_RegisterShader( "sprites/foe" );
 		cgs.media.redQuadShader = trap_R_RegisterShader("powerups/blueflag" );
-		cgs.media.teamStatusBar = trap_R_RegisterShader( "gfx/2d/colorbar.tga" );
+		cgs.media.teamStatusBar = trap_R_RegisterShader( "gfx/2d/colorbar.jpg" );
 #ifdef MISSIONPACK
 		cgs.media.blueKamikazeShader = trap_R_RegisterShader( "models/weaphits/kamikblu" );
 #endif
@@ -1328,7 +1330,9 @@ static void CG_RegisterGraphics( void ) {
 //	cgs.media.armorModel = trap_R_RegisterModel( "models/powerups/armor/armor_yel.md3" );
 	cgs.media.armorModel = trap_R_RegisterModel( "models/powerups/armor/yellowshard.md3" );
 // Q3Rally Code END
+#ifdef MISSIONPACK	/* only cg_newdraw.c draws it; Q3Rally has no such icon */
 	cgs.media.armorIcon  = trap_R_RegisterShaderNoMip( "icons/iconr_yellow" );
+#endif
 
 	cgs.media.machinegunBrassModel = trap_R_RegisterModel( "models/weapons2/shells/m_shell.md3" );
 	cgs.media.shotgunBrassModel = trap_R_RegisterModel( "models/weapons2/shells/s_shell.md3" );

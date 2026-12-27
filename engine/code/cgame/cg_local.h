@@ -165,7 +165,8 @@ typedef struct {
 #define	DEFAULT_HEAD			"classic"
 #define	DEFAULT_RIM				RALLY_DEFAULT_RIM3D
 #define	DEFAULT_PLATE			"plate_usa"
-#define	DEFAULT_PLATE_SKIN		"player0"
+#define	DEFAULT_PLATE_SKIN		"usa_california"	// as q3_ui/ui_main.c registers "plate"
+#define	DEFAULT_PLAYER_MODEL	"alpine/red"		// the "model" cvar's default (client, ui, cgame)
 
 extern	vec4_t				bgColor; // Q3Rally Code - UPDATE change variable name?
 // Q3Rally Code END

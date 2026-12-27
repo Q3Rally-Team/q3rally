@@ -10,7 +10,7 @@
 textures/q3r_building/stuccowin01
 
 {
-	qer_editorimage textures/q3r_building/stuccowin01.tga
+	qer_editorimage textures/q3r_building/stuccowin01.jpg
 	{
 		map textures/reflect/reflect.jpg
                 tcGen environment
@@ -18,7 +18,7 @@ textures/q3r_building/stuccowin01
 		
 	}
 	{
-		map textures/q3r_building/stuccowin01.tga
+		map textures/q3r_building/stuccowin01.jpg
 		blendFunc	GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen identity
 	}
@@ -37,7 +37,7 @@ textures/q3r_building/stuccowin01
 textures/q3r_building/stuccowin02
 
 {
-	qer_editorimage textures/q3r_building/stuccowin02.tga
+	qer_editorimage textures/q3r_building/stuccowin02.jpg
 	{
 		map textures/reflect/reflect.jpg
                 tcGen environment
@@ -45,7 +45,7 @@ textures/q3r_building/stuccowin02
 		
 	}
 	{
-		map textures/q3r_building/stuccowin02.tga
+		map textures/q3r_building/stuccowin02.jpg
 		blendFunc	GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen identity
 	}
@@ -64,7 +64,7 @@ textures/q3r_building/stuccowin02
 textures/q3r_building/stuccowin03
 
 {
-	qer_editorimage textures/q3r_building/stuccowin03.tga
+	qer_editorimage textures/q3r_building/stuccowin03.jpg
 	{
 		map textures/reflect/reflect.jpg
                 tcGen environment
@@ -72,7 +72,7 @@ textures/q3r_building/stuccowin03
 		
 	}
 	{
-		map textures/q3r_building/stuccowin03.tga
+		map textures/q3r_building/stuccowin03.jpg
 		blendFunc	GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen identity
 	}
@@ -91,7 +91,7 @@ textures/q3r_building/stuccowin03
 textures/q3r_building/stuccowin04
 
 {
-	qer_editorimage textures/q3r_building/stuccowin04.tga
+	qer_editorimage textures/q3r_building/stuccowin04.jpg
 	{
 		map textures/reflect/reflect.jpg
                 tcGen environment
@@ -99,7 +99,7 @@ textures/q3r_building/stuccowin04
 		
 	}
 	{
-		map textures/q3r_building/stuccowin04.tga
+		map textures/q3r_building/stuccowin04.jpg
 		blendFunc	GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen identity
 	}
@@ -117,7 +117,7 @@ textures/q3r_building/stuccowin04
 
 textures/q3r_building/windows10bA
 {
-	qer_editorimage textures/q3r_building/windows10bA.tga
+	qer_editorimage textures/q3r_building/windows10bA.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -125,7 +125,7 @@ textures/q3r_building/windows10bA
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows10bA.tga
+		map textures/q3r_building/windows10bA.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -144,7 +144,7 @@ textures/q3r_building/windows10bA
 
 textures/q3r_building/windows11A
 {
-	qer_editorimage textures/q3r_building/windows11A.tga
+	qer_editorimage textures/q3r_building/windows11A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -152,7 +152,7 @@ textures/q3r_building/windows11A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows11A.tga
+		map textures/q3r_building/windows11A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -171,7 +171,7 @@ textures/q3r_building/windows11A
 
 textures/q3r_building/windows12A
 {
-	qer_editorimage textures/q3r_building/windows12A.tga
+	qer_editorimage textures/q3r_building/windows12A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -179,7 +179,7 @@ textures/q3r_building/windows12A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows12A.tga
+		map textures/q3r_building/windows12A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -198,7 +198,7 @@ textures/q3r_building/windows12A
 
 textures/q3r_building/windows15A
 {
-	qer_editorimage textures/q3r_building/windows15A.tga
+	qer_editorimage textures/q3r_building/windows15A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -206,7 +206,7 @@ textures/q3r_building/windows15A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows15A.tga
+		map textures/q3r_building/windows15A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -225,7 +225,7 @@ textures/q3r_building/windows15A
 
 textures/q3r_building/windows20A
 {
-	qer_editorimage textures/q3r_building/windows20A.tga
+	qer_editorimage textures/q3r_building/windows20A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -233,7 +233,7 @@ textures/q3r_building/windows20A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows20A.tga
+		map textures/q3r_building/windows20A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -252,7 +252,7 @@ textures/q3r_building/windows20A
 
 textures/q3r_building/windows21A
 {
-	qer_editorimage textures/q3r_building/windows21A.tga
+	qer_editorimage textures/q3r_building/windows21A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -260,7 +260,7 @@ textures/q3r_building/windows21A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows21A.tga
+		map textures/q3r_building/windows21A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -279,7 +279,7 @@ textures/q3r_building/windows21A
 
 textures/q3r_building/windows232A
 {
-	qer_editorimage textures/q3r_building/windows232A.tga
+	qer_editorimage textures/q3r_building/windows232A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -287,7 +287,7 @@ textures/q3r_building/windows232A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows232A.tga
+		map textures/q3r_building/windows232A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -306,7 +306,7 @@ textures/q3r_building/windows232A
 
 textures/q3r_building/windows23A
 {
-	qer_editorimage textures/q3r_building/windows23A.tga
+	qer_editorimage textures/q3r_building/windows23A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -314,7 +314,7 @@ textures/q3r_building/windows23A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows23A.tga
+		map textures/q3r_building/windows23A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -333,7 +333,7 @@ textures/q3r_building/windows23A
 
 textures/q3r_building/windows242A
 {
-	qer_editorimage textures/q3r_building/windows242A.tga
+	qer_editorimage textures/q3r_building/windows242A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -341,7 +341,7 @@ textures/q3r_building/windows242A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows242A.tga
+		map textures/q3r_building/windows242A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -360,7 +360,7 @@ textures/q3r_building/windows242A
 
 textures/q3r_building/windows24A
 {
-	qer_editorimage textures/q3r_building/windows24A.tga
+	qer_editorimage textures/q3r_building/windows24A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -368,7 +368,7 @@ textures/q3r_building/windows24A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows24A.tga
+		map textures/q3r_building/windows24A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -387,7 +387,7 @@ textures/q3r_building/windows24A
 
 textures/q3r_building/windows25A
 {
-	qer_editorimage textures/q3r_building/windows25A.tga
+	qer_editorimage textures/q3r_building/windows25A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -395,7 +395,7 @@ textures/q3r_building/windows25A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows25A.tga
+		map textures/q3r_building/windows25A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -414,7 +414,7 @@ textures/q3r_building/windows25A
 
 textures/q3r_building/windows5A
 {
-	qer_editorimage textures/q3r_building/windows5A.tga
+	qer_editorimage textures/q3r_building/windows5A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -422,7 +422,7 @@ textures/q3r_building/windows5A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows5A.tga
+		map textures/q3r_building/windows5A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -441,7 +441,7 @@ textures/q3r_building/windows5A
 
 textures/q3r_building/windows6A
 {
-	qer_editorimage textures/q3r_building/windows6A.tga
+	qer_editorimage textures/q3r_building/windows6A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -449,7 +449,7 @@ textures/q3r_building/windows6A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows6A.tga
+		map textures/q3r_building/windows6A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -468,7 +468,7 @@ textures/q3r_building/windows6A
 
 textures/q3r_building/windows7A
 {
-	qer_editorimage textures/q3r_building/windows7A.tga
+	qer_editorimage textures/q3r_building/windows7A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -476,7 +476,7 @@ textures/q3r_building/windows7A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows7A.tga
+		map textures/q3r_building/windows7A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -495,7 +495,7 @@ textures/q3r_building/windows7A
 
 textures/q3r_building/windows8A
 {
-	qer_editorimage textures/q3r_building/windows8A.tga
+	qer_editorimage textures/q3r_building/windows8A.jpg
 	{
 		map textures/effects/tinfx.tga
 		rgbGen identity
@@ -503,7 +503,7 @@ textures/q3r_building/windows8A
 		tcGen environment 
 	}
 	{
-		map textures/q3r_building/windows8A.tga
+		map textures/q3r_building/windows8A.jpg
 		blendfunc blend
 		rgbGen identity
 		alphaFunc GE128
@@ -1483,7 +1483,7 @@ textures/q3r_metals/plate01
 {
 	surfaceparm SURF_METAL
      	{
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
                 rgbGen identity
        }
@@ -3168,7 +3168,7 @@ textures\q3r_road\road-start
 
 textures/q3r_ground/snowy02_slick2
 {
-	qer_editorimage textures/q3r_ground/snowy02_slick.tga
+	qer_editorimage textures/q3r_ground/snowy02_slick.jpg
 	surfaceparm SURF_SLICK
 	cull disable
 	{
@@ -3176,7 +3176,7 @@ textures/q3r_ground/snowy02_slick2
 		rgbGen identity
 	}
 	{
-		map textures/q3r_ground/snowy02_slick.tga
+		map textures/q3r_ground/snowy02_slick.jpg
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
@@ -3188,7 +3188,7 @@ textures/q3r_ground/snowy02_slick2
 
 textures/q3r_ground/snowy04_slick
 {
-	qer_editorimage textures/q3r_ground/snowy04.tga
+	qer_editorimage textures/q3r_ground/snowy04.jpg
 	surfaceparm SURF_SLICK
 	cull disable
 	{
@@ -3196,7 +3196,7 @@ textures/q3r_ground/snowy04_slick
 		rgbGen identity
 	}
 	{
-		map textures/q3r_ground/snowy04.tga
+		map textures/q3r_ground/snowy04.jpg
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
@@ -3363,7 +3363,7 @@ textures/base_floor/concretefloor2
 {
 
 	{
-		map textures/base_wall/chrome_env.tga
+		map textures/base_wall/chrome_env.jpg
 		tcgen environment
 		rgbgen wave sin .25 0 0 0
 	}
@@ -3413,7 +3413,7 @@ textures/jim/bigscreen
 
 textures/q3r_ground/snowy04
 {
-	qer_editorimage textures/q3r_ground/snowy04.tga
+	qer_editorimage textures/q3r_ground/snowy04.jpg
 	surfaceparm SURF_SNOW
 	cull disable
 	{
@@ -3421,7 +3421,7 @@ textures/q3r_ground/snowy04
 		rgbGen identity
 	}
 	{
-		map textures/q3r_ground/snowy04.tga
+		map textures/q3r_ground/snowy04.jpg
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
@@ -3433,15 +3433,15 @@ textures/q3r_ground/snowy04
 
 textures/q3r_signage/wirehead
 {
-	qer_editorimage textures/q3r_signage/wirehead.tga
+	qer_editorimage textures/q3r_signage/wirehead.jpg
 	surfaceparm nolightmap
 	{
-		map textures/q3r_signage/wirehead.tga
+		map textures/q3r_signage/wirehead.jpg
 		blendfunc add
 		rgbGen wave sin 2 1.2 0 4 
 	}
 	{
-		map textures/base_wall/comp3text.tga
+		map textures/base_wall/comp3text.jpg
 		blendfunc add
 		rgbGen wave square 0.5 0.5 0 8 
 		tcMod scroll 0 -2
@@ -3454,7 +3454,7 @@ textures/q3r_signage/wirehead
 
 textures/q3r_signage/wirehead_graphic
 {
-	qer_editorimage textures/q3r_signage/wirehead.tga
+	qer_editorimage textures/q3r_signage/wirehead.jpg
 	surfaceparm nonsolid
 	surfaceparm trans
 	cull disable

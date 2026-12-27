@@ -27,7 +27,7 @@ models/flags/b_flag
 	deformVertexes wave 80 sin 2 8 0 3 
 	deformVertexes wave 20 square 0 2 0.5 0.2 
 	{
-		map textures/sfx/proto_zzztblu3.tga
+		map textures/sfx/proto_zzztblu3.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -51,7 +51,7 @@ models/flags/b_flag
 models/flags/pole
 {
 	{
-		map textures/base_wall/chrome_env.tga
+		map textures/base_wall/chrome_env.jpg
 		rgbGen lightingDiffuse
 		tcMod scale 0.5 0.5
 		tcGen environment 
@@ -73,7 +73,7 @@ models/flags/r_flag
 	deformVertexes wave 80 sin 2 8 0 3 
 	deformVertexes wave 20 square 0 2 0.5 0.2 
 	{
-		map textures/sfx/proto_zzzt.tga
+		map textures/sfx/proto_zzzt.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -103,7 +103,7 @@ textures/ctf/blue_telep
 
         {
 	        
-	        clampmap textures/ctf/blue_telep.tga
+	        clampmap textures/ctf/blue_telep.jpg
 		blendFunc add
                 //depthWrite
                 //tcMod stretch sin .9 0.4 0 .5
@@ -111,7 +111,7 @@ textures/ctf/blue_telep
                 rgbGen identity
 	}
         {
-	        clampmap textures/ctf/blue_telep2.tga
+	        clampmap textures/ctf/blue_telep2.jpg
 		blendFunc add
                 //depthWrite
                 //tcMod stretch sin .9 0.1 0 .1
@@ -154,14 +154,14 @@ textures/ctf/red_telep
 
         {
 	        
-	        clampmap textures/ctf/red_telep.tga
+	        clampmap textures/ctf/red_telep.jpg
 		blendFunc add
                 //tcMod stretch sin .9 0.4 0 .5
                 tcmod rotate 521
                 rgbGen identity
 	}
         {
-	        clampmap textures/ctf/red_telep2.tga
+	        clampmap textures/ctf/red_telep2.jpg
 		blendFunc add
                 //tcMod stretch sin .9 0.1 0 .1
                 tcmod rotate -111
@@ -264,7 +264,7 @@ textures/ctf/ctf_blueflag
 		rgbGen identity
 	}
         {
-        	map textures/sfx/shadow.tga
+        	map textures/sfx/shadow.jpg
                 tcGen environment 
                 //blendFunc GL_ONE GL_ONE            
                 blendFunc GL_DST_COLOR GL_ZERO
@@ -308,7 +308,7 @@ textures/ctf/ctf_redflag
 	}
         {
 
-        	map textures/sfx/shadow.tga
+        	map textures/sfx/shadow.jpg
                 tcGen environment 
                 //blendFunc GL_ONE GL_ONE            
                 blendFunc GL_DST_COLOR GL_ZERO
@@ -412,7 +412,7 @@ textures/ctf2/redteam02
 models/flags/flagsphere
 {
 	{
-		map textures/base_wall/chrome_env.tga
+		map textures/base_wall/chrome_env.jpg
 		rgbGen lightingDiffuse
 		tcMod scale 0.5 0.5
 		tcGen environment 
@@ -430,7 +430,7 @@ models/flags/y_flag
 	deformVertexes wave 80 sin 2 8 0 3 
 	deformVertexes wave 20 square 0 2 0.5 0.2 
 	{
-		map textures/sfx/proto_zzztyellow.tga
+		map textures/sfx/proto_zzztyellow.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -457,7 +457,7 @@ models/flags/g_flag
 	deformVertexes wave 80 sin 2 8 0 3 
 	deformVertexes wave 20 square 0 2 0.5 0.2 
 	{
-		map textures/sfx/proto_zzztgreen.tga
+		map textures/sfx/proto_zzztgreen.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 

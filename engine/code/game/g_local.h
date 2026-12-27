@@ -908,6 +908,8 @@ void Cmd_Score_f (gentity_t *ent);
 int ClientNumberFromString( gentity_t *to, char *s, qboolean checkNums, qboolean checkNames );
 void StopFollowing( gentity_t *ent );
 void G_FollowRestoreOwn( gclient_t *client );
+qboolean G_HasFollowers( int clientNum );
+int G_SendToFollowers( int clientNum, const char *cmd );
 void G_FollowShowFollowed( void );
 const int *G_ClientOwnPersistant( const gclient_t *client );
 int G_ClientOwnPosition( const gclient_t *client );

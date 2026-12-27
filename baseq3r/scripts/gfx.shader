@@ -49,7 +49,7 @@ disconnected
 {
 	nopicmip
 	{
-		map gfx/2d/net.tga
+		map gfx/2d/net.jpg
 	}
 }
 
@@ -105,7 +105,7 @@ menubacknologo2
 	nopicmip
 	nomipmaps
 	{
-		map menu/art/menu_back.tga
+		map menu/art/menu_back.jpg
 	} 
 }
 
@@ -167,12 +167,12 @@ textures/sfx/beam
 	//surfaceparm nomipmaps
         //nopicmip
 	{
-		map textures/sfx/beam.tga
+		map textures/sfx/beam.jpg
                 tcMod Scroll .3 0
                 blendFunc add
         }
         // {
-	//	map textures/sfx/beam.tga
+	//	map textures/sfx/beam.jpg
         //        tcMod Scroll -.3 0
         //        blendFunc GL_ONE GL_ONE
         // }
@@ -193,7 +193,7 @@ teleportEffect
 {
 	cull none
 	{
-		map gfx/misc/teleportEffect2.tga
+		map gfx/misc/teleportEffect2.jpg
                 blendFunc GL_ONE GL_ONE
 		rgbGen entity
 		tcMod scale 1 4
@@ -386,7 +386,7 @@ flareShader
 {
 	cull none
 	{
-		map gfx/misc/flare.tga
+		map gfx/misc/flare.jpg
 		blendFunc GL_ONE GL_ONE
 		rgbGen vertex
 	}
@@ -408,7 +408,7 @@ railDisc
 	cull none
         deformVertexes wave 100 sin 0 .5 0 2.4
 	{
-		clampmap gfx/misc/raildisc_mono2.tga 
+		clampmap gfx/misc/raildisc_mono2.jpg 
 		blendFunc GL_ONE GL_ONE
 		rgbGen vertex
                  tcMod rotate -30
@@ -420,7 +420,7 @@ railCore
 	sort nearest
 	cull none
 	{
-		map gfx/misc/railcorethin_mono.tga
+		map gfx/misc/railcorethin_mono.jpg
 		blendFunc GL_ONE GL_ONE
 		rgbGen vertex
 		tcMod scroll -1 0
@@ -466,7 +466,7 @@ gfx/damage/bullet_mrk
 {
 	polygonOffset
 	{
-		map gfx/damage/bullet_mrk.tga
+		map gfx/damage/bullet_mrk.jpg
 		blendFunc GL_ZERO GL_ONE_MINUS_SRC_COLOR
 		rgbGen exactVertex
 	}
@@ -535,21 +535,21 @@ bulletExplosion
 bfgExplosion
 {
 	{
-		clampmap textures/oa/bfgfiar.tga
+		clampmap textures/oa/bfgfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate 77
 		tcMod stretch sin 0.3 0.7 0 0.6 
 	}
 	{
-		clampmap textures/oa/bfgfiar.tga
+		clampmap textures/oa/bfgfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -17
 		tcMod stretch sin 0 1.3 0 0.8 
 	}
 	{
-		clampmap textures/oa/bfgfiar.tga
+		clampmap textures/oa/bfgfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -77
@@ -609,27 +609,27 @@ railExplosion
 OLDrocketExplosion
 {
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 77
 		tcMod stretch sin 0.3 0.4 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 33
 		tcMod stretch sin 0.8 -0.4 0 0.1 
 	}
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -17
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -77
@@ -657,28 +657,28 @@ bloodExplosion
 olderrocketExplosion
 {
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 77
 		tcMod stretch sin 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 33
 		tcMod stretch sin 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -17
 		tcMod stretch sawtooth 0 1.8 0 1 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -77
@@ -689,38 +689,38 @@ olderrocketExplosion
 rocketExplosion
 {
 	{
-		animmap 8 models/weaphits/rlboom/rlboom_1.tga models/weaphits/rlboom/rlboom_2.tga models/weaphits/rlboom/rlboom_3.tga models/weaphits/rlboom/rlboom_4.tga models/weaphits/rlboom/rlboom_5.tga models/weaphits/rlboom/rlboom_6.tga models/weaphits/rlboom/rlboom_7.tga models/weaphits/rlboom/rlboom_8.tga 
+		animmap 8 models/weaphits/rlboom/rlboom_1.jpg models/weaphits/rlboom/rlboom_2.jpg models/weaphits/rlboom/rlboom_3.jpg models/weaphits/rlboom/rlboom_4.jpg models/weaphits/rlboom/rlboom_5.jpg models/weaphits/rlboom/rlboom_6.jpg models/weaphits/rlboom/rlboom_7.jpg models/weaphits/rlboom/rlboom_8.jpg 
 		blendfunc gl_one gl_src_alpha
 		rgbGen wave inversesawtooth 0 1 0 8 
 	}
 	{
-		animmap 8 models/weaphits/rlboom/rlboom_2.tga models/weaphits/rlboom/rlboom_3.tga models/weaphits/rlboom/rlboom_4.tga models/weaphits/rlboom/rlboom_5.tga models/weaphits/rlboom/rlboom_6.tga models/weaphits/rlboom/rlboom_7.tga models/weaphits/rlboom/rlboom_8.tga models/weaphits/rlboom/rlboom_8.tga 
+		animmap 8 models/weaphits/rlboom/rlboom_2.jpg models/weaphits/rlboom/rlboom_3.jpg models/weaphits/rlboom/rlboom_4.jpg models/weaphits/rlboom/rlboom_5.jpg models/weaphits/rlboom/rlboom_6.jpg models/weaphits/rlboom/rlboom_7.jpg models/weaphits/rlboom/rlboom_8.jpg models/weaphits/rlboom/rlboom_8.jpg 
 		blendfunc gl_one gl_src_alpha
 		rgbGen wave sawtooth 0 1 0 8 
 	}
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 77
 		tcMod stretch sawtooth 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 33
 		tcMod stretch sin 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -17
 		tcMod stretch sawtooth 0 1.5 0 1 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -77
@@ -732,14 +732,14 @@ lasmaExplosion
 {
 	cull disable
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 4 
 		tcMod rotate 300
 		tcMod stretch sin 0.3 0.4 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 4 
 		tcMod rotate 122
@@ -751,27 +751,27 @@ ailExplosion
 {
 	cull disable
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 12
 		tcMod stretch sin 0.3 0.4 0 0.4 
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate 15
 		tcMod stretch sin 0.8 -0.4 0 0.1 
 	}
 	{
-		clampmap textures/oa/fiar.tga
+		clampmap textures/oa/fiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -12
 	}
 	{
-		clampmap textures/oa/fiar2.tga
+		clampmap textures/oa/fiar2.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1 
 		tcMod rotate -78
@@ -781,27 +781,27 @@ ailExplosion
 OLDgrenadeExplosion
 {
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate 77
 		tcMod stretch sin 0.3 0.4 0 0.4 
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate 33
 		tcMod stretch sin 0.8 -0.4 0 0.4 
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -17
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -77
@@ -811,28 +811,28 @@ OLDgrenadeExplosion
 grenadeExplosion
 {
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate 77
 		tcMod stretch sin 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate 33
 		tcMod stretch sin 0 1 0 0.4 
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -17
 		tcMod stretch sawtooth 0 1.8 0 1 
 	}
 	{
-		clampmap textures/oa/grenfiar.tga
+		clampmap textures/oa/grenfiar.jpg
 		blendfunc add
 		rgbGen wave inversesawtooth 0 1 0 1.6 
 		tcMod rotate -77
@@ -1039,12 +1039,12 @@ rocketExplosion
 {
 	cull disable
 	{
-		animmap 8 models/weaphits/rlboom/rlboom_1.tga  models/weaphits/rlboom/rlboom_2.tga models/weaphits/rlboom/rlboom_3.tga models/weaphits/rlboom/rlboom_4.tga models/weaphits/rlboom/rlboom_5.tga models/weaphits/rlboom/rlboom_6.tga models/weaphits/rlboom/rlboom_7.tga models/weaphits/rlboom/rlboom_8.tga
+		animmap 8 models/weaphits/rlboom/rlboom_1.jpg  models/weaphits/rlboom/rlboom_2.jpg models/weaphits/rlboom/rlboom_3.jpg models/weaphits/rlboom/rlboom_4.jpg models/weaphits/rlboom/rlboom_5.jpg models/weaphits/rlboom/rlboom_6.jpg models/weaphits/rlboom/rlboom_7.jpg models/weaphits/rlboom/rlboom_8.jpg
 		rgbGen wave inversesawtooth 0 1 0 8
 		blendfunc add
 	}
 	{
-		animmap 8 models/weaphits/rlboom/rlboom_2.tga models/weaphits/rlboom/rlboom_3.tga models/weaphits/rlboom/rlboom_4.tga models/weaphits/rlboom/rlboom_5.tga models/weaphits/rlboom/rlboom_6.tga models/weaphits/rlboom/rlboom_7.tga models/weaphits/rlboom/rlboom_8.tga gfx/colors/black.tga
+		animmap 8 models/weaphits/rlboom/rlboom_2.jpg models/weaphits/rlboom/rlboom_3.jpg models/weaphits/rlboom/rlboom_4.jpg models/weaphits/rlboom/rlboom_5.jpg models/weaphits/rlboom/rlboom_6.jpg models/weaphits/rlboom/rlboom_7.jpg models/weaphits/rlboom/rlboom_8.jpg gfx/colors/black.tga
 		rgbGen wave sawtooth 0 1 0 8
 		blendfunc add
 	}
@@ -1475,7 +1475,7 @@ models/gibs/muffler
 {
 
 	{
-            map textures/sfx/specular.tga
+            map textures/sfx/specular.jpg
 		tcGen environment
 	}
 	{
@@ -1489,7 +1489,7 @@ models/gibs/piston
 {
 
 	{
-            map textures/sfx/specular.tga
+            map textures/sfx/specular.jpg
 		tcGen environment
 	}
 	{
@@ -1535,7 +1535,7 @@ models/mapobjects/gratelamp/gratetorch2b
 
 textures/sfx/beam_dusty2
 {
-	qer_editorimage textures/sfx/beam.tga
+	qer_editorimage textures/sfx/beam.jpg
         surfaceparm trans	
         surfaceparm nomarks	
         surfaceparm nonsolid
@@ -1544,7 +1544,7 @@ textures/sfx/beam_dusty2
 	surfaceparm nomipmaps
         //nopicmip
 	{
-		map textures/sfx/beam_1.tga
+		map textures/sfx/beam_1.jpg
            //     tcMod Scroll .3 0
                 blendFunc add
         }
@@ -1599,5 +1599,15 @@ gfx/misc/racingline
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen vertex
 		alphaGen vertex
+	}
+}
+
+// Q3Rally: the sun flare the renderer looks for (renderergl2 drew a stand-in
+// from flareShader and logged "Couldn't find image file"); its pixels only
+// count for the sun rays' occlusion query
+gfx/2d/sunflare
+{
+	{
+		map gfx/misc/flare.jpg
 	}
 }

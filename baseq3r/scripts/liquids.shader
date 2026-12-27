@@ -94,7 +94,7 @@ textures/q3r_liquids/q3r_water_pool
 	q3r_waterSpecular 0.5
 
 	{ 
-		map textures/liquids/pool3d_5c2.tga
+		map textures/liquids/pool3d_5c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -103,7 +103,7 @@ textures/q3r_liquids/q3r_water_pool
 	}
 	
 	{ 
-		map textures/liquids/pool3d_6c2.tga
+		map textures/liquids/pool3d_6c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .5 .5
@@ -112,14 +112,14 @@ textures/q3r_liquids/q3r_water_pool
 	}
 
 	{ 
-		map textures/liquids/pool3d_3c2.tga
+		map textures/liquids/pool3d_3c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .25 .5
 		tcmod scroll .001 .025
 	}
 	{
-		map textures/liquids/pool3d_4b2.tga
+		map textures/liquids/pool3d_4b2.jpg
 		blendfunc add
 		tcmod scale .125 .125	
 		rgbgen identity
@@ -130,7 +130,7 @@ textures/q3r_liquids/q3r_water_pool
 
 textures/q3r_liquids/q3r_lavahell
 {
-	qer_editorimage textures/q3r_liquids/q3r_lavahell.tga
+	qer_editorimage textures/q3r_liquids/q3r_lavahell.jpg
 	q3map_globaltexture
 	surfaceparm lava
 	surfaceparm nodlight
@@ -144,7 +144,7 @@ textures/q3r_liquids/q3r_lavahell
 	deformVertexes wave 100 sin 3 2 .1 0.1
 	
 	{
-		map textures/q3r_liquids/q3r_lavahell.tga
+		map textures/q3r_liquids/q3r_lavahell.jpg
 		tcMod turb 0 .2 0 .1
 		tcMod scroll 0.0 -0.5
 	}
@@ -226,7 +226,7 @@ textures/liquids/calm_poollight
 		deformVertexes wave 100 sin 1 1 1 .1
 
 		{ 
-			map textures/liquids/pool3d_5c2.tga
+			map textures/liquids/pool3d_5c2.jpg
 			blendFunc GL_dst_color GL_zero
 			rgbgen identity
 			tcmod scale .5 .5
@@ -235,7 +235,7 @@ textures/liquids/calm_poollight
 		}
 	
 		{ 
-			map textures/liquids/pool3d_6c2.tga
+			map textures/liquids/pool3d_6c2.jpg
 			blendFunc GL_dst_color GL_zero
 			rgbgen identity
 			tcmod scale .5 .5
@@ -244,14 +244,14 @@ textures/liquids/calm_poollight
 		}
 
 		{ 
-			map textures/liquids/pool3d_3c2.tga
+			map textures/liquids/pool3d_3c2.jpg
 			blendFunc GL_dst_color GL_zero
 			rgbgen identity
 			tcmod scale .25 .5
 			tcmod scroll .001 .025
 		}
 		{
-			map textures/liquids/pool3d_4b2.tga
+			map textures/liquids/pool3d_4b2.jpg
 			blendfunc add
 			tcmod scale .125 .125	
 			rgbgen identity

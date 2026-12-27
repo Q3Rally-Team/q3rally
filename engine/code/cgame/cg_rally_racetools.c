@@ -1878,6 +1878,14 @@ static void CG_GhostAnnounceLap( const centity_t *cent, int time ) {
 	}
 }
 
+/* a lap record of the player's own: not the car he follows after he is out,
+ * and not in Derby, Last Car Standing or Hot Potato, where a car out "finishes"
+ * with no lap behind it */
+static qboolean CG_OwnLapRecord( int client ) {
+	return client == cg.snap->ps.clientNum && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) &&
+	       !BG_GametypeIsLastStanding( cgs.gametype );
+}
+
 void CG_NewLapTime( int client, int lap, int time ) {
 	centity_t	*cent;
 	char		*t;
@@ -1897,7 +1905,7 @@ void CG_NewLapTime( int client, int lap, int time ) {
                 cent->bestLap = cent->currentLap;
                 cent->bestLapStartTime = cent->startLapTime;
 
-		if ( client == cg.snap->ps.clientNum ) {
+		if ( CG_OwnLapRecord( client ) ) {
 			CG_GhostKeepBestSplits( cent, cent->bestLapTime );
 			t = getStringForTime( cent->bestLapTime );
 
@@ -1943,7 +1951,7 @@ void CG_FinishedRace( int client, int time ) {
 		return;
 	}
 
-        if ( client == cg.snap->ps.clientNum
+        if ( CG_OwnLapRecord( client )
                 && ((time - cent->startLapTime) < cent->bestLapTime || cent->bestLapTime == 0) ){
                 // New bestlap
                 cent->bestLapTime = (time - cent->startLapTime);

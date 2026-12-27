@@ -648,6 +648,31 @@ random rim colour, mostly metal tones, sometimes with a painted lip,
 coloured calipers, another finish or other tyres.
 ===============
 */
+/*
+===============
+G_BotHead
+
+Q3Rally: a helmet (models/players/heads) for a bot whose bot file names
+none. The head used to default to the car model, which is no helmet: every
+bot logged "Failed to load head model: models/players/heads/<car>.md3".
+===============
+*/
+static void G_BotHead( char *out, int size ) {
+	static char list[4096];
+	char *name;
+	int count, i, n = 0;
+
+	Q_strncpyz( out, "classic", size );
+	count = trap_FS_GetFileList( "models/players/heads", ".md3", list, sizeof( list ) );
+	for ( i = 0, name = list; i < count; i++, name += strlen( name ) + 1 ) {
+		/* reservoir sampling: every helmet has the same chance */
+		n++;
+		if ( rand() % n == 0 ) {
+			COM_StripExtension( name, out, size );
+		}
+	}
+}
+
 static void G_BotRim( char *out, int size ) {
 	static const int metals[] = { 0xc0c2c6, 0x8c9096, 0x4a4d52, 0x1c1d20, 0xe9e7e1, 0xb8862a, 0x8a5a32 };
 	static const int colors[] = { 0xb01818, 0xff681f, 0xe0b020, 0x2e7d4f, 0x1f4fb0 };
@@ -826,7 +851,10 @@ static void G_AddBot( const char *name, float skill, const char *team, int delay
 // END
 	headmodel = Info_ValueForKey( botinfo, key );
 	if ( !*headmodel ) {
-		headmodel = model;
+		static char head[MAX_QPATH];
+
+		G_BotHead( head, sizeof( head ) );	/* not the car: that is no helmet */
+		headmodel = head;
 	}
 	Info_SetValueForKey( userinfo, key, headmodel );
 	key = "team_headmodel";

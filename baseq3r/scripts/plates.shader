@@ -6,7 +6,7 @@
 models/players/plates/default
 {
 	{
-		map models/players/plates/default.tga
+		map models/players/plates/default.jpg
 		rgbGen lightingdiffuse
 	}
 }

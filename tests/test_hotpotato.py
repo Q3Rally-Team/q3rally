@@ -258,3 +258,18 @@ def test_bomb_passes_achievement():
         assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'menu', 'achievements', 'medal_hotpotato_%s.png' % suffix))
     assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'gfx', 'paintshop', 'stickers', 'ach_hotpotato.png'))
     assert '{ "ach_hotpotato", "Bomb Passes", 12, 0.8163f },' in read('engine', 'code', 'qcommon', 'paintshop_stickers.h')
+
+
+def test_last_blast_ranks_again():
+    """The bomb takes no point off its carrier, so no AddScore ranks the field
+    after the blast: player_die must, or the car the last bomb blew up stays
+    ahead of the winner (it ranked by health while both were alive). The rank
+    update ends the match from inside the blast, so the exit rules must not
+    declare the winner a second time."""
+    c = read('engine', 'code', 'game', 'g_combat.c')
+    assert re.search(r'if \( meansOfDeath != MOD_HOTPOTATO \)\s*AddScore\( attacker, self->r.currentOrigin, -1 \);'
+                     r'\s*else[^;]*?CalculateRanks\(\);', c, re.S)
+    m = read('engine', 'code', 'game', 'g_main.c')
+    block = m[m.index('G_HotPotato_Frame();'):]
+    block = block[:block.index('won %s!')]
+    assert re.search(r'G_HotPotato_Frame\(\);.*?if \( level.finishRaceTime \)\s*return;', block, re.S)

@@ -765,6 +765,7 @@ worth watching, though never sooner than four seconds after the last cut
 */
 #define DIRECTOR_HOLD		4000
 #define DIRECTOR_MARGIN		0.35f
+#define DIRECTOR_OUT_HOLD	3500	/* a car that was just blown up or crossed the line: watched a while longer */
 
 static void G_SpectatorDirector( gentity_t *ent ) {
 	gclient_t *client = ent->client;
@@ -772,6 +773,12 @@ static void G_SpectatorDirector( gentity_t *ent ) {
 	float s, bestScore = -1.0f, curScore = -1.0f;
 
 	if ( level.time < client->directorCheck && G_SpectatorTargetValid( cur ) )
+		return;
+	/* the car followed has just gone out (the bomb, a wreck, the finish): stay
+	 * on it for the explosion, its wreck stays in the world until it becomes an
+	 * observer (RACE_OBSERVER_DELAY) */
+	if ( G_SpectatorTargetValid( cur ) && level.clients[cur].finishRaceTime &&
+	     level.time - level.clients[cur].finishRaceTime < DIRECTOR_OUT_HOLD )
 		return;
 	client->directorCheck = level.time + 1000;
 	for ( i = 0; i < level.maxclients; i++ ) {
@@ -1537,11 +1544,14 @@ static qboolean G_DerbyRegisterImpactEvent( int client1, int client2 ) {
  * that was hit (carHitZone_t), the damage, whether a ram bonus came with it */
 static void G_DerbyFlushHit( gentity_t *ent ) {
 	gclient_t *cl = ent->client;
+	char *cmd;
 	if ( !cl || cl->derbyHitDamage <= 0 || cl->derbyHitVictim < 0 ) {
 		return;
 	}
-	trap_SendServerCommand( ent - g_entities, va( "derbyHit %i %i %i %i", cl->derbyHitVictim,
-		cl->derbyHitZone, cl->derbyHitDamage, cl->derbyHitBonus ) );
+	cmd = va( "derbyHit %i %i %i %i", cl->derbyHitVictim, cl->derbyHitZone, cl->derbyHitDamage, cl->derbyHitBonus );
+	if ( !( ent->r.svFlags & SVF_BOT ) )
+		trap_SendServerCommand( ent - g_entities, cmd );
+	G_SendToFollowers( ent - g_entities, cmd );	/* who watches this driver sees his hits too */
 	cl->derbyHitVictim = -1;
 	cl->derbyHitDamage = 0;
 	cl->derbyHitBonus = 0;
@@ -1551,7 +1561,11 @@ static void G_DerbyFlushHit( gentity_t *ent ) {
 /* a hit dealt by a ramming driver: sent now, or added to the pending one */
 static void G_DerbyNoteHit( gentity_t *attacker, gentity_t *victim, int zone, int damage, qboolean bonus ) {
 	gclient_t *cl = attacker->client;
-	if ( !cl || damage <= 0 || ( attacker->r.svFlags & SVF_BOT ) ) {
+	if ( !cl || damage <= 0 ) {
+		return;
+	}
+	/* a bot's hits only for those who watch it */
+	if ( ( attacker->r.svFlags & SVF_BOT ) && !G_HasFollowers( attacker->s.number ) ) {
 		return;
 	}
 	if ( cl->derbyHitDamage > 0 && cl->derbyHitVictim != victim->s.number ) {
@@ -2969,6 +2983,45 @@ void G_FollowShowFollowed( void ) {
 		memcpy( client->ps.persistant, cl->ps.persistant, sizeof( client->ps.persistant ) );
 		client->ps.stats[STAT_POSITION] = cl->ps.stats[STAT_POSITION];
 	}
+}
+
+/*
+==================
+G_SendToFollowers
+
+A server command meant for a driver, also for the humans who watch him
+(the Derby hit toast, the NO RAM warning). A follower carries the followed
+car's playerState, its clientNum included.
+==================
+*/
+static qboolean G_Follows( const gclient_t *f, int clientNum ) {
+	if ( f->pers.connected != CON_CONNECTED )
+		return qfalse;
+	if ( f->sess.spectatorState == SPECTATOR_FOLLOW && f->sess.spectatorClient == clientNum )
+		return qtrue;
+	return ( f->ps.pm_flags & PMF_FOLLOW ) && f->ps.clientNum == clientNum ? qtrue : qfalse;
+}
+
+qboolean G_HasFollowers( int clientNum ) {
+	int i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i != clientNum && !( g_entities[i].r.svFlags & SVF_BOT ) && G_Follows( &level.clients[i], clientNum ) )
+			return qtrue;
+	}
+	return qfalse;
+}
+
+int G_SendToFollowers( int clientNum, const char *cmd ) {
+	int i, sent = 0;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == clientNum || ( g_entities[i].r.svFlags & SVF_BOT ) || !G_Follows( &level.clients[i], clientNum ) )
+			continue;
+		trap_SendServerCommand( i, cmd );
+		sent++;
+	}
+	return sent;
 }
 
 /* a client's own score fields, also between frames (the score command) */

@@ -132,9 +132,9 @@ textures/q3r_david4/ramp_stone
 
 textures/q3r_david4/trim
 {
-	qer_editorimage textures/base_trim/yellow_rustb.tga
+	qer_editorimage textures/base_trim/yellow_rustb.jpg
 	{
-		map textures/base_trim/yellow_rustb.tga
+		map textures/base_trim/yellow_rustb.jpg
 		rgbGen identity
 	}
 	{
@@ -393,11 +393,11 @@ textures/q3r_david4/metal
 
 textures/q3r_david4/pipe
 {
-	qer_editorimage textures/base_trim/rusty_pewter_big.tga
+	qer_editorimage textures/base_trim/rusty_pewter_big.jpg
 	surfaceparm SURF_METAL
 	q3map_shadeAngle 60
 	{
-		map textures/base_trim/rusty_pewter_big.tga
+		map textures/base_trim/rusty_pewter_big.jpg
 		rgbGen identity
 	}
 	{

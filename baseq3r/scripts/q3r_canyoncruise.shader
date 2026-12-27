@@ -128,14 +128,14 @@ textures/q3r_canyoncruise/river
 	q3r_waterFresnel 0.1 4
 	q3r_waterSpecular 0.4
 	{
-		map textures/liquids/pool3d_5c2.tga
+		map textures/liquids/pool3d_5c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen const ( 0.7 0.6 0.45 )
 		tcmod scale .5 .5
 		tcmod scroll -.06 .002
 	}
 	{
-		map textures/liquids/pool3d_3c2.tga
+		map textures/liquids/pool3d_3c2.jpg
 		blendFunc GL_dst_color GL_zero
 		rgbgen identity
 		tcmod scale .25 .5

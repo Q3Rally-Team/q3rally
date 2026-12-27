@@ -2447,8 +2447,9 @@ void Menu_Cache( void )
 	uis.brakeLightGlow = trap_R_RegisterModel( "gfx/flares/b_lite.md3" );
 	uis.reverseLightGlow = trap_R_RegisterModel( "gfx/flares/r_lite.md3" );
 
-  uis.cursorModel		= trap_R_RegisterModel( "menu/models/wrench.md3" );
-  uis.cursorShader	= trap_R_RegisterShaderNoMip( "menu/models/wrench" );
+  /* Q3Rally: no 3D wrench cursor (UI_DrawCursor is not called), and its files are gone */
+  uis.cursorModel		= 0;
+  uis.cursorShader	= 0;
   // END
 
 	uis.whiteShader = trap_R_RegisterShaderNoMip( "white" );

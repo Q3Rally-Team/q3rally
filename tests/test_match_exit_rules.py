@@ -36,6 +36,7 @@ void trap_SetConfigstring(int idx, const char *value) {}
 void trap_Cvar_Set(const char *name, const char *value) {}
 void trap_Cvar_Update(vmCvar_t *cvar) {}
 void trap_SendServerCommand(int client, const char *text) {}
+int G_SendToFollowers(int clientNum, const char *cmd) { return 0; }
 void QDECL G_LogPrintf(const char *fmt, ...) {}
 void QDECL G_Printf(const char *fmt, ...) {}
 char *QDECL va(char *format, ...) {

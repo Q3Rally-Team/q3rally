@@ -35851,7 +35851,7 @@ brushDef
 {
 "classname" "func_breakable"
 "health" "3"
-"spawnflags" "24"
+"spawnflags" "8"
 "count" "25"
 // brush 0
 {
@@ -35869,7 +35869,7 @@ brushDef
 // entity 260
 {
 "classname" "func_breakable"
-"spawnflags" "24"
+"spawnflags" "8"
 "health" "3"
 "count" "25"
 // brush 0
@@ -36014,7 +36014,7 @@ brushDef
 {
 "classname" "func_breakable"
 "health" "3"
-"spawnflags" "24"
+"spawnflags" "8"
 "count" "25"
 // brush 0
 {
@@ -36033,7 +36033,7 @@ brushDef
 {
 "classname" "func_breakable"
 "health" "3"
-"spawnflags" "24"
+"spawnflags" "8"
 "count" "25"
 // brush 0
 {
@@ -36051,7 +36051,7 @@ brushDef
 // entity 288
 {
 "classname" "func_breakable"
-"spawnflags" "24"
+"spawnflags" "8"
 "health" "3"
 "count" "25"
 // brush 0
@@ -36070,7 +36070,7 @@ brushDef
 // entity 289
 {
 "classname" "func_breakable"
-"spawnflags" "24"
+"spawnflags" "8"
 "health" "3"
 "count" "25"
 // brush 0

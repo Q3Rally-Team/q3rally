@@ -2143,7 +2143,7 @@ models/players/mini/hlites_vaporwave
 		rgbGen lightingdiffuse
 	}       
   	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
 		blendFunc add             
             tcGen environment
@@ -2170,7 +2170,7 @@ models/players/mini/roof_vaporwave
 		rgbGen lightingdiffuse
 	}       
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
             tcGen environment
             blendFunc add
@@ -2191,7 +2191,7 @@ models/players/mini/glass_vaporwave
 		rgbGen lightingdiffuse
 	}
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
 		tcGen environment
 		blendFunc add
@@ -2213,7 +2213,7 @@ models/players/mini/brown_main
 		rgbGen lightingdiffuse
 	}       
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
 		blendFunc add       
             tcGen environment
@@ -2238,7 +2238,7 @@ models/players/mini/hlites_brown
 		rgbGen lightingdiffuse
 	}       
   	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
 		blendFunc add             
             tcGen environment
@@ -2266,7 +2266,7 @@ models/players/mini/glass_brown
 		rgbGen lightingdiffuse
 	}
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection  
 		tcGen environment
 		blendFunc add
@@ -2705,7 +2705,7 @@ models/players/raptor/tlites
 models/players/raptor/green
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2724,7 +2724,7 @@ models/players/raptor/green_parts
 {      
 
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2744,7 +2744,7 @@ models/players/raptor/green_parts
 models/players/raptor/black
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2762,7 +2762,7 @@ models/players/raptor/black
 models/players/raptor/black_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2782,7 +2782,7 @@ models/players/raptor/black_parts
 models/players/raptor/blue
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2800,7 +2800,7 @@ models/players/raptor/blue
 models/players/raptor/blue_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2819,7 +2819,7 @@ models/players/raptor/blue_parts
 models/players/raptor/jp
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2837,7 +2837,7 @@ models/players/raptor/jp
 models/players/raptor/jp_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2858,7 +2858,7 @@ models/players/raptor/pink
 {      
 
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2877,7 +2877,7 @@ models/players/raptor/pink_parts
 {      
 
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2897,7 +2897,7 @@ models/players/raptor/pink_parts
 models/players/raptor/red
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2915,7 +2915,7 @@ models/players/raptor/red
 models/players/raptor/red_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2935,7 +2935,7 @@ models/players/raptor/red_parts
 models/players/raptor/yellow
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2953,7 +2953,7 @@ models/players/raptor/yellow
 models/players/raptor/yellow_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2972,7 +2972,7 @@ models/players/raptor/yellow_parts
 models/players/raptor/webdog
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -2990,7 +2990,7 @@ models/players/raptor/webdog
 models/players/raptor/webdog_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -3034,7 +3034,7 @@ models/players/raptor/webdog_lites2
 models/players/raptor/lvl
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -3052,7 +3052,7 @@ models/players/raptor/lvl
 models/players/raptor/lvl_parts
 {      
 	{
-	//	map textures/effects/tinfx2b.tga
+	//	map textures/effects/tinfx2b.jpg
 		map $dynamicreflection
             tcGen environment
             rgbGen lightingdiffuse
@@ -3753,7 +3753,7 @@ models/players/sidepipe/tranny
 
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen identity
@@ -3776,7 +3776,7 @@ models/players/sidepipe/tranny
 models/players/sidepipe/orange
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen identity
@@ -3796,7 +3796,7 @@ models/players/sidepipe/orange
 models/players/sidepipe/red
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -3852,7 +3852,7 @@ models/players/sidepipe/rally13_navy
 models/players/sidepipe/blue
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -3871,7 +3871,7 @@ models/players/sidepipe/blue
 models/players/sidepipe/green
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -3890,7 +3890,7 @@ models/players/sidepipe/green
 models/players/sidepipe/yellow
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection           
             tcGen environment
             rgbGen lightingdiffuse
@@ -3909,7 +3909,7 @@ models/players/sidepipe/yellow
 models/players/sidepipe/polycount
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen lightingdiffuse
@@ -3941,7 +3941,7 @@ models/players/sidepipe/polycount_f
 models/players/sidepipe/ra3
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen lightingdiffuse
@@ -4270,7 +4270,7 @@ models/players/slingshot/tbh_tlites
 models/players/viper/red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4290,7 +4290,7 @@ models/players/viper/red
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4310,7 +4310,7 @@ models/players/viper/windows
 models/players/viper/r_lites_red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4330,7 +4330,7 @@ models/players/viper/r_lites_red
 models/players/viper/f_lites_red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4352,7 +4352,7 @@ models/players/viper/f_lites_red
 models/players/viper/blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4372,7 +4372,7 @@ models/players/viper/blue
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4392,7 +4392,7 @@ models/players/viper/windows
 models/players/viper/r_lites_blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4412,7 +4412,7 @@ models/players/viper/r_lites_blue
 models/players/viper/f_lites_blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4434,7 +4434,7 @@ models/players/viper/f_lites_blue
 models/players/viper/yellow
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4454,7 +4454,7 @@ models/players/viper/yellow
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4474,7 +4474,7 @@ models/players/viper/windows
 models/players/viper/r_lites_yellow
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4494,7 +4494,7 @@ models/players/viper/r_lites_yellow
 models/players/viper/f_lites_yellow
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4516,7 +4516,7 @@ models/players/viper/f_lites_yellow
 models/players/viper/grey
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4536,7 +4536,7 @@ models/players/viper/grey
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4556,7 +4556,7 @@ models/players/viper/windows
 models/players/viper/r_lites_grey
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4576,7 +4576,7 @@ models/players/viper/r_lites_grey
 models/players/viper/f_lites_grey
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4598,7 +4598,7 @@ models/players/viper/f_lites_grey
 models/players/viper/stripe_red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4618,7 +4618,7 @@ models/players/viper/stripe_red
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4638,7 +4638,7 @@ models/players/viper/windows
 models/players/viper/r_lites_red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4658,7 +4658,7 @@ models/players/viper/r_lites_red
 models/players/viper/f_lites_red
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4680,7 +4680,7 @@ models/players/viper/f_lites_red
 models/players/viper/stripe_blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4700,7 +4700,7 @@ models/players/viper/stripe_blue
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4720,7 +4720,7 @@ models/players/viper/windows
 models/players/viper/r_lites_blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4740,7 +4740,7 @@ models/players/viper/r_lites_blue
 models/players/viper/f_lites_blue
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4762,7 +4762,7 @@ models/players/viper/f_lites_blue
 models/players/viper/white
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4782,7 +4782,7 @@ models/players/viper/white
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4802,7 +4802,7 @@ models/players/viper/windows
 models/players/viper/r_lites_white
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4822,7 +4822,7 @@ models/players/viper/r_lites_white
 models/players/viper/f_lites_white
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4844,7 +4844,7 @@ models/players/viper/f_lites_white
 models/players/viper/green
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4864,7 +4864,7 @@ models/players/viper/green
 models/players/viper/windows
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4884,7 +4884,7 @@ models/players/viper/windows
 models/players/viper/r_lites_green
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -4904,7 +4904,7 @@ models/players/viper/r_lites_green
 models/players/viper/f_lites_green
 {
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
 		tcGen environment
 		rgbGen lightingdiffuse
@@ -5102,7 +5102,7 @@ models/players/gravelord/gb_windows
 models/players/gremlin/orange
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen identity
@@ -5122,7 +5122,7 @@ models/players/gremlin/orange
 models/players/gremlin/red
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -5143,7 +5143,7 @@ models/players/gremlin/red
 models/players/gremlin/blue
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -5162,7 +5162,7 @@ models/players/gremlin/blue
 models/players/gremlin/green
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection         
             tcGen environment
             rgbGen lightingdiffuse
@@ -5181,7 +5181,7 @@ models/players/gremlin/green
 models/players/gremlin/yellow
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection           
             tcGen environment
             rgbGen lightingdiffuse
@@ -5199,7 +5199,7 @@ models/players/gremlin/yellow
 models/players/gremlin/white
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection           
             tcGen environment
             rgbGen lightingdiffuse
@@ -5217,7 +5217,7 @@ models/players/gremlin/white
 models/players/gremlin/black
 {      
 	{
-//		map textures/effects/tinfx2b.tga
+//		map textures/effects/tinfx2b.jpg
 		map $dynamicreflection          
             tcGen environment
             rgbGen identity

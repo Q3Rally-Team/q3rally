@@ -6,7 +6,7 @@ models/mapobjects/telestecki/telelite04
 {
 
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -33,7 +33,7 @@ models/mapobjects/telestecki/telelite03
 {
 
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -60,7 +60,7 @@ models/mapobjects/telestecki/telelite03
 models/mapobjects/telestecki/telelite02
 {
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -88,7 +88,7 @@ models/mapobjects/telestecki/telelite02
 models/mapobjects/telestecki/telelite01
 {
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -167,7 +167,7 @@ models/mapobjects/telestecki/teleglow02
 models/mapobjects/telestecki/telemain
 {
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -201,7 +201,7 @@ models/mapobjects/telestecki/telerail
 models/mapobjects/telestecki/telepad
 {
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }

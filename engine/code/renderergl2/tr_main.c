@@ -1200,7 +1200,7 @@ static qboolean IsMirror( const drawSurf_t *drawSurf, int entityNum )
 **
 ** Determines if a surface is completely offscreen.
 */
-static qboolean SurfIsOffscreen( const drawSurf_t *drawSurf, vec4_t clipDest[128] ) {
+static qboolean SurfIsOffscreenTest( const drawSurf_t *drawSurf, vec4_t clipDest[128] ) {
 	float shortest = 100000000;
 	int entityNum;
 	int numTriangles;
@@ -1295,6 +1295,25 @@ static qboolean SurfIsOffscreen( const drawSurf_t *drawSurf, vec4_t clipDest[128
 	}
 
 	return qfalse;
+}
+
+/*
+** SurfIsOffscreen
+**
+** Q3Rally: the test tessellates the surface into the shared tess buffer.
+** Left there, the next RB_EndSurface in the back end (RB_DrawBuffer at the
+** start of the next frame) drew it again with whatever state was current:
+** the screen framebuffer and the 2D projection. A big water surface (the
+** sea on q3r_riviera, tested every frame for the main view and the
+** minimap) then covered the whole picture, HUD included, in its colour.
+*/
+static qboolean SurfIsOffscreen( const drawSurf_t *drawSurf, vec4_t clipDest[128] ) {
+	qboolean offscreen = SurfIsOffscreenTest( drawSurf, clipDest );
+
+	tess.numIndexes = 0;
+	tess.firstIndex = 0;
+	tess.numVertexes = 0;
+	return offscreen;
 }
 
 /*

@@ -11,7 +11,7 @@ models/mapobjects/watertower/plate01
 
 {
      	{
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
                 rgbGen identity
        }
@@ -28,7 +28,7 @@ models/mapobjects/watertower/plate02
 
 {
      	{
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
                 rgbGen identity
        }
@@ -45,7 +45,7 @@ models/mapobjects/watertower/ferris
 
 {
 	{
-	        map textures/effects/tinfx2d.tga
+	        map textures/effects/tinfx2d.jpg
 		tcGen environment
                 rgbGen identity
        }
@@ -167,11 +167,11 @@ models/mapobjects/ufo/ufo03
 models/mapobjects/q3rtitle/q3rtitle_w
 {
 	{
-		map textures/effects/envmapred.tga
+		map textures/effects/envmapred.jpg
 //		map textures/sfx/fire_ctfred.jpg
 //		map models/barrels/chrometest2.jpg
-//		map textures/effects/tinfx2c.tga
-//                map textures/sfx/specular.tga
+//		map textures/effects/tinfx2c.jpg
+//                map textures/sfx/specular.jpg
                 tcmod rotate 011
                 tcmod scroll .1 .01
 		tcGen environment
@@ -231,12 +231,12 @@ models/mapobjects/spotlamp/beam
 	cull none
         nomipmaps
 	{
-		map models/mapobjects/spotlamp/beam.tga
+		map models/mapobjects/spotlamp/beam.jpg
                 tcMod Scroll .3 0
                 blendFunc GL_ONE GL_ONE
         }
         //{
-	//	map models/mapobjects/spotlamp/beam.tga
+	//	map models/mapobjects/spotlamp/beam.jpg
          //       tcMod Scroll -.3 0
          //       blendFunc GL_ONE GL_ONE
         //}
@@ -249,7 +249,7 @@ models/mapobjects/spotlamp/spotlamp_l
       q3map_surfacelight	200
 
         {
-                map models/mapobjects/spotlamp/spotlamp_l.tga
+                map models/mapobjects/spotlamp/spotlamp_l.jpg
 		rgbGen identity
         }
 
@@ -268,7 +268,7 @@ models/mapobjects/spotlamp/beam
   cull none
   nomipmaps
   {
-    map models/mapobjects/spotlamp/beam.tga
+    map models/mapobjects/spotlamp/beam.jpg
     tcMod Scroll .3 0
     blendfunc add
   }
@@ -291,7 +291,7 @@ models/mapobjects/spotlamp/spotlamp_l
   cull disable
   q3map_surfacelight	200
   {
-    map models/mapobjects/spotlamp/spotlamp_l.tga
+    map models/mapobjects/spotlamp/spotlamp_l.jpg
     rgbGen identity
   }
 }
@@ -425,3 +425,23 @@ models/mapobjects/videocamera/videocamerasupport
         }
 }
 
+// Q3Rally: the Sidepipe map model's rims (q3r_ctf_01, q3r_ctf_04, q3r_floodlight,
+// q3r_lavafalls). The compiled maps name the old path; its texture went with
+// the flat rims and now sits beside the model
+models/players/wheels/rim_bbs_delta
+{
+	{
+		map models/mapobjects/carmodels/sidepipe/rim_bbs_delta.tga
+		rgbGen vertex		// compiled vertex lit
+	}
+}
+
+// Q3Rally: the Reaper wheels placed as map models on q3r_lavafalls
+// (models/players/reaper/wheel.md3); the same story as above
+models/players/wheels/rim_mm_m11_2
+{
+	{
+		map models/mapobjects/carmodels/reaper/rim_mm_m11_2.tga
+		rgbGen vertex		// compiled vertex lit
+	}
+}

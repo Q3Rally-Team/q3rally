@@ -2574,7 +2574,10 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 		if ( !strcmp( name, image->imgName ) ) {
 			// the white image can be used with any set of parms, but other mismatches are errors
 			if ( strcmp( name, "*white" ) ) {
-				if ( image->flags != flags ) {
+				/* Q3Rally: IMGFLAG_GENERATED only marks a normal or specular map
+				 * made from the texture; a later lookup of the same map by name
+				 * does not ask for it, and the image is the same */
+				if ( ( image->flags & ~IMGFLAG_GENERATED ) != ( flags & ~IMGFLAG_GENERATED ) ) {
 					ri.Printf( PRINT_DEVELOPER, "WARNING: reused image %s with mixed flags (%i vs %i)\n", name, image->flags, flags );
 				}
 			}
