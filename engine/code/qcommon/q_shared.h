@@ -1466,6 +1466,7 @@ typedef struct {
 #define EF_BOUNCE_NONE                  0x01000000              // for mines
 #define EF_MOVER_STOP                   0x02000000              // will push otherwise
 #define EF_HEADLIGHTS                   0x04000000
+#define EF_REPLAY                       0x00040000              // an end-screen replay copy (in the 19 bits sent)
 
 // entityState_t is the information conveyed from the server
 // in an update message about entities that the client will

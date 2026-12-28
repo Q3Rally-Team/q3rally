@@ -173,26 +173,14 @@ void CG_HotPotato_Frame( void ) {
 
 static void CG_HotPotato_ShieldPickupGlow( void );
 
-/* the bomb over the carrier's car: black, with a burning fuse, and a red
- * glow that pulses faster as the fuse runs down */
-void CG_HotPotato_AddSceneEffects( void ) {
-	centity_t *cent;
+/* the bomb over a car: black, with a burning fuse, and a red glow that
+ * pulses faster as the fuse (left, ms) runs down */
+static void CG_HotPotato_DrawBomb( const vec3_t car, int left ) {
 	refEntity_t bomb, glow;
 	vec3_t angles, top;
-	int left = CG_HotPotato_FuseMsec();
 	float pulse, rate;
 
-	CG_HotPotato_ShieldPickupGlow();
-	if ( !left || potato.carrier < 0 )
-		return;
-	/* the car you drive or follow is not in the snapshot's entities */
-	cent = cg.snap && potato.carrier == cg.snap->ps.clientNum ? &cg.predictedPlayerEntity : &cg_entities[potato.carrier];
-	if ( cent != &cg.predictedPlayerEntity && !cent->currentValid )
-		return;
-	if ( cent->currentState.eFlags & EF_DEAD )
-		return;
-
-	VectorCopy( cent->lerpOrigin, top );
+	VectorCopy( car, top );
 	top[2] += POTATO_HEIGHT;
 	rate = left <= POTATO_TICK_FAST ? 4.0f : left <= 10000 ? 2.0f : 1.0f;
 	pulse = 0.5f + 0.5f * sin( cg.time * 0.001f * rate * 2.0f * M_PI );
@@ -231,6 +219,45 @@ void CG_HotPotato_AddSceneEffects( void ) {
 	glow.shaderRGBA[2] = 20;
 	trap_R_AddRefEntityToScene( &glow );
 	trap_R_AddLightToScene( bomb.origin, 120.0f + 100.0f * pulse, 1.0f, 0.15f, 0.05f );
+}
+
+/* the end-screen replay: the bomb over the copy that carries it (its fuse
+ * in otherEntityNum2, 1/10 s plus one; g_replay.c) */
+static void CG_HotPotato_ReplayBombs( void ) {
+	int i;
+
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		centity_t *cent = &cg_entities[cg.snap->entities[i].number];
+		const entityState_t *es = &cent->currentState;
+
+		if ( es->eType != ET_PLAYER || !( es->eFlags & EF_REPLAY ) || es->otherEntityNum2 <= 0 ||
+		     ( es->eFlags & EF_DEAD ) )
+			continue;
+		CG_HotPotato_DrawBomb( cent->lerpOrigin, ( es->otherEntityNum2 - 1 ) * 100 );
+	}
+}
+
+/* the bomb over the carrier's car */
+void CG_HotPotato_AddSceneEffects( void ) {
+	centity_t *cent;
+	int left = CG_HotPotato_FuseMsec();
+
+	if ( cgs.gametype != GT_HOTPOTATO || !cg.snap )
+		return;
+	if ( CG_Replay_Active() ) {
+		CG_HotPotato_ReplayBombs();
+		return;
+	}
+	CG_HotPotato_ShieldPickupGlow();
+	if ( !left || potato.carrier < 0 )
+		return;
+	/* the car you drive or follow is not in the snapshot's entities */
+	cent = potato.carrier == cg.snap->ps.clientNum ? &cg.predictedPlayerEntity : &cg_entities[potato.carrier];
+	if ( cent != &cg.predictedPlayerEntity && !cent->currentValid )
+		return;
+	if ( cent->currentState.eFlags & EF_DEAD )
+		return;
+	CG_HotPotato_DrawBomb( cent->lerpOrigin, left );
 }
 
 /* the bomb shield's shell round a car (CG_AddRefEntityWithPowerups), blinking

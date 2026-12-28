@@ -189,6 +189,7 @@ vmCvar_t        g_hotPotatoRandomFuse;
 vmCvar_t        g_hotPotatoRandomFuseMin;
 vmCvar_t        g_hotPotatoRandomFuseMax;
 vmCvar_t        g_hotPotatoShields;
+vmCvar_t        g_endReplay;
 vmCvar_t        g_hotPotatoShieldTime;
 vmCvar_t        g_autoballDemoSpeed;
 vmCvar_t        g_autoballGoalPush;
@@ -436,6 +437,7 @@ static cvarTable_t		gameCvarTable[] = {
         { &g_hotPotatoRandomFuseMin, "g_hotPotatoRandomFuseMin", "15", CVAR_ARCHIVE, 0, qfalse },
         { &g_hotPotatoRandomFuseMax, "g_hotPotatoRandomFuseMax", "25", CVAR_ARCHIVE, 0, qfalse },
         { &g_hotPotatoShields, "g_hotPotatoShields", "2", CVAR_ARCHIVE | CVAR_SERVERINFO, 0, qfalse },
+        { &g_endReplay, "g_endReplay", "1", CVAR_ARCHIVE, 0, qfalse },
         { &g_hotPotatoShieldTime, "g_hotPotatoShieldTime", "20", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballDemoSpeed, "g_autoballDemoSpeed", "110", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballGoalPush, "g_autoballGoalPush", "2200", CVAR_ARCHIVE, 0, qfalse },
@@ -1883,6 +1885,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	G_Autoball_InitGame();
 	G_HotPotato_Init();
+	G_Replay_Init();
 
 	// make sure we have flags for CTF, etc
 	if( g_gametype.integer >= GT_TEAM ) {
@@ -2693,6 +2696,7 @@ void BeginIntermission( void ) {
         }
         G_RecordMatchOutcome();
 
+        G_Replay_Begin();	/* before the cars leave the track */
         level.intermissiontime = level.time;
 	// move all clients to the intermission point
 	for (i=0 ; i< level.maxclients ; i++) {
@@ -3948,8 +3952,8 @@ void G_RunFrame( int levelTime ) {
 	//
 	ent = &g_entities[0];
 	for (i=0 ; i<level.num_entities ; i++, ent++) {
-		if ( !ent->inuse ) {
-			continue;
+		if ( !ent->inuse || ent->replayCopy ) {
+			continue;		/* replay copies: G_Replay_Frame */
 		}
 
 		// clear events that are too old
@@ -4016,6 +4020,9 @@ void G_RunFrame( int levelTime ) {
 			ClientEndFrame( ent );
 		}
 	}
+
+	/* the end-screen replay: kept, or played at the intermission */
+	G_Replay_Frame();
 
 	// see if it is time to do a tournement restart
 	CheckTournament();

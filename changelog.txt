@@ -4,6 +4,17 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- End-screen replay: the moment that decided the match plays again behind
+  the end screen, in a loop: the winner crossing the line in a race, the
+  last car blown up in Derby, Last Car Standing and Hot Potato (with the
+  bomb over its carrier), the last goal in Autoball, the last capture or
+  frag elsewhere, otherwise the last seconds. The server keeps the last 30
+  seconds of the cars, missiles, track events and moving props and acts the
+  window out with copies of them, so every player sees it at once with
+  damage, wheels, engine sounds, explosions and wrecks. The TV cameras film
+  it (Autoball: its sideline and goal cameras) and frame the car beside the
+  end screen's panels on wide screens; a short fade between the runs.
+  g_endReplay 0 turns it off (docs/end-replay.md).
 - Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
   Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
   speedway with four banked turns, bases outside the turns with pit lanes

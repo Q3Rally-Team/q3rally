@@ -19,6 +19,7 @@ See the [release record](releasing-v0.9.md) for what each package contains.
 | [Drag Race](drag-race.md) and [launch RPM calibration](drag-launch-rpm-calibration.md) | [Playing Drag Race](q3rally_manual.html#drag-race) | Full heat, tournament, physics and tuning rules |
 | [HUD](hud-v09.md) and [race feedback](race-feedback.md) | [HUD and scoreboard](q3rally_manual.html#hud) | Mode layouts, options, feedback and validation |
 | [Demo player](demo-player.md) | [Demos and graphics benchmark](q3rally_manual.html#demos) and [developer reference](q3rally_dev_notes.html#native-interface) | Playback commands, implementation and error handling |
+| [End-screen replay](end-replay.md) | — | The decisive moment behind the end screen: what each mode shows, the recording and the copies |
 | [Drag Race maps](drag-race-map.md), [BPD track lengths](bpd-track-lengths.md) and [Radiant map settings](radiant-map-settings.md) | [Mapping reference](q3rally_manual.html#tab-mapping) | Entity keys, geometry, route authoring and rebuild steps |
 | [Ladder payload notes](ladder_payload_semantics.md) and [mode test matrix](e2e_mode_test_matrix.md) | [Ladder setup and API](q3rally_ladder_service.html) | Serializer fields, historical policy and test cases |
 | [Native layout](native-webstyle.md), [UI navigation](ui-navigation.md) and [Windows libcurl](windows-libcurl.md) | [v0.9 developer reference](q3rally_dev_notes.html#tab-release) | Layout measurements, API conventions and build evidence |

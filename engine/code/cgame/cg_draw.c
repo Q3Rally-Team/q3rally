@@ -2258,6 +2258,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 	}
 #endif
 	cg.scoreFadeTime = cg.time;
+	CG_Replay_DrawFade();	/* the replay behind: black between its runs */
 
 	/* a drag tournament: the bracket (after the final: the podium) once the
 	 * match's own result had its moment */

@@ -752,6 +752,10 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		DEBUGNAME("ZEROEVENT");
 		return;
 	}
+	/* an end-screen replay copy: what is seen and heard on the track only */
+	if ( ( es->eFlags & EF_REPLAY ) && !BG_ReplayEvent( event ) ) {
+		return;
+	}
 
 	clientNum = es->clientNum;
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {

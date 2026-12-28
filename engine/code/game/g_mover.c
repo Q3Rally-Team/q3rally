@@ -346,6 +346,9 @@ qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, gentity_t **
 	// see if any solid entities are inside the final position
 	for ( e = 0 ; e < listedEntities ; e++ ) {
 		check = &g_entities[ entityList[ e ] ];
+		if ( check->replayCopy ) {
+			continue;		/* an end-screen replay copy: moved by g_replay.c */
+		}
 
 #ifdef MISSIONPACK
 		if ( check->s.eType == ET_MISSILE ) {

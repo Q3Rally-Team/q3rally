@@ -605,24 +605,20 @@ static qboolean CG_TVCam_Place( const vec3_t car, const vec3_t vel, const vec3_t
 	return qfalse;
 }
 
-/* the TV camera's view of the car followed; qfalse: none, chase camera */
-static qboolean CG_TVCamView( void ) {
-	playerState_t *ps = &cg.predictedPlayerState;
+/* the TV cameras on a car (id: a new one, a new camera): the view and
+ * cg.tvCamFov; qfalse: no spot sees it. cut: a new camera now. */
+qboolean CG_TVCam_Track( int id, const vec3_t origin, const vec3_t velocity, const vec3_t angles, qboolean cut ) {
 	vec3_t car, delta, want, fwd;
 	float dist, f, wantFov;
 	int i;
 	qboolean moved = qfalse;
 
-	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) || !( cg.snap->ps.pm_flags & PMF_TVCAM ) ) {
-		tvCam.valid = qfalse;
-		return qfalse;
-	}
-	VectorCopy( ps->origin, car );
+	VectorCopy( origin, car );
 	car[2] += 20.0f;
-	if ( tvCam.valid && tvCam.client == ps->clientNum ) {
+	if ( tvCam.valid && tvCam.client == id && !cut ) {
 		VectorSubtract( tvCam.origin, car, delta );
 		dist = VectorLength( delta );
-		VectorSet( fwd, ps->velocity[0], ps->velocity[1], 0.0f );
+		VectorSet( fwd, velocity[0], velocity[1], 0.0f );
 		VectorNormalize( fwd );
 		if ( !CG_TVCam_Sees( tvCam.origin, car ) ) {
 			if ( !tvCam.lostSight ) tvCam.lostSight = cg.time;
@@ -638,10 +634,10 @@ static qboolean CG_TVCamView( void ) {
 		tvCam.valid = qfalse;
 	}
 	if ( !tvCam.valid ) {
-		if ( !CG_TVCam_Place( car, ps->velocity, ps->viewangles, tvCam.origin ) )
+		if ( !CG_TVCam_Place( car, velocity, angles, tvCam.origin ) )
 			return qfalse;
 		tvCam.valid = qtrue;
-		tvCam.client = ps->clientNum;
+		tvCam.client = id;
 		tvCam.placed = cg.time;
 		tvCam.lostSight = 0;
 		moved = qtrue;
@@ -672,6 +668,17 @@ static qboolean CG_TVCamView( void ) {
 	return qtrue;
 }
 
+/* the TV camera's view of the car followed; qfalse: none, chase camera */
+static qboolean CG_TVCamView( void ) {
+	playerState_t *ps = &cg.predictedPlayerState;
+
+	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) || !( cg.snap->ps.pm_flags & PMF_TVCAM ) ) {
+		tvCam.valid = qfalse;
+		return qfalse;
+	}
+	return CG_TVCam_Track( ps->clientNum, ps->origin, ps->velocity, ps->viewangles, qfalse );
+}
+
 static int CG_CalcFov( void ) {
 	float	x;
 	float	phase;
@@ -686,6 +693,8 @@ static int CG_CalcFov( void ) {
 		// if in intermission, use a fixed value
 		fov_x = 90;
         cg.fov = fov_x = 90;
+		if ( cg.tvCamFov > 0.0f )
+			fov_x = cg.tvCamFov;	/* the end-screen replay's TV camera */
 	} else {
 		// user selectable
 		if ( cgs.dmflags & DF_FIXED_FOV ) {
@@ -890,6 +899,11 @@ static int CG_CalcViewValues( void ) {
 
 	// intermission view
 	if ( ps->pm_type == PM_INTERMISSION ) {
+		/* the end-screen replay: the TV cameras on it */
+		if ( CG_Replay_CalcView() ) {
+			AnglesToAxis( cg.refdefViewAngles, cg.refdef.viewaxis );
+			return CG_CalcFov();
+		}
 		VectorCopy( ps->origin, cg.refdef.vieworg );
 // STONELANCE (uses new way of sending view angles)
 //		VectorCopy( ps->viewangles, cg.refdefViewAngles );

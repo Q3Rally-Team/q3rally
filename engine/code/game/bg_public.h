@@ -137,7 +137,16 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_VOTE_OPTIONS                         (CS_WEATHERGRID+1)	// info: "on" voting allowed, "allow" g_voteAllow, "maps" g_voteMaps
 #define CS_PODIUM_VOTE                          (CS_WEATHERGRID+2)	// the next-map vote on the podium: end time, then "map yes" per candidate
 #define CS_WEATHERNEXT                          (CS_WEATHERGRID+3)	// the next shower: "type time" (WEATHER_*, level time it starts), "" none
-#define CS_MAX                                  (CS_WEATHERGRID+4)
+#define CS_REPLAY                               (CS_WEATHERGRID+4)	// the end-screen replay (g_replay.c): "loopStart length moment focus kind", "" none
+#define CS_MAX                                  (CS_WEATHERGRID+5)
+
+// the moment an end-screen replay shows (CS_REPLAY)
+typedef enum {
+	REPLAY_KIND_LAST,		// nothing stood out: the last seconds
+	REPLAY_KIND_FINISH,		// the winner over the line
+	REPLAY_KIND_CRASH,		// a car blew up or was fragged
+	REPLAY_KIND_SCORE		// a capture or a goal
+} replayKind_t;
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS
@@ -1106,6 +1115,7 @@ typedef enum {
 // Q3Rally gametype classification (bg_misc.c).
 // Register new gametypes here instead of extending hard-coded lists in
 // game, cgame and ui.
+qboolean        BG_ReplayEvent( int event );	// an event the end-screen replay plays again
 qboolean        BG_GametypeIsRace( int gametype );
 qboolean        BG_GametypeIsLastStanding( int gametype );	// derby, LCS, Hot Potato: out is out
 qboolean        BG_GametypeUsesFuel( int gametype );	// not in Autoball, drag, Hot Potato

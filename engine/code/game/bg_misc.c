@@ -2384,6 +2384,69 @@ its own start/timing controller and no bots.
 
 /* Gametypes with race framing (start, progress and finish). Drag has a separate
    controller; its classification does not opt it into ghost persistence. */
+/*
+=================
+BG_ReplayEvent
+
+The events an end-screen replay plays again (g_replay.c, cg_event.c): what
+is seen and heard on the track. Not the ones that tell the HUD something or
+change the game's state: obituaries, pickups, scores, announcers, taunts.
+=================
+*/
+qboolean BG_ReplayEvent( int event ) {
+	switch ( event ) {
+	case EV_FALL_SHORT:
+	case EV_FALL_MEDIUM:
+	case EV_FALL_FAR:
+	case EV_JUMP_PAD:
+	case EV_WATER_TOUCH:
+	case EV_WATER_LEAVE:
+	case EV_WATER_UNDER:
+	case EV_WATER_CLEAR:
+	case EV_FIRE_WEAPON:
+	case EV_ALTFIRE_WEAPON:
+	case EV_FIRE_REARWEAPON:
+	case EV_HAZARD:
+	case EV_PLAYER_TELEPORT_IN:
+	case EV_PLAYER_TELEPORT_OUT:
+	case EV_GRENADE_BOUNCE:
+	case EV_GENERAL_SOUND:
+	case EV_BULLET_HIT_FLESH:
+	case EV_BULLET_HIT_WALL:
+	case EV_MISSILE_HIT:
+	case EV_MISSILE_MISS:
+	case EV_MISSILE_MISS_METAL:
+	case EV_RAILTRAIL:
+	case EV_SHOTGUN:
+	case EV_BULLET:
+	case EV_PAIN:
+	case EV_DEATH1:
+	case EV_DEATH2:
+	case EV_DEATH3:
+	case EV_GIB_PLAYER:
+	case EV_BREAK_GLASS:
+	case EV_BREAKWOOD:
+	case EV_BREAKMETAL:
+	case EV_LIGHTNINGBOLT:
+	case EV_EMIT_DEBRIS_LIGHT:
+	case EV_EMIT_DEBRIS_DARK:
+	case EV_EMIT_DEBRIS_LIGHT_LARGE:
+	case EV_EMIT_DEBRIS_DARK_LARGE:
+	case EV_EMIT_DEBRIS_WOOD:
+	case EV_EMIT_DEBRIS_FLESH:
+	case EV_EMIT_DEBRIS_GLASS:
+	case EV_EMIT_DEBRIS_STONE:
+	case EV_EXPLOSION:
+	case EV_PARTICLES_GRAVITY:
+	case EV_PARTICLES_LINEAR:
+	case EV_PARTICLES_LINEAR_UP:
+	case EV_PARTICLES_LINEAR_DOWN:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
 qboolean BG_GametypeIsRace( int gametype ) {
 	switch ( gametype ) {
 	case GT_RACING:
