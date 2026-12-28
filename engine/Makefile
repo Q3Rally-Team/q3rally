@@ -3024,6 +3024,7 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_rally_gfxloading.o \
   $(B)/$(BASEGAME)/ui/ui_rally_gfxlayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_frontpage.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_countdown.o \
   $(B)/$(BASEGAME)/ui/ui_rally_mainlayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_creditslayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_rivalslayout.o \

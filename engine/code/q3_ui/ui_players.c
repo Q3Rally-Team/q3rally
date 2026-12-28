@@ -2500,6 +2500,7 @@ typedef struct {
 	const char *model;
 	float right, back;  /* relative to the opening camera, fixed as the camera orbits */
 	float scale, yaw;
+	float bob;          /* balloons: float up and down by so many model units */
 } showroomProp_t;
 
 static void UI_AddShowroomProps( const showroomProp_t *props, int count,
@@ -2510,6 +2511,8 @@ static void UI_AddShowroomProps( const showroomProp_t *props, int count,
 	byte shadow[4] = { 5, 3, 5, 180 };
 	byte pool[4] = { 242, 113, 24, 117 };
 	const byte snowDrift[4] = { 141, 161, 181, 178 };
+	const byte confettiColor[4] = { 255, 255, 255, 235 };
+	byte candle[4] = { 255, 170, 70, 90 };
 	int i, axis;
 
 	for ( i = 0; i < count; i++ ) {
@@ -2526,18 +2529,36 @@ static void UI_AddShowroomProps( const showroomProp_t *props, int count,
 		ent.renderfx = RF_NOSHADOW;
 		ent.nonNormalizedAxes = qtrue;
 		VectorSet( ent.origin, center[0] - right - back, center[1] + right - back, floorZ );
+		if ( prop->bob )
+			ent.origin[2] += prop->bob * scale * ( 0.5f + 0.5f * sin( time * 0.0013f + i * 1.9f ) );
 		VectorSet( angles, 0, prop->yaw, 0 );
 		AnglesToAxis( angles, ent.axis );
 		for ( axis = 0; axis < 3; axis++ ) VectorScale( ent.axis[axis], scale, ent.axis[axis] );
 		trap_R_AddRefEntityToScene( &ent );
 		trap_R_ModelBounds( ent.hModel, mins, maxs );
-		UI_FloorQuad( shade, ent.origin[0], ent.origin[1], floorZ, ( maxs[0] - mins[0] ) * scale * 0.72f,
-		              ( maxs[1] - mins[1] ) * scale * 0.72f, prop->yaw, shadow );
+		/* floating balloons throw no shadow of their own size */
+		if ( !prop->bob )
+			UI_FloorQuad( shade, ent.origin[0], ent.origin[1], floorZ, ( maxs[0] - mins[0] ) * scale * 0.72f,
+			              ( maxs[1] - mins[1] ) * scale * 0.72f, prop->yaw, shadow );
 
 		if ( holiday == SHOWROOM_CHRISTMAS ) {
 			qhandle_t drift = trap_R_RegisterShader( "menu/ui/christmas_drift" );
 			UI_FloorQuad( drift, ent.origin[0], ent.origin[1], floorZ - 0.04f,
 			              radius * 0.48f, radius * 0.58f, prop->yaw, snowDrift );
+		}
+		if ( holiday == SHOWROOM_ANNIVERSARY ) {
+			qhandle_t confetti = trap_R_RegisterShader( "models/showroom/confetti" );
+			if ( !prop->bob )
+				UI_FloorQuad( confetti, ent.origin[0], ent.origin[1], floorZ + 0.02f,
+				              radius * 0.34f, radius * 0.34f, prop->yaw + 23 * i, confettiColor );
+			if ( strstr( prop->model, "cake" ) ) {
+				float flicker = 0.88f + 0.08f * sin( time * 0.014f ) + 0.04f * sin( time * 0.031f );
+				VectorCopy( ent.origin, light );
+				light[2] += 26 * scale;
+				candle[3] = UI_RoomAlpha( 0.40f * flicker );
+				UI_FloorQuad( glow, light[0], light[1], floorZ + 0.05f, radius * 0.34f, radius * 0.30f, 0, candle );
+				trap_R_AddLightToScene( light, radius * 0.55f * flicker, 1.0f, 0.62f, 0.25f );
+			}
 		}
 		if ( holiday == SHOWROOM_HALLOWEEN ) {
 			float flicker = 0.85f + 0.10f * sin( time * 0.012f + i ) + 0.05f * sin( time * 0.023f - i );
@@ -2575,7 +2596,16 @@ static void UI_AddShowroomHoliday( showroomHoliday_t holiday, const vec3_t cente
 		{ "models/showroom/egg_blue.md3",    -1.27f,   0.09f, 0.97f,  70 },
 		{ "models/showroom/egg_gold.md3",    -0.97f,   0.26f, 0.87f, 150 }
 	};
+	static const showroomProp_t birthday[] = {
+		{ "models/showroom/birthday_gifts.md3",     1.22f,  0.74f, 0.62f,  45 },
+		{ "models/showroom/birthday_25.md3",        1.22f,  0.74f, 0.74f,  45, 1.6f },
+		{ "models/showroom/birthday_cake.md3",      1.24f, -0.12f, 0.86f,  45 },
+		{ "models/showroom/birthday_balloons.md3", -1.16f,  0.30f, 0.84f,  60 }
+	};
 	switch ( holiday ) {
+	case SHOWROOM_ANNIVERSARY:
+		UI_AddShowroomProps( birthday, ARRAY_LEN( birthday ), center, radius, floorZ, time, holiday );
+		break;
 	case SHOWROOM_CHRISTMAS:
 		UI_AddShowroomProps( christmas, ARRAY_LEN( christmas ), center, radius, floorZ, time, holiday );
 		break;
