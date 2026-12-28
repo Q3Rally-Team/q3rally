@@ -2015,6 +2015,8 @@ extern  cvar_t  *r_headlightIntensity;
 extern  cvar_t  *r_carReflections;
 extern  cvar_t  *r_carReflectionSize;
 extern  cvar_t  *r_carReflectionStrength;
+extern  cvar_t  *r_waterReflectDistance;
+extern  cvar_t  *r_carReflectionDistance;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
 

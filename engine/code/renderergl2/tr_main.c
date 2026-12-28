@@ -1417,7 +1417,25 @@ qboolean R_MirrorViewBySurface (drawSurf_t *drawSurf, int entityNum, qboolean wa
 	// OPTIMIZE: restrict the viewport on the mirrored view
 
 	// render the mirror view
-	R_RenderView (&newParms);
+	if ( water ) {
+		// Q3Rally: the water reflection without dynamic lights, lamp shadows
+		// and polys (smoke, marks), like the car reflection: each would draw
+		// the surfaces it touches once more, for a blurred reflection
+		int numDlights = tr.refdef.num_dlights, spotMask = tr.refdef.spotMask;
+		int numLampShadows = tr.refdef.numLampShadows, numPolys = tr.refdef.numPolys;
+
+		tr.refdef.num_dlights = 0;
+		tr.refdef.spotMask = 0;
+		tr.refdef.numLampShadows = 0;
+		tr.refdef.numPolys = 0;
+		R_RenderView (&newParms);
+		tr.refdef.num_dlights = numDlights;
+		tr.refdef.spotMask = spotMask;
+		tr.refdef.numLampShadows = numLampShadows;
+		tr.refdef.numPolys = numPolys;
+	} else {
+		R_RenderView (&newParms);
+	}
 
 	tr.viewParms = oldParms;
 
@@ -1762,6 +1780,15 @@ void R_AddEntitySurfaces (void) {
 
 			if ( e->reType != RT_MODEL || ( e->renderfx & ( RF_FIRST_PERSON | RF_DEPTHHACK ) )
 				|| DistanceSquared( e->origin, tr.viewParms.or.origin ) < CAR_REFLECT_EXCLUDE * CAR_REFLECT_EXCLUDE ) {
+				continue;
+			}
+		}
+		// Q3Rally: the water reflection holds models up to half of
+		// r_waterReflectDistance (the cars far up on the road are not seen in it)
+		if ( ( tr.viewParms.flags & VPF_WATERREFLECTION ) && r_waterReflectDistance->value > 0.0f ) {
+			float limit = r_waterReflectDistance->value * 0.5f;
+
+			if ( DistanceSquared( tr.refdef.entities[i].e.origin, tr.viewParms.or.origin ) > limit * limit ) {
 				continue;
 			}
 		}

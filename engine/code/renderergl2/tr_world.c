@@ -329,6 +329,36 @@ static void R_AddWorldSurface( msurface_t *surf, int dlightBits, int pshadowBits
 		return;
 	}
 
+	// Q3Rally: the water reflection and the car reflection cube map hold
+	// the map only up to a distance (the sky beyond it) and no decals: on
+	// open maps they would draw the whole map again each
+	if ( tr.viewParms.flags & ( VPF_WATERREFLECTION | VPF_CARREFLECT ) ) {
+		float limit = ( tr.viewParms.flags & VPF_WATERREFLECTION ) ? r_waterReflectDistance->value : r_carReflectionDistance->value;
+
+		if ( surf->shader->polygonOffset ) {
+			return;
+		}
+		if ( limit > 0.0f && !surf->shader->isSky && ( surf->cullinfo.type & CULLINFO_BOX ) ) {
+			const float *o = tr.viewParms.or.origin;
+			float d2 = 0.0f;
+			int k;
+
+			for ( k = 0; k < 3; k++ ) {
+				float e = 0.0f;
+
+				if ( o[k] < surf->cullinfo.bounds[0][k] ) {
+					e = surf->cullinfo.bounds[0][k] - o[k];
+				} else if ( o[k] > surf->cullinfo.bounds[1][k] ) {
+					e = o[k] - surf->cullinfo.bounds[1][k];
+				}
+				d2 += e * e;
+			}
+			if ( d2 > limit * limit ) {
+				return;
+			}
+		}
+	}
+
 	// try to cull before dlighting or adding
 	if ( R_CullSurface( surf ) ) {
 		return;

@@ -292,6 +292,19 @@ Fixed:
   crash coming, a fight for a place, the leader; at most every four
   seconds. Picking a driver by hand hands the camera back to you. The derby
   hit flash now covers wide screens and stays off in the TV view.
+- Riviera Run (q3r_riviera) reworked: the sea now reaches the haze at the
+  horizon instead of ending at the map wall with a dark band behind it; the
+  coast goes on to the west and east and a mountain range rises inland (all
+  drawn only, no collision, vertex lit). The sky box has a hazy sea below the
+  horizon. The 460 trees are built into a few cluster models (about 200
+  draw surfaces instead of 3000), boulders merge into one surface each: the
+  map has 40 % fewer surfaces. New bot AAS.
+- Renderer (OpenGL2): the water reflection draws the map only up to
+  r_waterReflectDistance (6000) and models up to half of it, without dynamic
+  lights, lamp shadows, polys and decals; the car reflection cube map draws
+  the map up to r_carReflectionDistance (4000). The sky is drawn beyond. On
+  open maps both drew the whole map again (Riviera Run: about 70 % fewer
+  surfaces per frame together with the map rework).
 
 v0.9.1
 

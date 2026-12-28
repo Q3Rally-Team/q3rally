@@ -68,8 +68,19 @@ aus nur über die Fahrbahn ins Ziel kommt.
   64/128/256/512-Raster, fein nur nahe der Straße.
 - Bodenschichten per Indexmap (`maps/q3r_riviera_index.pcx`): Gras, Schotter, Asphalt,
   Fels, Steilwand, Sand. Bis 700 Units um Kai und Altstadt Schotter statt Sand.
-- Meer als Wasservolumen auf Höhe 0, Himmel `env/ely_sunset` mit tief stehender Sonne
-  und Dunst.
+- Meer auf Höhe 0, nicht solide. Himmel `env/q3r_riviera`: die Sonnenuntergangs-Skybox
+  `env/ely_sunset`, deren dunkelgraue untere Hälfte der Generator durch Meer ersetzt
+  (die Farbe direkt über dem Horizont, rund um den Horizont weichgezeichnet, nach unten
+  etwas dunkler und bläulicher; der Sonnenschein bleibt). Vorher endete das Wasser
+  sichtbar an der Kartenwand, dahinter lag ein dunkler Streifen.
+- **Hintergrund bis zum Horizont:** Meer und Himmelswände liegen 12.288 Units südlich und
+  9.216 Units westlich, östlich und nördlich hinter dem Spielbereich; unter dem offenen
+  Meer liegt ein flacher Meeresboden. Das Gelände geht dort grob weiter (512 Units am
+  Spielbereich, bis 2048 weiter draußen, 1.290 Dreiecke): die Küste nach Westen und
+  Osten und im Norden ein Höhenzug bis rund 3.000 Units, der im Dunst verschwindet. Nichts
+  davon ist solide oder hat eine Lightmap (Vertex-Licht). Um den Spielbereich steht die
+  alte Himmelswand als Playerclip: unsichtbar, Schüsse fliegen durch, aber bspc baut die
+  Bot-AAS nur bis dorthin.
 - **Wetter:** Regen, 25 % der Zeit (`weather rain`, `weatherChance 25`, Schauer 120 bis
   240 s, Stärke 0,3 bis 0,9, Seewind 30 bis 160 u/s); meist bleibt der Abend trocken.
   Im Tunnel regnet es nicht (Wettergitter). Bei starkem Regen kommen Gewitter.
@@ -79,9 +90,15 @@ aus nur über die Fahrbahn ins Ziel kommt.
   Olivenbäume auf den Hügeln (`GR_trees/tree4`, `tree6`), zusammen 460, nie in einem
   Haus oder an der Kaimauer. Die Palmenmodelle sind nur 15 Units hoch und zeigen auf
   einen Shader, den es nicht gibt: Die Map skaliert sie auf das 22- bis 29,5-Fache
-  (330–440 Units) und biegt per `_remap` alle Flächen auf den eigenen Shader
-  `models/mapobjects/palmier/palmier1` in `q3r_riviera.shader` um (Textur-Atlas mit
-  Wedeln, Stamm und Kokosnuss, Alpha-Test). Dazu Felsbrocken, Leuchtturm, Boote.
+  (330–440 Units) und nutzt den eigenen Shader `models/mapobjects/palmier/palmier1` in
+  `q3r_riviera.shader` (Textur-Atlas mit Wedeln, Stamm und Kokosnuss, Alpha-Test).
+  Der Generator setzt die Bäume nicht einzeln, sondern pro Zelle von 2048 Units zu
+  einem MD3 zusammen (`models/mapobjects/q3r_riviera/trees_*.md3`, eine Fläche pro
+  Shader und je höchstens 999 Vertices). Einzeln waren die 460 Bäume rund 3.000
+  Zeichenflächen, so sind es gut 200. Weil MD3-Koordinaten nur ±512 Units um den
+  Ursprung reichen, liegen die Modelle in Viertelgröße vor, die Map skaliert sie mit
+  `modelscale 4` zurück. Dazu Felsbrocken (ihre Seiten verschmelzen per
+  `q3map_nonplanar` zu je einer Fläche), Leuchtturm, Boote.
 
 ## Bauen
 
@@ -96,14 +113,22 @@ Der Generator schreibt:
 - die Map, die Indexmap `maps/q3r_riviera_index.pcx` und die Bot-Route `maps/q3r_riviera.bpd`
 - `scripts/q3r_riviera.shader` und `scripts/q3r_riviera.arena`
 - `textures/q3r_riviera/` (Makrotextur, Chevron, Start- und Zielbanner)
+- die Baum-Modelle `models/mapobjects/q3r_riviera/trees_*.md3` und die Skybox `env/q3r_riviera/`
 - die Intro-Kamerafahrt `intro_routes/q3r_riviera_tl1_rev0.route`
 - `docs/maps/riviera/riviera_layout.png` und `validation.json`
 
 `shaderlist.txt` muss `q3r_riviera` und `q3r_lanterns` (Wandlaternen) enthalten.
 
-Die AAS wird wie bei Ridge Pass aus einer Ersatzkarte gebaut (`docs/maps/aas_proxy.md`):
-`make_aas_proxy.py` vereinfacht das Gelände, bspc baut daraus die AAS, danach bekommt
-sie mit `--checksum` die Prüfsumme der echten BSP. bspc braucht dafür gut zehn Minuten.
+Die AAS wird wie bei Ridge Pass aus einer Ersatzkarte gebaut (`docs/maps/aas_proxy.md`),
+aber nicht aus der echten Map: bspc stürzt bei der weiten Karte mit dem Hintergrund ab.
+`python tools/maptools/make_riviera.py --aas-base` schreibt nur
+`maps/q3r_riviera_aasbase.map`, dieselbe Map mit dem Himmel am Spielbereich und ohne
+Hintergrund (im Spielbereich dieselbe Kollision). Daraus macht `make_aas_proxy.py` die
+Ersatzkarte, bspc baut die AAS, danach bekommt sie mit `--checksum` die Prüfsumme der
+echten BSP. bspc braucht dafür gut zehn Minuten und mehr als die 65.536 Brushseiten
+und Erreichbarkeiten, die bspc von Haus aus erlaubt (`Q3_MAX_MAP_BRUSHSIDES` in
+`q3files.h` und `AAS_MAX_REACHABILITYSIZE` in `aas_store.h` und
+`deps/botlib/be_aas_reach.c` hochsetzen, sonst stürzt er ab bzw. bricht ab).
 Ändert sich nur etwas ohne Kollision (Shader, Trigger, Modelle), reicht die
 Prüfsumme allein.
 

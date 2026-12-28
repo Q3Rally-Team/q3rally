@@ -3,7 +3,7 @@
 
 textures/q3r_riviera/sky
 {
-	qer_editorimage env/ely_sunset/sunset_ft.tga
+	qer_editorimage env/q3r_riviera/sunset_ft.tga
 	surfaceparm noimpact
 	surfaceparm nolightmap
 	surfaceparm sky
@@ -11,7 +11,7 @@ textures/q3r_riviera/sky
 	q3map_sun 1 0.66 0.42 170 350 12
 	q3map_skylight 80 4
 	q3gl2_sun 1 0.66 0.42 120 350 12 0.6
-	skyparms env/ely_sunset/sunset - -
+	skyparms env/q3r_riviera/sunset - -
 	q3r_haze 0.62 0.48 0.44 7500	// Q3Rally: warm evening haze over the sea
 }
 
@@ -275,6 +275,7 @@ textures/q3r_riviera/boulder
 {
 	qer_editorimage textures/q3r_dirt_grass/rock03.tga
 	q3map_shadeAngle 70
+	q3map_nonplanar
 	{
 		map textures/q3r_dirt_grass/rock03.tga
 		rgbGen identity
@@ -569,6 +570,90 @@ textures/q3r_riviera/banner_finish
 		map $lightmap
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
+	}
+}
+
+textures/q3r_riviera/bd_grass
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	q3map_nonplanar
+	q3map_shadeAngle 120
+	q3map_globaltexture
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0009766 0 0 ) ( 0 0.0009766 0 )
+		rgbGen exactVertex
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen const ( 0.78 0.74 0.58 )
+	}
+}
+
+textures/q3r_riviera/bd_rock
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	q3map_nonplanar
+	q3map_shadeAngle 120
+	q3map_globaltexture
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0013021 0 0 ) ( 0 0.0013021 0 )
+		rgbGen exactVertex
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen const ( 0.86 0.80 0.72 )
+	}
+}
+
+textures/q3r_riviera/bd_sand
+{
+	qer_editorimage textures/dip_valley/sand.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	q3map_nonplanar
+	q3map_shadeAngle 120
+	q3map_globaltexture
+	{
+		map textures/dip_valley/sand.jpg
+		tcGen vector ( 0.0013021 0 0 ) ( 0 0.0013021 0 )
+		rgbGen exactVertex
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen const ( 0.90 0.84 0.72 )
+	}
+}
+
+textures/q3r_riviera/bd_seabed
+{
+	qer_editorimage textures/dip_valley/sand.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	q3map_nonplanar
+	q3map_shadeAngle 120
+	q3map_globaltexture
+	{
+		map textures/dip_valley/sand.jpg
+		tcGen vector ( 0.0009766 0 0 ) ( 0 0.0009766 0 )
+		rgbGen exactVertex
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen const ( 0.42 0.44 0.42 )
 	}
 }
 

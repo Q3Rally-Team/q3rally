@@ -48,6 +48,9 @@ SAMPLE = 32
 SHOULDER = 40           # gravel strip beside the asphalt
 CUT, FILL = 1.15, 1.0    # side slopes of the cuttings and embankments
 SEA_Z = 0
+SEABED = -380        # flat floor under the open sea of the backdrop
+OUT_S, OUT_N, OUT_WE = 12288, 9216, 9216     # backdrop beyond the play area
+AAS_BASE = False     # --aas-base: the same map without the backdrop, for the bot AAS (see main)
 START_AT, FINISH_AT = 900, 520      # units from either end of the centre line
 
 # centre line control points with the road height there: (x, y, z), start (A) to finish (B)
@@ -97,6 +100,7 @@ cell_height, ground = TERRAIN.cell_height, TERRAIN.ground
 boulder = partial(MAP.boulder, ground)
 strip = partial(course_strip, COURSE, MAP)
 SECTIONS = {}       # name -> (first sample, last sample)
+TREES = []          # (model, x, y, z, scale, yaw) of every tree, built into cluster models
 BRIDGE, TUNNEL, TOWN, QUAY = set(), set(), set(), set()
 SEASIDE = {}        # sample -> side of the sea (+1 left, -1 right) where the ground drops away
 COVERED = {-1: set(), 1: set()}     # side -> samples that already have a wall on that side
@@ -171,7 +175,8 @@ COAST = [(-17000, -2700), (-15900, -2600), (-15250, -2750), (-14500, -3600), (-1
          (-6000, -3700), (-4800, -3800), (-4300, -4500), (-3000, -4700), (-2300, -4100),
          (-2000, -2500), (-1000, -2150), (-200, -2500), (300, -3700), (1500, -3800), (2600, -3600),
          (3800, -3400), (5200, -3200), (6500, -3300), (7600, -3450), (8600, -3550), (9300, -4000),
-         (11000, -4120), (14000, -4100)]
+         (11000, -4120), (14000, -4100), (20000, -4300), (27000, -4700)]
+COAST.insert(0, (-26000, -3300))     # the coast goes on past the map (backdrop)
 
 
 def coast_distance(x, y):
@@ -769,17 +774,107 @@ def trees():
         placed.append((x, y))
         if near_sea:
             # the palm models are only 15 units tall: scale them to 330-440
-            entity("misc_model", x, y, z - 8, model=f"models/mapobjects/palmier/palmier{rng.choice((1, 2))}.md3",
-                   modelscale=f"{22 + rng.random() * 7.5:.1f}", angle=str(rng.randrange(360)),
-                   _remap="*;models/mapobjects/palmier/palmier1")
+            model = f"models/mapobjects/palmier/palmier{rng.choice((1, 2))}.md3"
+            TREES.append((model, x, y, z - 8, 22 + rng.random() * 7.5, rng.randrange(360)))
         else:
-            entity("misc_model", x, y, z - 10, model=f"models/mapobjects/GR_trees/{rng.choice(olives)}.md3",
-                   modelscale=f"{0.8 + rng.random() * 0.35:.2f}", angle=str(rng.randrange(360)))
+            model = f"models/mapobjects/GR_trees/{rng.choice(olives)}.md3"
+            TREES.append((model, x, y, z - 10, 0.8 + rng.random() * 0.35, rng.randrange(360)))
         if edge < 1200:
             box((x - 14, y - 14, z - 12), (x + 14, y + 14, z + 80), TEX + "boundary", collision=False)
         if len(placed) >= 460:
             break
     BOUNDS["trees"] = len(placed)
+    tree_models()
+
+
+TREE_CELL = 2048        # trees of one cell share one model
+TREE_SHRINK = 4         # the cluster models are stored at 1/4 size (MD3 range)
+TREE_SHADERS = {"palmier": "models/mapobjects/palmier/palmier1", "stamm": "models/mapobjects/GR_trees/stamm",
+                "tree4": "models/mapobjects/GR_trees/tree4", "tree6": "models/mapobjects/GR_trees/tree6"}
+
+
+def tree_models():
+    """The trees as a few big models instead of one model each: per cell of
+    TREE_CELL units one MD3 with a surface per shader (several when a shader
+    passes 999 vertices); q3map2 bakes it into the BSP like the single trees,
+    but as a handful of surfaces instead of thousands. MD3 coordinates reach
+    +-512 units round the origin, so the models are stored at 1/TREE_SHRINK
+    and the misc_model scales them back up."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools" / "carbuild"))
+    import md3
+    out = ROOT / "baseq3r" / "models" / "mapobjects" / "q3r_riviera"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in list(out.glob("trees_*.ase")) + list(out.glob("trees_*.md3")):
+        old.unlink()
+    cache = {}
+    cells = {}                      # cell -> shader -> list of (vertices, triangles)
+    for model, x, y, z, scale, angle in TREES:
+        if model not in cache:
+            cache[model] = md3.load(str(ROOT / "baseq3r" / model))
+        m = cache[model]
+        ca, sa = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        cell = (math.floor(x / TREE_CELL), math.floor(y / TREE_CELL))
+        for surf in m.surfs:
+            key = "palmier" if "palmier" in model else next(k for k in ("stamm", "tree4", "tree6")
+                                                            if k in surf.shaders[0][0])
+            verts = []
+            for (vx, vy, vz, n), st in zip(surf.frames[0], surf.st):
+                px, py, pz = vx / 64.0 * scale, vy / 64.0 * scale, vz / 64.0 * scale
+                nx, ny, nz = md3.dec_normal(n)
+                verts.append(((x + px * ca - py * sa, y + px * sa + py * ca, z + pz),
+                              (nx * ca - ny * sa, nx * sa + ny * ca, nz), st))
+            cells.setdefault(cell, {}).setdefault(TREE_SHADERS[key], []).append((verts, surf.tris))
+    count = files = 0
+    for cell, shaders in sorted(cells.items()):
+        surfs = []
+        for shader, parts in sorted(shaders.items()):
+            cur, nv = [], 0
+            for verts, tris in parts:       # at most 999 vertices per surface (engine tesselator)
+                if nv + len(verts) > 999 and cur:
+                    surfs.append((shader, cur))
+                    cur, nv = [], 0
+                cur.append((verts, tris))
+                nv += len(verts)
+            if cur:
+                surfs.append((shader, cur))
+        pts = [v[0] for _, chunk in surfs for vs, _ in chunk for v in vs]
+        origin = tuple(round((min(p[i] for p in pts) + max(p[i] for p in pts)) / 2) for i in range(3))
+        for k in range(0, len(surfs), 32):              # MD3_MAX_SURFACES
+            name = f"trees_{cell[0]}_{cell[1]}_{k // 32}.md3"
+            write_tree_md3(md3, out / name, surfs[k:k + 32], origin)
+            entity("misc_model", *origin, model=f"models/mapobjects/q3r_riviera/{name}",
+                   modelscale=str(TREE_SHRINK))
+            files += 1
+        count += len(surfs)
+    BOUNDS["tree_surfaces"] = count
+    BOUNDS["tree_models"] = files
+
+
+def write_tree_md3(md3, path, surfs, origin):
+    """One frame, no tags; coordinates relative to origin, divided by TREE_SHRINK."""
+    m = md3.Model()
+    m.name, m.flags, m.tags, m.surfs = path.name, 0, [], []
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for k, (shader, chunk) in enumerate(surfs):
+        s = md3.Surf()
+        s.name, s.flags, s.shaders, s.tris, s.st = f"trees{k}", 0, [(shader, 0)], [], []
+        frame = []
+        for verts, tris in chunk:
+            base = len(s.st)
+            s.tris += [[base + a, base + b, base + c] for a, b, c in tris]
+            for p, n, st in verts:
+                q = [(p[i] - origin[i]) / TREE_SHRINK for i in range(3)]
+                for i in range(3):
+                    lo[i], hi[i] = min(lo[i], q[i]), max(hi[i], q[i])
+                assert all(abs(c) < 511 for c in q), (path, q)
+                frame.append([int(round(c * 64)) for c in q] + [md3.enc_normal(*n)])
+                s.st.append(list(st))
+        s.frames = [frame]
+        m.surfs.append(s)
+    radius = max(math.sqrt(sum(max(abs(lo[i]), abs(hi[i])) ** 2 for i in range(3))), 1.0)
+    m.frames = [lo + hi + [0.0, 0.0, 0.0, radius, b"trees"]]
+    md3.save(m, str(path))
 
 
 def rocks():
@@ -803,10 +898,110 @@ def rocks():
     BOUNDS["boulders"] = count
 
 
-def sea():
-    """Water over the whole map at sea level (not solid, no liquid physics)."""
+def outer_bounds():
+    """The backdrop around the play area: open sea far to the south (it reaches
+    the haze before the sky), the coast on to the west and east, mountains
+    inland. Nothing out there is solid; the course walls keep the cars in."""
     x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
-    box((x0, y0, SEA_Z - 40), (x1, y1, SEA_Z), "common/nodraw", collision=False, faces={"top": TEX + "sea"})
+    k = 0 if AAS_BASE else 1          # the AAS base map ends at the play area (bspc)
+    BOUNDS.update(ox0=x0 - OUT_WE * k, ox1=x1 + OUT_WE * k, oy0=y0 - OUT_S * k, oy1=y1 + OUT_N * k)
+
+
+def backdrop_height(x, y):
+    """Ground beyond the play area: the same coast (macro) and, further out,
+    a mountain range inland and hills along the coast. At the edge of the play
+    area it is exactly the play terrain there (no road is that close)."""
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    h = macro(x, y)
+    out = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1))
+    if out <= 0 or h <= SEA_Z:
+        return h
+    north = smooth(0, 7000, y - y1)
+    ridge = (0.62 + 0.38 * math.sin(x / 2900 + 0.7)) * (0.82 + 0.18 * math.cos(x / 1130 + y / 1700))
+    hills = 380 * smooth(0, 5000, out) * (0.6 + 0.4 * math.sin(x / 1700 + y / 2300))
+    return h + (1500 * north * ridge + hills) * smooth(0, 1500, out) * smooth(0, 600, h)
+
+
+def backdrop():
+    """Coarse ground of the backdrop (512 units at the play area, up to 2048
+    further out), drawn only, vertex lit: a few big surfaces."""
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    ox0, ox1, oy0, oy1 = BOUNDS["ox0"], BOUNDS["ox1"], BOUNDS["oy0"], BOUNDS["oy1"]
+    if AAS_BASE:
+        BOUNDS["backdrop_triangles"], BOUNDS["backdrop_top"] = 0, 0
+        return
+    lat = {}
+
+    def h(x, y):
+        if (x, y) not in lat:
+            inside = x0 <= x <= x1 and y0 <= y <= y1
+            lat[x, y] = GRID[x, y] if inside else round(backdrop_height(x, y) * 8) / 8
+        return lat[x, y]
+
+    def gap(cx, cy, size):          # distance of a cell to the play area
+        return math.hypot(max(x0 - (cx + size), 0, cx - x1), max(y0 - (cy + size), 0, cy - y1))
+
+    leaves = []
+
+    def split(cx, cy, size):
+        if x0 <= cx and cx + size <= x1 and y0 <= cy and cy + size <= y1:
+            return                                  # play area: its own terrain
+        inner = cx < x1 and cx + size > x0 and cy < y1 and cy + size > y0
+        if size > 512 and (inner or gap(cx, cy, size) < {2048: 4096, 1024: 1536}[size]):
+            half = size // 2
+            for qy in (cy, cy + half):
+                for qx in (cx, cx + half):
+                    split(qx, qy, half)
+            return
+        leaves.append((cx, cy, size))
+    for cy in range(oy0, oy1, 2048):
+        for cx in range(ox0, ox1, 2048):
+            split(cx, cy, 2048)
+    # no cracks where a big cell meets small ones: points on its edges follow the edge
+    for cx, cy, size in sorted(leaves, key=lambda c: -c[2]):
+        for (ax, ay), (bx, by) in (((cx, cy), (cx + size, cy)), ((cx + size, cy), (cx + size, cy + size)),
+                                   ((cx, cy + size), (cx + size, cy + size)), ((cx, cy), (cx, cy + size))):
+            n = size // 512
+            for k in range(1, n):
+                px, py = ax + (bx - ax) * k // n, ay + (by - ay) * k // n
+                if not (x0 <= px <= x1 and y0 <= py <= y1):
+                    lat[px, py] = h(ax, ay) + (h(bx, by) - h(ax, ay)) * k / n
+    count = 0
+    for cx, cy, size in leaves:
+        a, b = (cx, cy, h(cx, cy)), (cx + size, cy, h(cx + size, cy))
+        c, d = (cx + size, cy + size, h(cx + size, cy + size)), (cx, cy + size, h(cx, cy + size))
+        for tri in ((a, b, c), (a, c, d)):
+            zs = [p[2] for p in tri]
+            if max(zs) < SEABED + 40:
+                continue                            # deep sea: the seabed is there
+            ux, uy, uz = (tri[1][0] - tri[0][0], tri[1][1] - tri[0][1], tri[1][2] - tri[0][2])
+            vx, vy, vz = (tri[2][0] - tri[0][0], tri[2][1] - tri[0][1], tri[2][2] - tri[0][2])
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            steep = math.hypot(nx, ny) / max(abs(nz), 1e-6)
+            mat = "bd_rock" if steep > 0.8 else ("bd_sand" if max(zs) < SEA_Z + 60 else "bd_grass")
+            backdrop_prism(tri, TEX + mat)
+            count += 1
+    BOUNDS["backdrop_triangles"] = count
+    BOUNDS["backdrop_top"] = max(lat.values())
+
+
+def backdrop_prism(tri, material):
+    """A backdrop ground triangle: drawn top, no collision at all."""
+    a, b, c = tri
+    floor = SEABED - 64
+    faces = [face((a, c, b), material, scale=1), face(plane((0, 0, -1), (0, 0, floor)), "common/nodrawnonsolid")]
+    for p, q in ((a, b), (b, c), (c, a)):
+        faces.append(face(((p[0], p[1], floor), p, q), "common/nodrawnonsolid"))
+    brush(faces)
+
+
+def sea():
+    """Water over the whole map and the backdrop at sea level (not solid, no
+    liquid physics); under the open sea a flat seabed so the water has a floor."""
+    x0, x1, y0, y1 = BOUNDS["ox0"], BOUNDS["ox1"], BOUNDS["oy0"], BOUNDS["oy1"]
+    box((x0, y0, SEA_Z - 40), (x1, y1, SEA_Z), "common/nodrawnonsolid", collision=False, faces={"top": TEX + "sea"})
+    box((x0, y0, SEABED - 64), (x1, y1, SEABED), "common/nodrawnonsolid", collision=False,
+        faces={"top": TEX + "bd_seabed"})
 
 
 def sign_panel(x, y, t, z0, z1, image):
@@ -849,8 +1044,8 @@ def signs():
 
 
 def shell():
-    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
-    top = max(GRID.values()) + 2400
+    x0, x1, y0, y1 = BOUNDS["ox0"], BOUNDS["ox1"], BOUNDS["oy0"], BOUNDS["oy1"]
+    top = max(max(GRID.values()), BOUNDS["backdrop_top"]) + 2400
     m = 64
     sky = TEX + "sky"
     for lo, hi, mat in (((x0 - m, y0 - m, FLOOR - 64), (x1 + m, y1 + m, FLOOR), "common/caulk"),
@@ -863,6 +1058,14 @@ def shell():
         brush([face(plane(nrm, pt), mat, detail=False) for nrm, pt in
                (((0, 0, -1), (ax, ay, az)), ((0, 0, 1), (bx, by, bz)), ((-1, 0, 0), (ax, ay, az)),
                 ((1, 0, 0), (bx, by, bz)), ((0, -1, 0), (ax, ay, az)), ((0, 1, 0), (bx, by, bz)))])
+    # the old sky box round the play area as player clip: nothing to see or hit
+    # for shots, but bspc ends the bot AAS there instead of filling the backdrop
+    px0, px1, py0, py1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    ptop = max(GRID.values()) + 2400
+    for lo, hi in (((px0 - m, py0 - m, FLOOR), (px0, py1 + m, ptop)), ((px1, py0 - m, FLOOR), (px1 + m, py1 + m, ptop)),
+                   ((px0, py0 - m, FLOOR), (px1, py0, ptop)), ((px0, py1, FLOOR), (px1, py1 + m, ptop)),
+                   ((px0 - m, py0 - m, ptop), (px1 + m, py1 + m, ptop + m))):
+        box(lo, hi, "common/clip", collision=False)
     xs = [p[0] for p in PATH]
     ys = [p[1] for p in PATH]
     brush([face(plane(nrm, pt), "common/lightgrid") for nrm, pt in
@@ -906,10 +1109,10 @@ def write_shader():
     T = f"textures/{TEX}"
     out = ["// Riviera Run - A to B sprint along a Mediterranean coast at sunset.",
            "// Written by tools/maptools/make_riviera.py. Compile with -custinfoparms.", ""]
-    out += [f"{T}sky", "{", "\tqer_editorimage env/ely_sunset/sunset_ft.tga", "\tsurfaceparm noimpact",
+    out += [f"{T}sky", "{", "\tqer_editorimage env/q3r_riviera/sunset_ft.tga", "\tsurfaceparm noimpact",
             "\tsurfaceparm nolightmap", "\tsurfaceparm sky", "\tq3map_globaltexture",
             "\tq3map_sun 1 0.66 0.42 170 350 12", "\tq3map_skylight 80 4",
-            "\tq3gl2_sun 1 0.66 0.42 120 350 12 0.6", "\tskyparms env/ely_sunset/sunset - -",
+            "\tq3gl2_sun 1 0.66 0.42 120 350 12 0.6", "\tskyparms env/q3r_riviera/sunset - -",
             "\tq3r_haze 0.62 0.48 0.44 7500\t// Q3Rally: warm evening haze over the sea", "}", ""]
     out += [f"{T}sea", "{", "\tqer_editorimage textures/q3r_liquids/water.tga", "\tqer_trans 0.35",
             "\tsurfaceparm nonsolid", "\tsurfaceparm trans", "\tsurfaceparm nomarks", "\tsurfaceparm nolightmap",
@@ -948,7 +1151,8 @@ def write_shader():
             "\tq3map_lightmapSampleSize 32", "\t{", "\t\tmap textures/q3r_dirt_grass/rock03.tga",
             "\t\ttcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )", TINT["rock"], "\t}"] + tail() + ["}", ""]
     out += glow("tunnellamp", (1.0, 0.85, 0.6), 400)
-    out += lit("boulder", "textures/q3r_dirt_grass/rock03.tga", ("\tq3map_shadeAngle 70",))
+    # nonplanar: the faces of a boulder merge into one surface (fewer draw surfaces)
+    out += lit("boulder", "textures/q3r_dirt_grass/rock03.tga", ("\tq3map_shadeAngle 70", "\tq3map_nonplanar"))
     out += lit("white", "textures/q3r_building/stucco01.jpg")
     out += tinted("redband", "textures/q3r_building/stucco01.jpg", (0.85, 0.18, 0.14))
     out += [f"{T}lantern", "{", "\tqer_editorimage textures/q3r_signage/white.jpg", "\tsurfaceparm nomarks",
@@ -972,6 +1176,18 @@ def write_shader():
     out += lit("chevron_l", f"{T}chevron_l.jpg")
     out += lit("banner_start", f"{T}banner_start.jpg")
     out += lit("banner_finish", f"{T}banner_finish.jpg")
+    # backdrop: drawn only, vertex lit (no lightmap pages for kilometres of hills)
+    for name, img, scale, tint in (("bd_grass", "textures/q3r_dirt_grass/grass07.tga", 1024, (0.78, 0.74, 0.58)),
+                                   ("bd_rock", "textures/q3r_dirt_grass/rock03.tga", 768, (0.86, 0.80, 0.72)),
+                                   ("bd_sand", "textures/dip_valley/sand.jpg", 768, (0.90, 0.84, 0.72)),
+                                   ("bd_seabed", "textures/dip_valley/sand.jpg", 1024, (0.42, 0.44, 0.42))):
+        k = 1.0 / scale
+        out += [f"{T}{name}", "{", f"\tqer_editorimage {img}", "\tsurfaceparm nonsolid", "\tsurfaceparm nolightmap",
+                "\tsurfaceparm nomarks", "\tq3map_nonplanar", "\tq3map_shadeAngle 120", "\tq3map_globaltexture",
+                "\t{", f"\t\tmap {img}", f"\t\ttcGen vector ( {k:.7f} 0 0 ) ( 0 {k:.7f} 0 )",
+                "\t\trgbGen exactVertex", "\t}", "\t{", "\t\tmap $whiteimage",
+                "\t\tblendFunc GL_DST_COLOR GL_ZERO",
+                f"\t\trgbGen const ( {tint[0]:.2f} {tint[1]:.2f} {tint[2]:.2f} )", "\t}", "}", ""]
     out += [f"{T}boundary", "{", "\tqer_editorimage textures/base_floor/concrete.jpg", "\tqer_trans 0.15",
             "\t// invisible but SOLID; trans lets light through",
             "\tsurfaceparm nodraw", "\tsurfaceparm nolightmap", "\tsurfaceparm trans", "\tsurfaceparm nomarks",
@@ -991,6 +1207,51 @@ def write_shader():
                 "\tq3map_lightmapSampleSize 24",
                 "\tq3map_nonplanar"] + stage(i, False) + stage(j, True) + tail() + ["}", ""]
     (ROOT / "baseq3r" / "scripts" / f"{NAME}.shader").write_text("\n".join(out), encoding="utf-8")
+
+
+def write_sky():
+    """The sunset sky box with the sea below the horizon: the original has a
+    dark grey lower half, a dark band between the end of the water and the
+    sky. Below the horizon the colour just above it (blurred round the
+    horizon, so the clouds leave no stripes; the sun's glow stays) fades a
+    little darker and bluer, like a hazy sea far out."""
+    from PIL import Image
+    src = ROOT / "baseq3r" / "env" / "ely_sunset"
+    out = ROOT / "baseq3r" / "env" / "q3r_riviera"
+    out.mkdir(parents=True, exist_ok=True)
+    horizon, ring = 254, ("ft", "rt", "bk", "lf")      # the side faces in order round the horizon
+    ims = {side: Image.open(src / f"sunset_{side}.tga").convert("RGB") for side in ring + ("up", "dn")}
+    w, hgt = ims["ft"].size
+    band = []
+    for side in ring:
+        px = ims[side].load()
+        for x in range(w):
+            rows = [px[x, y] for y in range(horizon - 10, horizon - 2)]
+            band.append([sum(p[i] for p in rows) / len(rows) for i in range(3)])
+    n, r = len(band), 72
+    acc = [[0.0] * 3 for _ in range(n)]
+    for _ in range(2):                     # circular box blur, twice (about a Gaussian)
+        run = [sum(band[(k) % n][i] for k in range(-r, r + 1)) for i in range(3)]
+        for x in range(n):
+            acc[x] = [run[i] / (2 * r + 1) for i in range(3)]
+            for i in range(3):
+                run[i] += band[(x + r + 1) % n][i] - band[(x - r) % n][i]
+        band = [list(a) for a in acc]
+    for k, side in enumerate(ring):
+        px = ims[side].load()
+        for x in range(w):
+            c = band[k * w + x]
+            for y in range(horizon - 2, hgt):
+                t = smooth(0, 110, y - horizon)
+                px[x, y] = tuple(int(round(min(255, c[i] * (1.0 - 0.30 * t) * (1.0 + (0.08 if i == 2 else 0.0) * t))))
+                                 for i in range(3))
+    ims["dn"] = Image.new("RGB", (w, hgt), tuple(int(v) for v in band[0]))
+    for side, im in ims.items():
+        im.save(out / f"sunset_{side}.tga")
+    (out / "readme").write_text(
+        "Riviera Run sky box, written by tools/maptools/make_riviera.py from env/ely_sunset:\n"
+        "the upper half is the original, below the horizon a hazy sea replaces its grey lower half.\n\n"
+        + (src / "readme").read_text(encoding="latin-1"), encoding="latin-1")
 
 
 def write_textures():
@@ -1135,7 +1396,7 @@ def overview(report):
     (out / "validation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
-def write_map():
+def write_map(target=None):
     fields = {"classname": "worldspawn", "message": "Riviera Run", "_ambient": "20", "_minlight": "14",
               "gridsize": "128 128 256", "_blocksize": "1024 1024 4096",
               "weather": "rain", "weatherChance": "25", "weatherCycle": "120 240", "weatherStrength": "0.3 0.9", "weatherWind": "30 160"}
@@ -1157,6 +1418,9 @@ def write_map():
     text += TRIGGERS
     for ent in ENTITIES:
         text.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in ent.items()) + "\n}")
+    if target is not None:                  # the AAS base map: nothing else
+        target.write_text("\n".join(text) + "\n", encoding="ascii")
+        return target
     target = ROOT / "baseq3r" / "maps" / f"{NAME}.map"
     target.write_text("\n".join(text) + "\n", encoding="ascii")
     arena = ROOT / "baseq3r" / "scripts" / f"{NAME}.arena"
@@ -1166,12 +1430,12 @@ def write_map():
         '\tlongname "Riviera Run"\n'
         '\tauthor "Q3Rally Team"\n'
         '\ttype "q3r_sprint"\n'
+        '\tbots "Paul Josh Alexandra Samuel Chloe Zack Emma"\n'
         '\tstarts "8"\n'
-        '\tlaps "1"\n'
         '\tcheckpoints "14"\n'
         '\tobserverspots "6"\n'
-        '\tweapons "0"\n'
-        '\tpowerups "0"\n'
+        '\tweapons "None"\n'
+        '\tpowerups "None"\n'
         '\tbotsupport "Ok"\n'
         '}\n'
         , encoding="ascii")
@@ -1183,6 +1447,13 @@ def index_map():
 
 
 def main():
+    """--aas-base writes maps/q3r_riviera_aasbase.map only: the same map with
+    the sky at the play area and no backdrop (bspc crashes on the wide map).
+    make_aas_proxy.py builds the bot AAS from it; its collision in the play
+    area is the real map's, the backdrop has none."""
+    global AAS_BASE
+    import sys
+    AAS_BASE = "--aas-base" in sys.argv[1:]
     build_path()
     build_profile()
     hash_path()
@@ -1202,11 +1473,17 @@ def main():
     signs()
     trees()
     rocks()
+    outer_bounds()
+    backdrop()
     sea()
     misc_entities()
     shell()
+    if AAS_BASE:
+        print("Wrote", write_map(ROOT / "baseq3r" / "maps" / f"{NAME}_aasbase.map"))
+        return
     report = validate()
     write_textures()
+    write_sky()
     write_shader()
     index_map()
     target = write_map()
