@@ -502,6 +502,7 @@ extern void     UI_Profile_ActivateProfile( const char *name );
 // ui_ingame.c
 //
 extern void InGame_Cache( void );
+qboolean InGame_IsRace( void );	/* the server plays a race (else a match): the menus' words */
 extern void UI_InGameMenu(void);
 
 //

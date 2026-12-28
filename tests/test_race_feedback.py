@@ -33,6 +33,7 @@ static char message[256], broadcast[256];
 static int recordedTeamTime, submittedTeamTime;
 void QDECL G_LogPrintf(const char *format, ...) {}
 void trap_SetConfigstring(int index, const char *value) {}
+void G_Autoball_FullTime(void) {}
 void G_Profile_FlushIfDirty(void) {}
 qboolean G_Profile_IsDirty(void) { return qfalse; }
 static void G_RecordMatchOutcome(void) { recordedTeamTime = level.teamTimes[TEAM_RED]; }

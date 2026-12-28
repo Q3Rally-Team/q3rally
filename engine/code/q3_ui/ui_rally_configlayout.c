@@ -210,8 +210,9 @@ void Config_Layout( configLayout_t *l, float width, float height ) {
 	WS_BodyStyle( &body );
 	l->registration = l->screen >= 16 && l->screen <= 21;	/* the wizards; 22 is the vote page */
 	l->headerLabel = l->screen == 21 ? "Q3RALLY / YOUR RECORDING" : l->registration ? "Q3RALLY / YOUR DRIVER" :
-	                 l->screen >= 10 && l->screen < CONFIG_PAGE_BENCHMARK ? "Q3RALLY / IN RACE" : "Q3RALLY / CONFIGURATION";
-	l->backLabel = l->screen == 10 ? "Resume race" : "Back";
+	                 l->screen >= 10 && l->screen < CONFIG_PAGE_BENCHMARK ? ( l->match ? "Q3RALLY / IN MATCH" : "Q3RALLY / IN RACE" ) :
+	                 "Q3RALLY / CONFIGURATION";
+	l->backLabel = l->screen == 10 ? ( l->match ? "Resume match" : "Resume race" ) : "Back";
 	l->backHidden = l->screen == 17 || l->screen == 20;
 	WS_FrontPageLabeled( &l->page, width, height, l->headerLabel, l->title ? l->title : "", "", "" );
 	if ( l->registration ) {

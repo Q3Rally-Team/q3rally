@@ -180,6 +180,7 @@ vmCvar_t        g_autoballMass;
 vmCvar_t        g_autoballElasticity;
 vmCvar_t        g_autoballKickoffDelay;
 vmCvar_t        g_autoballGoalDelay;
+vmCvar_t        g_autoballEndDelay;
 vmCvar_t        g_autoballStartTurbo;
 vmCvar_t        g_autoballWeapons;
 vmCvar_t        g_hotPotatoWeapons;
@@ -427,6 +428,7 @@ static cvarTable_t		gameCvarTable[] = {
         { &g_autoballElasticity, "g_autoballElasticity", "0.6", 0, 0, qfalse },
         { &g_autoballKickoffDelay, "g_autoballKickoffDelay", "3", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballGoalDelay, "g_autoballGoalDelay", "4", CVAR_ARCHIVE, 0, qfalse },
+        { &g_autoballEndDelay, "g_autoballEndDelay", "6", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballStartTurbo, "g_autoballStartTurbo", "5000", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballWeapons, "g_autoballWeapons", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
         { &g_hotPotatoWeapons, "g_hotPotatoWeapons", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
@@ -2911,6 +2913,9 @@ void LogExit( const char *string ) {
 	// Use the race cutoff for DNFs before recording or submitting team results.
 	G_RallyUpdateAllTeamTimes();
         level.intermissionQueued = level.time;
+	if ( g_gametype.integer == GT_AUTOBALL ) {
+		G_Autoball_FullTime();	/* the final whistle; the winners celebrate */
+	}
 
 	// this will keep the clients from playing any voice sounds
 	// that will get cut off when the queued intermission starts
@@ -3205,7 +3210,9 @@ void CheckExitRules( void ) {
 			BeginIntermission();
 		}
 #else
-		if ( level.time - level.intermissionQueued >= INTERMISSION_DELAY_TIME ) {
+		/* Autoball: the winners celebrate a while (g_autoballEndDelay) */
+		if ( level.time - level.intermissionQueued >=
+			( g_gametype.integer == GT_AUTOBALL ? G_Autoball_EndDelay() : INTERMISSION_DELAY_TIME ) ) {
 			level.intermissionQueued = 0;
 			BeginIntermission();
 		}
@@ -3494,6 +3501,13 @@ void CheckExitRules( void ) {
 	}
 
 	if ( g_gametype.integer >= GT_CTF && g_gametype.integer != GT_KOTH && g_capturelimit.integer ) {
+
+		/* Autoball: the deciding goal is celebrated before the match ends */
+		if ( g_gametype.integer == GT_AUTOBALL && G_Autoball_HoldMatchEnd() &&
+			( level.teamScores[TEAM_RED] >= g_capturelimit.integer ||
+			  level.teamScores[TEAM_BLUE] >= g_capturelimit.integer ) ) {
+			return;
+		}
 
 		if ( level.teamScores[TEAM_RED] >= g_capturelimit.integer ) {
 			trap_SendServerCommand( -1, "print \"Red hit the capturelimit.\n\"" );

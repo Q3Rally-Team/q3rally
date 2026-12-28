@@ -2275,6 +2275,8 @@ void BG_PlayerStateToEntityStateExtraPolate( playerState_t *ps, entityState_t *s
 		s->eFlags |= EF_REVERSE;
 	if (ps->extra_eFlags & CF_BRAKE)
 		s->eFlags |= EF_BRAKE;
+	if (ps->extra_eFlags & CF_HEADLIGHTS)	/* the server sends its cars with this one */
+		s->eFlags |= EF_HEADLIGHTS;
 // END
 
 	if ( ps->externalEvent ) {
