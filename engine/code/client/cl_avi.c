@@ -65,6 +65,11 @@ typedef struct aviFileData_s
   int           chunkStackTop;
 
   byte          *cBuffer, *eBuffer;
+  /* Q3Rally: a video export (cl_export.c) takes the frames and the sound
+   * instead of an AVI file */
+  qboolean      sink;
+  void          (*sinkVideo)( const byte *bgrBottomUp, int width, int height, int stride );
+  void          (*sinkAudio)( const byte *pcm, int size );
 } aviFileData_t;
 
 static aviFileData_t afd;
@@ -427,6 +432,43 @@ qboolean CL_OpenAVIForWriting( const char *fileName )
 
 /*
 ===============
+CL_OpenVideoSink
+
+Q3Rally: frames (raw BGR, bottom up, rows padded to 4 bytes) and 16 bit
+stereo sound go to the given functions at a fixed frame rate, for a video
+export (cl_export.c). Sound only with the SDL sound backend.
+===============
+*/
+qboolean CL_OpenVideoSink( int frameRate,
+    void (*video)( const byte *bgrBottomUp, int width, int height, int stride ),
+    void (*audio)( const byte *pcm, int size ), int *audioRate )
+{
+  if( afd.fileOpen || frameRate <= 0 )
+    return qfalse;
+
+  Com_Memset( &afd, 0, sizeof( aviFileData_t ) );
+  afd.sink = qtrue;
+  afd.sinkVideo = video;
+  afd.sinkAudio = audio;
+  afd.frameRate = frameRate;
+  afd.framePeriod = (int)( 1000000.0f / afd.frameRate );
+  afd.width = cls.glconfig.vidWidth;
+  afd.height = cls.glconfig.vidHeight;
+  afd.motionJpeg = qfalse;
+  afd.cBuffer = Z_Malloc((afd.width * 4 + MAX_PACK_LEN - 1) * afd.height + MAX_PACK_LEN - 1);
+  afd.eBuffer = Z_Malloc(PAD(afd.width * 3, AVI_LINE_PADDING) * afd.height);
+  afd.a.rate = dma.speed;
+  afd.a.channels = dma.channels;
+  afd.a.bits = dma.samplebits;
+  afd.audio = Cvar_VariableIntegerValue( "s_initsound" ) && Q_stricmp( Cvar_VariableString( "s_backend" ), "OpenAL" ) &&
+              afd.a.bits == 16 && afd.a.channels == 2 ? qtrue : qfalse;
+  *audioRate = afd.audio ? afd.a.rate : 0;
+  afd.fileOpen = qtrue;
+  return qtrue;
+}
+
+/*
+===============
 CL_CheckFileSize
 ===============
 */
@@ -470,6 +512,13 @@ void CL_WriteAVIVideoFrame( const byte *imageBuffer, int size )
 
   if( !afd.fileOpen )
     return;
+
+  if( afd.sink )
+  {
+    afd.numVideoFrames++;
+    afd.sinkVideo( imageBuffer, afd.width, afd.height, PAD( afd.width * 3, AVI_LINE_PADDING ) );
+    return;
+  }
 
   // Chunk header + contents + padding
   if( CL_CheckFileSize( 8 + size + 2 ) )
@@ -518,6 +567,12 @@ void CL_WriteAVIAudioFrame( const byte *pcmBuffer, int size )
 
   if( !afd.fileOpen )
     return;
+
+  if( afd.sink )
+  {
+    afd.sinkAudio( pcmBuffer, size );
+    return;
+  }
 
   // Chunk header + contents + padding
   if( CL_CheckFileSize( 8 + bytesInBuffer + size + 2 ) )
@@ -602,6 +657,15 @@ qboolean CL_CloseAVI( void )
     return qfalse;
 
   afd.fileOpen = qfalse;
+
+  if( afd.sink )
+  {
+    afd.sink = qfalse;
+    Z_Free( afd.cBuffer );
+    Z_Free( afd.eBuffer );
+    CL_Export_SinkClosed( afd.numVideoFrames );
+    return qtrue;
+  }
 
   FS_Seek( afd.idxF, 4, FS_SEEK_SET );
   bufIndex = 0;

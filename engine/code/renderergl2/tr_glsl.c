@@ -125,6 +125,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_HazeParams", GLSL_VEC4 },
 	{ "u_HazeSun", GLSL_VEC4 },
 	{ "u_HazeWeather", GLSL_VEC4 },
+	{ "u_ViewRect", GLSL_VEC4 },
 	{ "u_Overcast", GLSL_FLOAT },
 	{ "u_CarDirt", GLSL_VEC4 },
 	{ "u_CarDirtColor", GLSL_VEC4 },

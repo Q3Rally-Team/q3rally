@@ -956,3 +956,140 @@ qboolean Sys_SetMaxFileLimit( void )
 {
 	return qtrue;
 }
+
+
+/*
+==================
+Q3Rally: child processes (the video export runs ffmpeg, cl_export.c)
+
+The command line is the program and its arguments, each already quoted
+(double quotes). No console window comes up.
+==================
+*/
+struct sysProcess_s {
+	HANDLE	process;
+	HANDLE	input;
+};
+
+sysProcess_t *Sys_ProcessOpenWrite( const char *commandLine )
+{
+	SECURITY_ATTRIBUTES sa;
+	STARTUPINFOA si;
+	PROCESS_INFORMATION pi;
+	HANDLE readEnd, writeEnd;
+	char *line;
+	sysProcess_t *p;
+
+	memset( &sa, 0, sizeof( sa ) );
+	sa.nLength = sizeof( sa );
+	sa.bInheritHandle = TRUE;
+	if( !CreatePipe( &readEnd, &writeEnd, &sa, 1 << 20 ) )
+		return NULL;
+	SetHandleInformation( writeEnd, HANDLE_FLAG_INHERIT, 0 );
+
+	memset( &si, 0, sizeof( si ) );
+	si.cb = sizeof( si );
+	si.dwFlags = STARTF_USESTDHANDLES;
+	si.hStdInput = readEnd;
+	si.hStdOutput = GetStdHandle( STD_OUTPUT_HANDLE );
+	si.hStdError = GetStdHandle( STD_ERROR_HANDLE );
+	line = _strdup( commandLine );
+	if( !line || !CreateProcessA( NULL, line, NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi ) ) {
+		free( line );
+		CloseHandle( readEnd );
+		CloseHandle( writeEnd );
+		return NULL;
+	}
+	free( line );
+	CloseHandle( readEnd );
+	CloseHandle( pi.hThread );
+	p = calloc( 1, sizeof( *p ) );
+	if( !p ) {
+		CloseHandle( writeEnd );
+		TerminateProcess( pi.hProcess, 1 );
+		CloseHandle( pi.hProcess );
+		return NULL;
+	}
+	p->process = pi.hProcess;
+	p->input = writeEnd;
+	return p;
+}
+
+qboolean Sys_ProcessWrite( sysProcess_t *p, const void *data, int length )
+{
+	const char *at = data;
+	DWORD written;
+
+	if( !p || !p->input )
+		return qfalse;
+	while( length > 0 ) {
+		if( !WriteFile( p->input, at, length, &written, NULL ) || !written )
+			return qfalse;
+		at += written;
+		length -= written;
+	}
+	return qtrue;
+}
+
+int Sys_ProcessClose( sysProcess_t *p )
+{
+	DWORD code = (DWORD)-1;
+
+	if( !p )
+		return -1;
+	if( p->input )
+		CloseHandle( p->input );
+	WaitForSingleObject( p->process, INFINITE );
+	GetExitCodeProcess( p->process, &code );
+	CloseHandle( p->process );
+	free( p );
+	return (int)code;
+}
+
+int Sys_ProcessRun( const char *commandLine, char *output, int outputSize )
+{
+	SECURITY_ATTRIBUTES sa;
+	STARTUPINFOA si;
+	PROCESS_INFORMATION pi;
+	HANDLE readEnd, writeEnd;
+	char *line, buffer[ 4096 ];
+	DWORD got, code = (DWORD)-1;
+	int used = 0;
+
+	if( output && outputSize > 0 )
+		output[ 0 ] = 0;
+	memset( &sa, 0, sizeof( sa ) );
+	sa.nLength = sizeof( sa );
+	sa.bInheritHandle = TRUE;
+	if( !CreatePipe( &readEnd, &writeEnd, &sa, 0 ) )
+		return -1;
+	SetHandleInformation( readEnd, HANDLE_FLAG_INHERIT, 0 );
+	memset( &si, 0, sizeof( si ) );
+	si.cb = sizeof( si );
+	si.dwFlags = STARTF_USESTDHANDLES;
+	si.hStdInput = NULL;
+	si.hStdOutput = writeEnd;
+	si.hStdError = writeEnd;
+	line = _strdup( commandLine );
+	if( !line || !CreateProcessA( NULL, line, NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi ) ) {
+		free( line );
+		CloseHandle( readEnd );
+		CloseHandle( writeEnd );
+		return -1;
+	}
+	free( line );
+	CloseHandle( writeEnd );
+	CloseHandle( pi.hThread );
+	while( ReadFile( readEnd, buffer, sizeof( buffer ) - 1, &got, NULL ) && got ) {
+		buffer[ got ] = 0;
+		if( output && used < outputSize - 1 ) {
+			Q_strncpyz( output + used, buffer, outputSize - used );
+			used += strlen( output + used );
+		}
+	}
+	CloseHandle( readEnd );
+	WaitForSingleObject( pi.hProcess, INFINITE );
+	GetExitCodeProcess( pi.hProcess, &code );
+	CloseHandle( pi.hProcess );
+	return (int)code;
+}

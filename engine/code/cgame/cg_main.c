@@ -90,7 +90,7 @@ Q_EXPORT intptr_t vmMain( int command, int arg0, int arg1, int arg2, int arg3, i
 		return CG_LastAttacker();
 	case CG_KEY_EVENT:
 #ifndef MISSIONPACK
-		if ( arg2 ) return arg1 && CG_TrunkKeyEvent( arg0 );
+		if ( arg2 ) return arg1 && ( CG_TrunkKeyEvent( arg0 ) || CG_Replay_KeyEvent( arg0 ) );
 #endif
 // Q3Rally Code Start
 //		CG_DebugLogPrintf("KEY EVENT\n");

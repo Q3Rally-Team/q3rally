@@ -1918,6 +1918,8 @@ qboolean CG_Replay_Active( void );
 qboolean CG_Replay_CalcView( void );
 void CG_Replay_DrawFade( void );
 centity_t *CG_CarStateEntity( centity_t *cent );
+void CG_Replay_NoteResult( const char *title, const char *pos, const char *of );
+qboolean CG_Replay_KeyEvent( int key );
 qboolean CG_Autoball_ReplayView( centity_t *ball, qboolean restart );
 
 // cg_view.c

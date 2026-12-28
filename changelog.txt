@@ -15,6 +15,20 @@ Changed:
   it (Autoball: its sideline and goal cameras) and frame the car beside the
   end screen's panels on wide screens; a short fade between the runs.
   g_endReplay 0 turns it off (docs/end-replay.md).
+- Match replays: every match is recorded on its own, quietly, and the last
+  five stay (cl_matchReplays, 0 turns it off). R on the end screen (SAVE
+  REPLAY in the key hints) or Keep replay in the demo archive keeps one for
+  good. The archive lists them newest first with track, mode, place and
+  date (docs/demo-player.md).
+- Demo archive: Export video makes an MP4 of a recording in videos/ with
+  ffmpeg (H.264 and AAC, 60 frames a second, cl_exportFps; cl_exportHud 0
+  without HUD), with a progress line that stays out of the video; any key
+  cancels. Every package comes with a lean ffmpeg in tools/ffmpeg/ (FFmpeg
+  with x264, built from pinned sources by tools/ffmpeg/build_ffmpeg.sh, its
+  licences and source code alongside); cl_videoEncoder or the PATH can give
+  another. Recordings show their length (in the details and after the
+  playback clock), Delete removes one, and the selection no longer jumps to
+  the first recording when a preview starts.
 - Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
   Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
   speedway with four banked turns, bases outside the turns with pit lanes
@@ -69,6 +83,10 @@ Changed:
 
 Fixed:
 
+- Demo archive: a faint, shifted copy of the scene in the middle of the
+  preview (on maps with haze). The haze, motion blur, ambient occlusion and
+  wet ground reflections read the whole screen's depth for the smaller
+  preview view; they now read only the view's part of it.
 - Renderer (OpenGL2): "R_AddEntitySurfaces: Bad reType" on big maps with
   lamp shadows (Floodlight Speedway on Ultra). When a frame needed more than
   MAX_DRAWSURFS draw surfaces, the list wrapped around, and the shadow views

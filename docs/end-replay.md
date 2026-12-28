@@ -18,6 +18,9 @@ match ended). A second of black separates two runs.
 
 Server setting: `g_endReplay 1` (default); `0` turns it off.
 
+The whole match is also recorded on each player's machine; R on the end screen
+keeps it ([match replays](demo-player.md#match-replays)).
+
 ## How it works
 
 `game/g_replay.c`: every 50 ms the server keeps the `entityState_t` of what it

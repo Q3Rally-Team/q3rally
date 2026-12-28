@@ -1272,6 +1272,14 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	VectorSet4( vec, wetness, reflection, darken, puddles );
 	GLSL_SetUniformVec4( sp, UNIFORM_WETPARAMS, vec );
 
+	// the view in the depth buffer (a part of it in the demo archive preview)
+	if ( tr.hdrDepthImage ) {
+		RB_ViewRect( tr.hdrDepthImage->width, tr.hdrDepthImage->height, vec );
+	} else {
+		VectorSet4( vec, 0.0f, 0.0f, 1.0f, 1.0f );
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_VIEWRECT, vec );
+
 	VectorSet4( vec, tint[0], tint[1], tint[2], r_weatherDebug->integer ? 1.0f : 0.0f );
 	GLSL_SetUniformVec4( sp, UNIFORM_COLOR, vec );
 

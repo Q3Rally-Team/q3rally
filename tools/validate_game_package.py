@@ -16,6 +16,34 @@ from launcher.core import Manager, atomic_json
 from tools.publish_launcher_catalog import Index, package_record, sign
 
 
+def validate_ffmpeg(base, target, output):
+    """The video export's ffmpeg (tools/ffmpeg/) runs on the target and does what
+    the engine asks of it (engine/code/client/cl_export.c): raw BGR frames from a
+    pipe to H.264 in MP4, then a WAV added as AAC."""
+    program = base / 'tools/ffmpeg' / ('ffmpeg.exe' if target.startswith('windows-') else 'ffmpeg')
+    assert program.is_file(), program
+    options = {'creationflags': subprocess.CREATE_NO_WINDOW} if target.startswith('windows-') else {}
+    encoders = subprocess.run([str(program), '-hide_banner', '-encoders'], capture_output=True, timeout=60, **options)
+    assert encoders.returncode == 0 and b'libx264' in encoders.stdout and b' aac ' in encoders.stdout, encoders.stdout
+    output.mkdir(parents=True)
+    width, height, frames = 64, 36, 30
+    picture = bytes(range(256)) * (width * height * 3 * frames // 256 + 1)
+    video, sound, result = output / 'video.mp4', output / 'sound.wav', output / 'export.mp4'
+    encode = subprocess.run([str(program), '-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24',
+        '-s', f'{width}x{height}', '-r', '30', '-i', '-', '-vf', 'vflip,scale=trunc(iw/2)*2:trunc(ih/2)*2',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(video)],
+        input=picture[:width * height * 3 * frames], capture_output=True, timeout=120, **options)
+    assert encode.returncode == 0 and video.stat().st_size, encode.stderr
+    samples = b'\0\0' * 2 * 22050
+    sound.write_bytes(b'RIFF' + struct.pack('<I', 36 + len(samples)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 2, 22050, 22050 * 4, 4, 16)
+                      + b'data' + struct.pack('<I', len(samples)) + samples)
+    mux = subprocess.run([str(program), '-hide_banner', '-loglevel', 'error', '-y', '-i', str(video), '-i', str(sound),
+        '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', str(result)],
+        capture_output=True, timeout=120, **options)
+    assert mux.returncode == 0 and result.stat().st_size > video.stat().st_size, mux.stderr
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release-index', type=Path, required=True)
@@ -55,6 +83,7 @@ def main():
     arch = target.split('-', 1)[1]
     server = client.parent / ('q3rally-server' if target.startswith('macos-') else 'q3rally-server.' + arch + ('.exe' if target.startswith('windows-') else ''))
     assert server.is_file(), server
+    ffmpeg_verified = validate_ffmpeg(client.parent, target, output / 'ffmpeg')
     cold_starts = 0
     if target.startswith('windows-'):
         # No interactive console is available to launchers/services/CI. Repeated
@@ -126,6 +155,7 @@ def main():
         'offline_registration_pending_active_verified': True,
         'player_self_service_registration_verified': True,
         'vehicle_directory_listing_verified': True,
+        'video_export_ffmpeg_verified': ffmpeg_verified,
         'incremental_install_and_unchanged_base_verified': incremental,
         'redirected_windows_cold_starts': cold_starts})
     print(target + ': package installation, architecture, client version and dedicated checks PASS', flush=True)

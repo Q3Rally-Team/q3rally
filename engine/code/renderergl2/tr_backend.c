@@ -1207,6 +1207,8 @@ const void	*RB_DrawSurfs( const void *data ) {
 				GLSL_SetUniformVec4(&tr.ssaoShader, UNIFORM_AOPARAMS, vec);
 				VectorSet4(vec, 1.0f / tr.hdrDepthImage->width, 1.0f / tr.hdrDepthImage->height, r_ssaoDistance->value * 0.6f, r_ssaoDistance->value);
 				GLSL_SetUniformVec4(&tr.ssaoShader, UNIFORM_COLOR, vec);
+				RB_ViewRect(tr.hdrDepthImage->width, tr.hdrDepthImage->height, vec);
+				GLSL_SetUniformVec4(&tr.ssaoShader, UNIFORM_VIEWRECT, vec);
 
 				RB_InstantQuad2(quadVerts, texCoords); //, color, shaderProgram, invTexRes);
 

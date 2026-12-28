@@ -14,6 +14,7 @@ uniform sampler2D u_ScreenDepthMap;
 uniform vec4   u_ViewInfo;	// x = zfar / znear, y = zfar, z = tan(fov x / 2), w = tan(fov y / 2)
 uniform vec4   u_AoParams;	// x = radius, y = intensity, z = bias, w = samples
 uniform vec4   u_Color;		// x, y = 1 / depth texture size, z = fade start, w = fade end (world units)
+uniform vec4   u_ViewRect;	// the view in the depth buffer: xy = lower left corner, zw = size
 
 varying vec2   var_ScreenTex;
 
@@ -26,9 +27,12 @@ float LinearZ(vec2 tex)
 	return u_ViewInfo.y / mix(u_ViewInfo.x, 1.0, d);	// view distance in world units
 }
 
+// the view can be a part of the depth buffer (the demo archive preview):
+// positions are worked out in the view's own 0..1 space
 vec3 ViewPos(vec2 tex, float z)
 {
-	return vec3((tex * 2.0 - 1.0) * u_ViewInfo.zw * z, z);
+	vec2 v = (tex - u_ViewRect.xy) / u_ViewRect.zw;
+	return vec3((v * 2.0 - 1.0) * u_ViewInfo.zw * z, z);
 }
 
 vec3 ViewPosAt(vec2 tex)
@@ -72,7 +76,7 @@ void main()
 
 	// the disc on the screen, not too big (cache) and not under a pixel
 	float discRadius = min(radius / (z * u_ViewInfo.z) * 0.5, 0.12);
-	if (discRadius < u_Color.x * 2.0)
+	if (discRadius * u_ViewRect.z < u_Color.x * 2.0)
 	{
 		gl_FragColor = vec4(1.0);
 		return;
@@ -94,8 +98,9 @@ void main()
 		float a = alpha * SPIRAL_TURNS * 6.2831853 + angle;
 		vec2  offset = vec2(cos(a), sin(a)) * alpha * discRadius;
 		offset.y *= u_ViewInfo.z / u_ViewInfo.w;	// round on the screen
+		offset *= u_ViewRect.zw;
 
-		vec3  Q = ViewPosAt(tex + offset);
+		vec3  Q = ViewPosAt(clamp(tex + offset, u_ViewRect.xy, u_ViewRect.xy + u_ViewRect.zw));
 		vec3  v = Q - C;
 		float vv = dot(v, v);
 		float vn = dot(v, n);

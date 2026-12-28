@@ -687,6 +687,7 @@ typedef enum
 	UNIFORM_HAZEPARAMS,		// Q3Rally: haze, density, ground density, 1 / ground thickness, ground height
 	UNIFORM_HAZESUN,		// Q3Rally: haze, direction to the sun + glow
 	UNIFORM_HAZEWEATHER,	// Q3Rally: haze, x = overcast sky cover, y = time
+	UNIFORM_VIEWRECT,		// Q3Rally: the view in the screen buffers, xy = offset, zw = size (0..1)
 	UNIFORM_OVERCAST,		// Q3Rally: lightall, how overcast the sky is (dims the baked sunlight)
 	UNIFORM_CARDIRT,		// Q3Rally: car dirt, x = dirt, y = wet, z = snow, w = 0 body, 1 wheel
 	UNIFORM_CARDIRTCOLOR,	// Q3Rally: car dirt, rgb = colour, a = mud
@@ -2497,6 +2498,7 @@ void R_ComputeMotionMask( void );
 void RE_BeginScene( const refdef_t *fd );
 qboolean R_ParseHaze( const char *text );
 void RB_Haze( FBO_t *dstFbo, ivec4_t dstBox );
+void RB_ViewRect( int width, int height, vec4_t rect );
 void R_UpdateColorLut( void );
 image_t *R_GenerateSurfaceMaps( image_t *diffuse );
 void RE_RenderScene( const refdef_t *fd );

@@ -13,7 +13,9 @@
    source tree matches the tested candidate. Name it `v<version>` (for example
    `v0.9`): the README in every package links to that tag as the source code
    of the release, which the GPL requires. Publish the six exact ZIPs with
-   `release.json`, `SHA256SUMS` and collected source/provenance metadata. Verify
+   `release.json`, `SHA256SUMS` and collected source/provenance metadata, and
+   the workflow's `ffmpeg-source.tar.gz` as a release asset: the packages
+   ship ffmpeg/x264 (GPL) in `tools/ffmpeg/`, whose README points there. Verify
    uploaded sizes/hashes and the release tag's tree before changing the catalog.
 5. Use `tools/publish_launcher_catalog.py --help` to prepare the signed catalog
    with all compatible versions. Keep the private key outside Git. Increment the

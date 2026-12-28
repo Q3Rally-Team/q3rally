@@ -3484,6 +3484,7 @@ static struct {
 	/* Autoball: the goals */
 	char			goalMinute[MH_END_GOALS][8], goalName[MH_END_GOALS][40], goalShot[MH_END_GOALS][16], goalScore[MH_END_GOALS][8];
 	int				goalTeam[MH_END_GOALS];
+	qboolean		replaySaved;		/* the match replay will be kept (cl_replaySaved) */
 } mhEnd;
 
 /* the end screen as last laid out (the next-map vote sits in its column) */
@@ -4026,6 +4027,21 @@ static void MH_EndReady( mhEndLayout_t *e, const char *fire, const char *tab ) {
 	e->keyAction[1] = tab;
 	e->keyName[2] = "ESC";
 	e->keyAction[2] = "MENU";
+	/* the match replay (cl_replays.c): R, or the key bound to savereplay */
+	{
+		static char replayKey[16];
+		char rec[8];
+		int k = trap_Key_GetKey( "savereplay" );
+		trap_Cvar_VariableStringBuffer( "cl_replayRecording", rec, sizeof( rec ) );
+		if ( atoi( rec ) ) {
+			trap_Cvar_VariableStringBuffer( "cl_replaySaved", rec, sizeof( rec ) );
+			mhEnd.replaySaved = atoi( rec ) ? qtrue : qfalse;
+			if ( k > 0 ) MH_KeyName( k, replayKey, sizeof( replayKey ) );
+			else Q_strncpyz( replayKey, "R", sizeof( replayKey ) );
+			e->keyName[3] = replayKey;
+			e->keyAction[3] = mhEnd.replaySaved ? "REPLAY SAVED" : "SAVE REPLAY";
+		}
+	}
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
 		if ( !cgs.clientinfo[i].infoValid || cgs.clientinfo[i].botSkill ) continue;
 		humans++;
@@ -4284,9 +4300,9 @@ static void MH_BracketDraw( void ) {
 	MH_BracketDrawCard( &b->thirdCard, &b->thirdDivider, b->third, b->thirdNameT, b->thirdBotT, b->thirdWinsT, b->thirdRow,
 	                    b->nextThird );
 
-	for ( i = 0; i < 3; i++ ) {
+	for ( i = 0; i < MH_END_KEYS; i++ ) {
 		MH_Str( &e->keyNameT[i], mhWhite, 1.0f );
-		MH_Str( &e->keyActionT[i], i == 0 && strstr( e->keyAction[0], "OK" ) ? mhAccent : mhDim, 1.0f );
+		MH_Str( &e->keyActionT[i], i == 0 && e->keyAction[0] && strstr( e->keyAction[0], "OK" ) ? mhAccent : mhDim, 1.0f );
 	}
 	MH_Str( &e->readyLabelT, mhLabel, 1.0f );
 	MH_Str( &e->readyValueT, mhWhite, 1.0f );
@@ -6196,6 +6212,7 @@ void CG_ModernHUD_DrawEnd( void ) {
 	int i, k;
 
 	MH_EndPrepare();
+	CG_Replay_NoteResult( e->title, e->pos, e->of );	/* for the match replay's label */
 	WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, CG_Replay_Active() ? mhVeilReplay : mhVeil );
 	base = mhScale;
 	mhScale = base * mhEnd.scale;
@@ -6421,9 +6438,10 @@ void CG_ModernHUD_DrawEnd( void ) {
 		}
 	}
 
-	for ( i = 0; i < 3; i++ ) {
+	for ( i = 0; i < MH_END_KEYS; i++ ) {
 		MH_Str( &e->keyNameT[i], mhWhite, 1.0f );
-		MH_Str( &e->keyActionT[i], i == 0 && !Q_stricmp( e->keyAction[0], "READY \xb7 OK" ) ? mhAccent : mhDim, 1.0f );
+		MH_Str( &e->keyActionT[i], ( i == 0 && e->keyAction[0] && !Q_stricmp( e->keyAction[0], "READY \xb7 OK" ) ) ||
+		        ( i == 3 && mhEnd.replaySaved ) ? mhAccent : mhDim, 1.0f );
 	}
 	MH_Str( &e->readyLabelT, mhLabel, 1.0f );
 	MH_Str( &e->readyValueT, mhWhite, 1.0f );

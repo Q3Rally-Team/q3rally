@@ -66,17 +66,17 @@ jobs:
           msystem: ${{ matrix.msystem }}
           suppress-deprecation-warnings: ${{ matrix.msystem == 'MINGW32' && 'msystem-mingw32' || 'msystem-mingw64' }}
           update: true
-          install: base-devel git make zip ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-binutils ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja
+          install: base-devel git make zip ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-binutils ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja nasm pkgconf
       - if: runner.os == 'Linux'
         name: Install native Linux build dependencies
         run: |
           if [ '${{ matrix.arch }}' = x86 ]; then
             sudo dpkg --add-architecture i386
             sudo apt-get update
-            sudo apt-get install -y gcc-multilib g++-multilib pkg-config libsdl2-dev:i386 libcurl4-openssl-dev:i386
+            sudo apt-get install -y gcc-multilib g++-multilib pkg-config nasm libsdl2-dev:i386 libcurl4-openssl-dev:i386
           else
             sudo apt-get update
-            sudo apt-get install -y pkg-config libsdl2-dev libcurl4-openssl-dev
+            sudo apt-get install -y pkg-config nasm libsdl2-dev libcurl4-openssl-dev
           fi
       - if: runner.os == 'Windows'
         name: Build Windows with static HTTPS support
@@ -97,8 +97,25 @@ jobs:
           make release -j4 -C engine PLATFORM=darwin ARCH=${{ matrix.arch }} VERSION=v${{ env.GAME_VERSION }} USE_CURL=1 USE_CURL_DLOPEN=1 BUILD_GAME_SO=1 BUILD_GAME_QVM=1
           cd engine
           bash make-macosx-app.sh release ${{ matrix.arch }}
+      # The video export's ffmpeg (tools/ffmpeg/ in every package): pinned
+      # FFmpeg and x264 sources, rebuilt when the build script changes
+      - name: Cache the video export's ffmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v5
+        with:
+          path: output/ffmpeg
+          key: ffmpeg-${{ matrix.target }}-${{ hashFiles('tools/ffmpeg/build_ffmpeg.sh') }}
+      - if: runner.os == 'macOS' && steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: brew install nasm pkgconf
+      - if: runner.os == 'Windows' && steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        name: Build the video export's ffmpeg (Windows)
+        shell: msys2 {0}
+        run: sh tools/ffmpeg/build_ffmpeg.sh ${{ matrix.target }} output/ffmpeg/tools-ffmpeg build/ffmpeg-work
+      - if: runner.os != 'Windows' && steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        name: Build the video export's ffmpeg
+        run: sh tools/ffmpeg/build_ffmpeg.sh ${{ matrix.target }} output/ffmpeg/tools-ffmpeg build/ffmpeg-work
       - name: Audit and package exact native build
-        run: python make_release.py --version ${{ env.GAME_VERSION }} --target ${{ matrix.target }}=engine/build/release-${{ matrix.platform }}-${{ matrix.arch }} --output output/game-release --report output/game-release-audit.json
+        run: python make_release.py --version ${{ env.GAME_VERSION }} --target ${{ matrix.target }}=engine/build/release-${{ matrix.platform }}-${{ matrix.arch }} --ffmpeg ${{ matrix.target }}=output/ffmpeg/tools-ffmpeg --output output/game-release --report output/game-release-audit.json
       - name: Verify signed installation and native dedicated server from package
         if: env.BASE_VERSION == ''
         run: python tools/validate_game_package.py --release-index output/game-release/release.json --output output/game-release-validation
@@ -124,3 +141,10 @@ jobs:
             output/game-release-validation/result.json
             output/game-release-validation/dedicated/**
             output/game-release-validation/offline-registration/**
+      # GPL: the complete source of the bundled ffmpeg, published with the release
+      - uses: actions/upload-artifact@v6
+        if: matrix.target == 'linux-x86_64'
+        with:
+          name: q3rally-${{ env.GAME_VERSION }}-ffmpeg-source
+          compression-level: 0
+          path: output/ffmpeg/ffmpeg-source.tar.gz

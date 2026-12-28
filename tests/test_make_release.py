@@ -73,10 +73,19 @@ class ReleaseTests(unittest.TestCase):
             if platform == "windows": (path / "SDL2.dll").write_bytes(b"SDL2")
         return path
 
+    def ffmpeg(self, target):
+        """What tools/ffmpeg/build_ffmpeg.sh leaves in its output folder."""
+        path = self.root / ("ffmpeg-" + target); path.mkdir()
+        program = path / ("ffmpeg.exe" if target.startswith("windows") else "ffmpeg")
+        program.write_bytes(b"ffmpeg"); program.chmod(0o755)
+        for name in release.FFMPEG_DOCUMENTS:
+            (path / name).write_bytes(b"licence")
+        return path
+
     def test_three_platform_packages_and_reproducibility(self):
         targets = ["windows-x86_64", "linux-x86_64", "macos-arm64"]
         args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm)]
-        for target in targets: args += ["--target", f"{target}={self.build(target)}"]
+        for target in targets: args += ["--target", f"{target}={self.build(target)}", "--ffmpeg", f"{target}={self.ffmpeg(target)}"]
         outputs = [self.root / "out1", self.root / "out2"]
         for out in outputs:
             self.assertEqual(release.main(args + ["--output", str(out)]), 0)
@@ -114,7 +123,39 @@ class ReleaseTests(unittest.TestCase):
                 if target.startswith("linux"):
                     info = archive.getinfo(root + "q3rally.x86_64")
                     self.assertTrue((info.external_attr >> 16) & 0o111)
+                # the video export's ffmpeg beside baseq3r, with its licences
+                base = {"windows-x86_64": "", "linux-x86_64": "", "macos-arm64": "Q3Rally.app/Contents/MacOS/"}[target]
+                program = base + "tools/ffmpeg/" + ("ffmpeg.exe" if target.startswith("windows") else "ffmpeg")
+                paths = {record["path"] for record in manifest["files"]}
+                self.assertIn(program, paths)
+                for name in release.FFMPEG_DOCUMENTS:
+                    self.assertIn(base + "tools/ffmpeg/" + name, paths)
+                if not target.startswith("windows"):
+                    self.assertTrue((archive.getinfo(root + program).external_attr >> 16) & 0o111)
+                self.assertIn(b"tools/ffmpeg", archive.read(root + "README.txt"))
         self.assertEqual(release.main(args + ["--output", str(outputs[0])]), 1)
+
+    def test_ffmpeg_is_required_and_checked(self):
+        out = self.root / "output"
+        build = self.build("linux-x86_64")
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm),
+                "--target", f"linux-x86_64={build}", "--output", str(out), "--dry-run"]
+        self.assertEqual(release.main(args), 1)                      # no ffmpeg
+        self.assertEqual(release.main(args + ["--no-ffmpeg"]), 0)    # test package without it
+        ffmpeg = self.ffmpeg("linux-x86_64")
+        self.assertEqual(release.main(args + ["--ffmpeg", f"linux-x86_64={ffmpeg}"]), 0)
+        self.assertEqual(release.main(args + ["--ffmpeg", f"linux-x86_64={ffmpeg}", "--ffmpeg", f"windows-x86={ffmpeg}"]), 1)
+        (ffmpeg / "COPYING-x264.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "COPYING-x264"):
+            release.runtime_plan("linux-x86_64", build, "0.9", self.vm, ffmpeg)
+        (ffmpeg / "COPYING-x264.txt").write_bytes(b"licence")
+        (ffmpeg / "ffmpeg").chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "executable"):
+            release.runtime_plan("linux-x86_64", build, "0.9", self.vm, ffmpeg)
+        (ffmpeg / "ffmpeg").chmod(0o755)
+        (ffmpeg / "libextra.so").write_bytes(b"x")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            release.runtime_plan("linux-x86_64", build, "0.9", self.vm, ffmpeg)
 
     def test_missing_dynamic_curl_blocks_preflight(self):
         build = self.build("windows-x86_64")
@@ -188,7 +229,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_publish_failure_rolls_back_artifacts(self):
         out = self.root / "output"
-        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out)]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--no-ffmpeg", "--output", str(out)]
         operation = "rename" if release.os.name == "nt" else "link"
         original = getattr(release.os, operation)
         calls = 0
@@ -203,7 +244,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_dry_run_writes_report_but_no_release(self):
         out, report = self.root / "output", self.root / "report.json"
-        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--output", str(out), "--report", str(report), "--dry-run"]
+        args = ["--version", "0.9", "--assets", str(self.base), "--qvm-dir", str(self.vm), "--target", f"linux-x86_64={self.build('linux-x86_64')}", "--no-ffmpeg", "--output", str(out), "--report", str(report), "--dry-run"]
         self.assertEqual(release.main(args), 0); self.assertTrue(report.is_file()); self.assertFalse(out.exists())
 
 

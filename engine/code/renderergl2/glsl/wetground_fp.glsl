@@ -31,6 +31,7 @@ uniform vec4   u_Weather;		// where the sky is: x = wetness, y = snow, z = rain,
 uniform sampler2D u_WeatherGridMap;	// sky grid: height + 32768, r = high byte, g = low byte
 uniform vec4   u_WeatherGrid;	// xy = origin, z = 1 / cell, w = 1 if there is a grid
 uniform vec4   u_WeatherGridSize;	// xy = cells, zw = 1 / cells
+uniform vec4   u_ViewRect;		// the view in the depth buffer: xy = lower left corner, zw = size
 uniform vec4   u_SnowParams;	// x = 1 lightmap, 0 vertex light, y = buildup, z = sun ambient (< 0: no sun shadow), w = sparkle
 
 varying vec3   var_Position;
@@ -92,6 +93,13 @@ vec3 Project(vec3 p)
 	if (c.w <= 0.001)
 		return vec3(-1.0);
 	return c.xyz / c.w * 0.5 + 0.5;
+}
+
+// depth of this frame at a place in the view (0..1 over the view, which can
+// be a part of the screen, like the demo archive preview)
+float SceneDepth(vec2 v)
+{
+	return texture2D(u_ScreenDepthMap, u_ViewRect.xy + v * u_ViewRect.zw).r;
 }
 
 float EdgeFade(vec2 uv)
@@ -181,7 +189,7 @@ vec4 WetGround(float wet, float rain)
 				break;
 			lastUV = s.xy;
 
-			float sceneDepth = texture2D(u_ScreenDepthMap, s.xy).r;
+			float sceneDepth = SceneDepth(s.xy);
 			if (s.z > sceneDepth)
 			{
 				// behind something: a hit if it is not far behind it
@@ -195,7 +203,7 @@ vec4 WetGround(float wet, float rain)
 					{
 						vec3 m = (a + b) * 0.5;
 						vec3 sm = Project(m);
-						if (sm.z > texture2D(u_ScreenDepthMap, sm.xy).r)
+						if (sm.z > SceneDepth(sm.xy))
 							b = m;
 						else
 							a = m;
@@ -224,7 +232,7 @@ vec4 WetGround(float wet, float rain)
 			}
 		}
 		else if (!blocked && lastUV.x >= 0.0 && R.z > 0.0
-			&& (i < MAX_STEPS && float(i) < u_ViewInfo.z || texture2D(u_ScreenDepthMap, lastUV).r > 0.99999))
+			&& (i < MAX_STEPS && float(i) < u_ViewInfo.z || SceneDepth(lastUV) > 0.99999))
 		{
 			// the ray went off the screen or ran into the sky: take the
 			// colour where it left (mostly sky), blurred

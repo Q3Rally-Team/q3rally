@@ -1076,3 +1076,74 @@ qboolean Sys_SetMaxFileLimit( void )
 
 	return qfalse;
 }
+
+
+/*
+==================
+Q3Rally: child processes (the video export runs ffmpeg, cl_export.c)
+
+The command line is the program and its arguments, each already quoted
+for the shell (single quotes here).
+==================
+*/
+struct sysProcess_s {
+	FILE	*pipe;
+};
+
+sysProcess_t *Sys_ProcessOpenWrite( const char *commandLine )
+{
+	sysProcess_t *p;
+	FILE *f;
+
+	signal( SIGPIPE, SIG_IGN );	/* the child may quit early: a failed write, not a crash */
+	fflush( stdout );
+	f = popen( commandLine, "w" );
+	if( !f )
+		return NULL;
+	p = calloc( 1, sizeof( *p ) );
+	if( !p ) {
+		pclose( f );
+		return NULL;
+	}
+	p->pipe = f;
+	return p;
+}
+
+qboolean Sys_ProcessWrite( sysProcess_t *p, const void *data, int length )
+{
+	return p && p->pipe && fwrite( data, 1, length, p->pipe ) == (size_t)length ? qtrue : qfalse;
+}
+
+int Sys_ProcessClose( sysProcess_t *p )
+{
+	int status;
+
+	if( !p )
+		return -1;
+	status = pclose( p->pipe );
+	free( p );
+	return status != -1 && WIFEXITED( status ) ? WEXITSTATUS( status ) : -1;
+}
+
+int Sys_ProcessRun( const char *commandLine, char *output, int outputSize )
+{
+	char line[ 4096 ];
+	FILE *f;
+	int status, used = 0;
+
+	if( output && outputSize > 0 )
+		output[ 0 ] = 0;
+	Com_sprintf( line, sizeof( line ), "%s 2>&1", commandLine );
+	fflush( stdout );
+	f = popen( line, "r" );
+	if( !f )
+		return -1;
+	while( fgets( line, sizeof( line ), f ) ) {
+		if( output && used < outputSize - 1 ) {
+			Q_strncpyz( output + used, line, outputSize - used );
+			used += strlen( output + used );
+		}
+	}
+	status = pclose( f );
+	return status != -1 && WIFEXITED( status ) ? WEXITSTATUS( status ) : -1;
+}
