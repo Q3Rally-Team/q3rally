@@ -22,10 +22,13 @@ import q3r_mapgen  # noqa: E402
 SCRIPTS = {
     "riviera": {
         "writes": ["baseq3r/maps", "baseq3r/scripts", "baseq3r/intro_routes", "baseq3r/textures/q3r_riviera",
-                   "docs/maps/riviera"],
+                   "baseq3r/models/mapobjects/q3r_riviera", "baseq3r/env/q3r_riviera", "docs/maps/riviera"],
         "compare": ["baseq3r/maps/q3r_riviera.map", "baseq3r/maps/q3r_riviera.bpd",
                     "baseq3r/maps/q3r_riviera_index.pcx", "baseq3r/scripts/q3r_riviera.shader",
-                    "baseq3r/intro_routes/q3r_riviera_tl1_rev0.route", "docs/maps/riviera/validation.json"],
+                    "baseq3r/scripts/q3r_riviera.arena",
+                    "baseq3r/intro_routes/q3r_riviera_tl1_rev0.route", "docs/maps/riviera/validation.json",
+                    "baseq3r/models/mapobjects/q3r_riviera/trees_-1_-1_0.md3",
+                    "baseq3r/env/q3r_riviera/sunset_bk.tga"],
     },
     "timberrun": {
         "writes": ["baseq3r/maps", "baseq3r/scripts", "baseq3r/intro_routes", "baseq3r/textures/q3r_timberrun",

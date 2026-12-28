@@ -156,6 +156,13 @@ env/oasisnight/oasisnight_lf.jpg,48574,Skybox oasisnight,Himmel,unbekannt,,F
 env/oasisnight/oasisnight_rt.jpg,50153,Skybox oasisnight,Himmel,unbekannt,,F
 env/oasisnight/oasisnight_up.jpg,12197,Skybox oasisnight,Himmel,unbekannt,,F
 env/oasisnight/readme.txt,596,Skybox oasisnight,Himmel,unbekannt,,F
+env/q3r_riviera/readme,895,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_bk.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_dn.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_ft.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_lf.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_rt.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
+env/q3r_riviera/sunset_up.tga,786476,Skybox q3r_riviera,Himmel,unbekannt,tools/maptools,F
 env/q3r_school/afternoon_bk.jpg,43697,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
 env/q3r_school/afternoon_dn.jpg,17578,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
 env/q3r_school/afternoon_ft.jpg,43371,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
@@ -990,11 +997,11 @@ maps/q3r_ridgeracer.aas,343184,Karte q3r_ridgeracer,Karten,unbekannt,,F
 maps/q3r_ridgeracer.bpd,1052,Karte q3r_ridgeracer,Karten,unbekannt,,F
 maps/q3r_ridgeracer.bsp,9279392,Karte q3r_ridgeracer,Karten,unbekannt,,F
 maps/q3r_ridgeracer.map,439863,Karte q3r_ridgeracer,Karten,unbekannt,,F
-maps/q3r_riviera.aas,12585164,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera.aas,12655404,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_riviera.bpd,804,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_riviera.bsp,17275196,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_riviera.map,15304142,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_riviera_index.pcx,5651,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera.bsp,20645044,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera.map,15967749,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera_index.pcx,5652,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.aas,151276,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.bsp,6024416,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.map,352726,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
@@ -1977,6 +1984,62 @@ models/mapobjects/q3r_rail/tank.tga,49170,Eigene generierte Dateien (Modelle),Mo
 models/mapobjects/q3r_rail/tankcar.md3,98340,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_rail/track.md3,9844,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_rail/wheel.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_riviera/trees_-1_-1_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-1_0_0.md3,40248,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-2_-1_0.md3,51036,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-2_-2_0.md3,11480,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-2_0_0.md3,43844,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-2_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-3_-1_0.md3,29460,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-3_-2_0.md3,7708,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-3_-3_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-3_0_0.md3,29460,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-4_-1_0.md3,54808,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-4_-2_0.md3,15076,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-4_0_0.md3,51036,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-4_1_0.md3,7884,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-5_-1_0.md3,29460,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-5_-2_0.md3,7884,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-5_0_0.md3,18672,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-6_-1_0.md3,7884,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-6_0_0.md3,25864,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-6_1_0.md3,7884,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-7_-1_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-7_-2_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-7_0_0.md3,33056,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-7_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-8_-1_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-8_-2_0.md3,11480,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-8_0_0.md3,58228,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-8_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-9_-1_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-9_-2_0.md3,7708,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-9_0_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_-9_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_0_-1_0.md3,43844,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_0_-2_0.md3,22268,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_0_0_0.md3,51212,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_0_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_1_-1_0.md3,36652,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_1_-2_0.md3,14792,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_1_0_0.md3,40248,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_2_-1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_2_-2_0.md3,31672,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_2_0_0.md3,40248,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_2_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_3_-1_0.md3,141228,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_3_0_0.md3,29460,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_4_-1_0.md3,146396,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_4_-2_0.md3,76576,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_4_0_0.md3,47616,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_4_1_0.md3,7884,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_5_-1_0.md3,157964,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_5_-2_0.md3,164912,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_5_0_0.md3,44020,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_6_-1_0.md3,106120,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_6_-2_0.md3,146968,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_6_0_0.md3,44020,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
+models/mapobjects/q3r_riviera/trees_6_1_0.md3,4112,Modelle mapobjects/q3r_riviera,Modelle,unbekannt,tools/maptools,F
 models/mapobjects/q3r_scoreboard/digits.tga,1048620,Modelle mapobjects/q3r_scoreboard,Modelle,unbekannt,,F
 models/mapobjects/q3r_scoreboard/scoreboard.jpg,121818,Modelle mapobjects/q3r_scoreboard,Modelle,unbekannt,,F
 models/mapobjects/q3r_scoreboard/scoreboard.md3,27268,Modelle mapobjects/q3r_scoreboard,Modelle,unbekannt,,F
@@ -4626,7 +4689,7 @@ scripts/q3r_ridgepass.arena,359,Karte q3r_ridgepass,Karten,eigen (generiert),too
 scripts/q3r_ridgepass.shader,16424,Karte q3r_ridgepass,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_ridgeracer.arena,381,Karte q3r_ridgeracer,Karten,unbekannt,,F
 scripts/q3r_riviera.arena,239,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_riviera.shader,24925,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_riviera.shader,26617,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.arena,214,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_school.shader,3685,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
