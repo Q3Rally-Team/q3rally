@@ -692,9 +692,22 @@ void WS_DrawInputBox( const wsRect_t *r, qboolean focus ) {
  * looks the same (the pages set its colours) */
 void WS_DrawSelect( const wsRect_t *r, float padding, const char *text, qboolean open ) {
 	wsTextStyle_t style;
+#ifndef CGAME
+	float mx = uis.cursorx * uis.xscale + uis.bias, my = uis.cursory * uis.yscale;
+#endif
 	WS_BodyStyle( &style );
 	style.lineHeight = 21.0f;
 	WS_DrawInputBox( r, open );
+#ifndef CGAME
+	/* select:hover: a lighter edge, like the secondary buttons */
+	if ( !open && mx >= r->x && mx < r->x + r->w && my >= r->y && my < r->y + r->h ) {
+		float x0 = WS_Round( r->x ), y0 = WS_Round( r->y ), x1 = WS_Round( r->x + r->w ), y1 = WS_Round( r->y + r->h );
+		WS_FillRect( x0, y0, x1 - x0, 1, wsHoverLine );
+		WS_FillRect( x0, y1 - 1, x1 - x0, 1, wsHoverLine );
+		WS_FillRect( x0, y0, 1, y1 - y0, wsHoverLine );
+		WS_FillRect( x1 - 1, y0, 1, y1 - y0, wsHoverLine );
+	}
+#endif
 	WS_SetClipX( r->x + 1.0f, r->x + r->w - 20.0f );
 	WS_DrawText( &style, r->x + 1.0f + padding + 4.0f, r->y + 1.0f + padding + ( r->h - 2.0f * padding - 23.0f ) * 0.5f,
 	             text, strlen( text ), wsWhite );
@@ -703,6 +716,24 @@ void WS_DrawSelect( const wsRect_t *r, float padding, const char *text, qboolean
 	trap_R_DrawStretchPic( WS_Round( r->x + r->w ) - 14.0f, WS_Round( r->y + r->h * 0.5f ) - 3.0f, 10, 7, 0, 25 / 32.0f, 10 / 16.0f, 1.0f,
 	                       WS_ScrollbarArt() );
 	trap_R_SetColor( NULL );
+}
+
+const float *WS_PopupRow( float x, float y, float w, float h, qboolean current, const vec4_t currentFill, const vec4_t normal ) {
+#ifdef CGAME
+	qboolean hover = qfalse;
+#else
+	float mx = uis.cursorx * uis.xscale + uis.bias, my = uis.cursory * uis.yscale;
+	/* Chrome's dark menulist: the option under the pointer is highlighted
+	 * (here in the accent, like a button), the chosen one only when the
+	 * pointer is elsewhere */
+	qboolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
+#endif
+	if ( hover ) {
+		WS_FillRect( x, y, w, h, wsAccent );
+		return wsButtonText;
+	}
+	if ( current ) WS_FillRect( x, y, w, h, currentFill );
+	return normal;
 }
 
 /* input[type=range] in the dark scheme with accent-color: an 8px track with

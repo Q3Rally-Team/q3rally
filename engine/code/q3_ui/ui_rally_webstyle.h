@@ -114,6 +114,10 @@ void	WS_DrawButton( const wsRect_t *box, const char *label, qboolean secondary, 
 /* select / input box: #222, 1px line (a light ring while open or focused) */
 void	WS_DrawInputBox( const wsRect_t *r, qboolean focus );
 void	WS_DrawSelect( const wsRect_t *r, float padding, const char *text, qboolean open );
+/* a row of an open select's option list: the option under the pointer in
+ * the accent, else the chosen one in currentFill; the colour for its text
+ * (normal, or the dark text on the accent) */
+const float	*WS_PopupRow( float x, float y, float w, float h, qboolean current, const vec4_t currentFill, const vec4_t normal );
 /* input[type=range]: fraction 0..1 of the way, padding above the 16px track box */
 void	WS_DrawRange( const wsRect_t *r, float padding, float fraction, qboolean disabled );
 /* Chrome's classic scrollbar at the right of port */

@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Menus: the open option lists of the selects show the option under the
+  pointer in the accent colour, like Chrome's dark menulist; the chosen one
+  keeps its grey row while the pointer is elsewhere. A closed select gets a
+  lighter edge under the pointer.
 - Main menu: a countdown to Q3Rally v1.0 on the game's 25th birthday
   (2 March 2027; the first release came out on 2 March 2002), in the
   header under the version: days, hours, minutes and seconds to midnight

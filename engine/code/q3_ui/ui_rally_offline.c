@@ -402,9 +402,9 @@ static void Offline_TrackDraw( void ) {
 		WS_FillRect( x0, y1, x1 - x0, h, offlinePopupLine );
 		WS_FillRect( x0 + 1, y1 + 1, x1 - x0 - 2, h - 2, offlinePopup );
 		for ( i = 0; i < modes; i++ ) {
-			if ( i == mode ) WS_FillRect( x0 + 1, y1 + 1 + i * WS_BODY_LINE, x1 - x0 - 2, WS_BODY_LINE, offlinePopupLine );
+			const float *color = WS_PopupRow( x0 + 1, y1 + 1 + i * WS_BODY_LINE, x1 - x0 - 2, WS_BODY_LINE, i == mode, offlinePopupLine, wsWhite );
 			Offline_Text( 3, i, 0, text, sizeof( text ) );
-			WS_DrawText( &body, l->mode.x + 1.0f + WS_LU( 0.65f * WS_REM ), y1 + 1 + i * WS_BODY_LINE, text, strlen( text ), wsWhite );
+			WS_DrawText( &body, l->mode.x + 1.0f + WS_LU( 0.65f * WS_REM ), y1 + 1 + i * WS_BODY_LINE, text, strlen( text ), color );
 		}
 	}
 }

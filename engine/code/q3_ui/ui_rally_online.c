@@ -405,9 +405,9 @@ static void Online_DrawPopup( void ) {
 	WS_FillRect( r.x + 1, r.y + 1, r.w - 2, r.h - 2, onlinePopup );
 	first = (int)s_online.popupScroll;
 	for ( i = 0; i < rows; i++ ) {
-		if ( first + i == current ) WS_FillRect( r.x + 1, r.y + 1 + i * WS_BODY_LINE, r.w - 2, WS_BODY_LINE, onlinePopupLine );
+		const float *color = WS_PopupRow( r.x + 1, r.y + 1 + i * WS_BODY_LINE, r.w - 2, WS_BODY_LINE, first + i == current, onlinePopupLine, wsWhite );
 		Online_SelectText( s_online.popup - 1, first + i, text, sizeof( text ) );
-		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * WS_BODY_LINE, text, strlen( text ), wsWhite );
+		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * WS_BODY_LINE, text, strlen( text ), color );
 	}
 }
 

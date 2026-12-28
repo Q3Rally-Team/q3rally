@@ -372,11 +372,11 @@ static void Config_DrawPopup( void ) {
 	first = (int)s_config.popupScroll;
 	for ( i = 0; i < rows; i++ ) {
 		int choice = Config_PopupChoice( field, first + i, text, sizeof( text ) );
-		if ( ( choice < 0 && first + i == 0 && current == 0 && ( s_config.value[field] < 0 || s_config.layout.field[field].type == CONFIG_CHOOSE ) ) ||
-		     ( choice >= 0 && choice == s_config.value[field] && s_config.layout.field[field].type != CONFIG_CHOOSE ) )
-			WS_FillRect( r.x + 1, r.y + 1 + i * WS_BODY_LINE, r.w - 2, WS_BODY_LINE, configPopupLine );
-		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * WS_BODY_LINE, text, strlen( text ),
-		             choice < 0 && s_config.layout.field[field].type != CONFIG_CHOOSE ? configDim : wsWhite );
+		qboolean chosen = ( choice < 0 && first + i == 0 && current == 0 && ( s_config.value[field] < 0 || s_config.layout.field[field].type == CONFIG_CHOOSE ) ) ||
+		                  ( choice >= 0 && choice == s_config.value[field] && s_config.layout.field[field].type != CONFIG_CHOOSE );
+		const float *color = WS_PopupRow( r.x + 1, r.y + 1 + i * WS_BODY_LINE, r.w - 2, WS_BODY_LINE, chosen, configPopupLine,
+		                                  choice < 0 && s_config.layout.field[field].type != CONFIG_CHOOSE ? configDim : wsWhite );
+		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * WS_BODY_LINE, text, strlen( text ), color );
 	}
 }
 
