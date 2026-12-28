@@ -27,6 +27,7 @@ so a test can hold it against what Chrome reports for the design
 #define MH_TEXT_MAX			96
 #define MH_KV_MAX			6		/* the drag time slip: reaction, 60 ft .. trap */
 #define MH_ROWS_MAX			6
+#define MH_END_KEYS			4	/* the end screen's key hints */
 #define MH_RPM_SEGMENTS		20
 #define MH_RPM_HOT			16		/* segments from here on light in the accent */
 #define MH_SLOTS_MAX		3		/* front, rear, item */
@@ -359,7 +360,7 @@ typedef struct {
 	int			rowCount;
 	qboolean	compact;			/* more than 8: lower rows */
 	const char	*rowPos[MH_END_ROWS], *rowName[MH_END_ROWS], *rowTime[MH_END_ROWS], *rowBest[MH_END_ROWS];
-	const char	*keyName[3], *keyAction[3];
+	const char	*keyName[MH_END_KEYS], *keyAction[MH_END_KEYS];	/* the 4th: save the match replay */
 	const char	*readyLabel, *readyValue;	/* "WAITING FOR 5 DRIVERS" "3 / 8 READY" */
 
 	/* outputs, by place: [0] the winner, [1] second, [2] third */
@@ -393,7 +394,7 @@ typedef struct {
 	wsRect_t	list, row[MH_END_ROWS];
 	mhText_t	listTitleT, listRightT, headT[4];
 	mhText_t	rowPosT[MH_END_ROWS], rowNameT[MH_END_ROWS], rowTimeT[MH_END_ROWS], rowBestT[MH_END_ROWS];
-	mhText_t	keyNameT[3], keyActionT[3], readyLabelT, readyValueT;
+	mhText_t	keyNameT[MH_END_KEYS], keyActionT[MH_END_KEYS], readyLabelT, readyValueT;
 	wsRect_t	readyBar;
 } mhEndLayout_t;
 

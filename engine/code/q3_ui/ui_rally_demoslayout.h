@@ -31,10 +31,12 @@ typedef struct {
 	char		details[160];			/* #demo-details */
 	qboolean	placeholder;			/* #demo-placeholder shown */
 	char		placeholderText[96];
-	char		clock[16];				/* #demo-clock */
+	char		clock[24];				/* #demo-clock, and the length */
 	char		message[96];			/* #demo-message */
 	char		pause[16];				/* "Pause" or "Resume" */
 	qboolean	hideScrollbar;			/* lay out like a browser with hidden scrollbars (tests) */
+	qboolean	keepShown;				/* a match replay selected: its Keep button */
+	qboolean	actionsShown;			/* a recording selected: Export video and Delete */
 
 	wsFrontPage_t page;
 	float		pageWidth, pageHeight;
@@ -52,6 +54,9 @@ typedef struct {
 	wsLines_t	detailLines;
 	float		detailsY;
 	wsRect_t	play;					/* #demo-play */
+	wsRect_t	keep;					/* Keep replay, beside Play (match replays only) */
+	wsRect_t	exportVideo;			/* Export video */
+	wsRect_t	remove;					/* Delete */
 
 	float		previewY;				/* PREVIEW */
 	wsRect_t	viewport;				/* #demo-viewport, where the demo renders */
@@ -61,6 +66,10 @@ typedef struct {
 } demosLayout_t;
 
 extern const char *demosTransport[5];
+
+#define DEMOS_KEEP_LABEL	"Keep replay"
+#define DEMOS_EXPORT_LABEL	"Export video"
+#define DEMOS_DELETE_LABEL	"Delete"
 
 void Demos_Layout( demosLayout_t *layout, float width, float height );
 /* overflow-wrap: anywhere: at spaces, inside a word only where it has to */

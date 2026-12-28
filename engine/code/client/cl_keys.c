@@ -1306,9 +1306,9 @@ void CL_KeyDownEvent( int key, unsigned time )
 		key = K_ESCAPE;
 	}
 
-	/* The trunk consumes only wheel steps and cancel while driving. */
+	/* cgame sees every key first and may take it: the trunk wheel steps and
+	 * cancel while driving, R on the end screen (match replays) */
 	if ( cgvm && clc.state == CA_ACTIVE && !clc.demoplaying && !Key_GetCatcher() &&
-	     ( key == K_MWHEELUP || key == K_MWHEELDOWN || key == K_ESCAPE ) &&
 	     VM_Call( cgvm, CG_KEY_EVENT, key, qtrue, qtrue ) ) {
 		return;
 	}

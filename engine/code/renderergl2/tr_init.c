@@ -985,9 +985,27 @@ const void *RB_TakeVideoFrameCmd( const void *data )
 	avipadlen = avipadwidth - avilinelen;
 
 	cBuf = PADP(cmd->captureBuffer, packAlign);
-		
+
+	/* Q3Rally: with framebuffer objects the picture is in the render FBO
+	 * until RB_SwapBuffers puts it on the screen, and a multisampled one
+	 * can't be read (a black video): resolved first, read from there */
+	if ( glRefConfig.framebufferObject && tr.renderFbo )
+	{
+		FBO_t *src = tr.renderFbo;
+
+		if ( tr.msaaResolveFbo )
+		{
+			FBO_FastBlit( tr.renderFbo, NULL, tr.msaaResolveFbo, NULL, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+			src = tr.msaaResolveFbo;
+		}
+		GL_BindFramebuffer( GL_READ_FRAMEBUFFER, src->frameBuffer );
+	}
+
 	qglReadPixels(0, 0, cmd->width, cmd->height, format,
 		GL_UNSIGNED_BYTE, cBuf);
+
+	if ( glRefConfig.framebufferObject && tr.renderFbo )
+		GL_BindFramebuffer( GL_FRAMEBUFFER, glState.currentFBO ? glState.currentFBO->frameBuffer : 0 );
 
 	memcount = padwidth * cmd->height;
 

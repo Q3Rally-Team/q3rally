@@ -1942,6 +1942,8 @@ Q3OBJ = \
 	$(B)/client/cl_input.o \
   $(B)/client/cl_keys.o \
   $(B)/client/cl_main.o \
+  $(B)/client/cl_replays.o \
+  $(B)/client/cl_export.o \
   $(B)/client/cl_net_chan.o \
   $(B)/client/cl_parse.o \
   $(B)/client/cl_scrn.o \

@@ -177,6 +177,8 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
   <h3 id="demos">Demos and graphics benchmark</h3>
   <p>Select a recording in the demo browser and choose <strong>Play demo</strong> to watch it in the preview. Use Space to pause or resume and Left/Right to seek by ten seconds. Restart plays from the beginning. Stop clears the preview, and Escape leaves the browser. The console <code>demo</code> command plays a recording full screen.</p>
   <p>Install the recorded map locally before playback. The preview can show the cause of an unsupported or damaged recording. See <a href="demo-player.md">demo player details</a>.</p>
+  <p>Every match you play is recorded automatically, and the last five stay in the browser, newest first, labelled with track, mode, place and date. Press <strong>R</strong> on the end screen, or choose <strong>Keep replay</strong> in the browser, to keep one for good. <code>cl_matchReplays</code> sets how many stay (0 turns recording off). After a match, the deciding moment plays again behind the end screen.</p>
+  <p><strong>Export video</strong> turns the selected recording into an MP4 in the <code>videos</code> folder of your Q3Rally home folder; the game comes with the ffmpeg it uses for this (in <code>tools/ffmpeg</code>). The recording plays full screen while it renders; any key cancels. <strong>Delete</strong> removes a recording after asking.</p>
   <p>In <strong>Settings → Graphics → Benchmark</strong>, measure a recorded run with your current settings or compare the graphics presets. Use the same demo and resolution for a meaningful comparison.</p>
 </section>
 

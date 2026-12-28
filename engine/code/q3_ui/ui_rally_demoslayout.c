@@ -103,6 +103,20 @@ void Demos_Layout( demosLayout_t *l, float width, float height ) {
 	l->play.y = y;
 	l->play.w = WS_ButtonWidth( "Play demo" );
 	l->play.h = WS_BUTTON_HEIGHT;
+	/* Keep, beside it or under it (only with a match replay selected; the
+	 * WebUI had Play alone) */
+	memset( &l->keep, 0, sizeof( l->keep ) );
+	if ( l->keepShown ) {
+		l->keep.w = WS_ButtonWidth( DEMOS_KEEP_LABEL );
+		l->keep.h = WS_BUTTON_HEIGHT;
+		l->keep.x = l->play.x + l->play.w + LU( 0.5f * REM );
+		l->keep.y = y;
+		if ( l->keep.x + l->keep.w > l->leftX + l->leftW + 0.01f ) {
+			l->keep.x = l->leftX;
+			y += WS_BUTTON_HEIGHT + LU( 0.5f * REM );
+			l->keep.y = y;
+		}
+	}
 	y += WS_BUTTON_HEIGHT;
 	leftH = y + pad + 1.0f;
 
@@ -134,6 +148,24 @@ void Demos_Layout( demosLayout_t *l, float width, float height ) {
 		l->transport[i].y = y;
 		x += l->transport[i].w + LU( 0.5f * REM );
 	}
+	/* Export video and Delete for the selected recording: on the transport's
+	 * row at the right, or on a row of their own */
+	memset( &l->exportVideo, 0, sizeof( l->exportVideo ) );
+	memset( &l->remove, 0, sizeof( l->remove ) );
+	if ( l->actionsShown ) {
+		float right = l->rightX + l->rightW, gap = LU( 0.5f * REM );
+		l->remove.w = WS_ButtonWidth( DEMOS_DELETE_LABEL );
+		l->exportVideo.w = WS_ButtonWidth( DEMOS_EXPORT_LABEL );
+		l->remove.h = l->exportVideo.h = WS_BUTTON_HEIGHT;
+		l->remove.x = right - l->remove.w;
+		l->exportVideo.x = l->remove.x - gap - l->exportVideo.w;
+		if ( l->exportVideo.x < x + LU( 1.5f * REM ) ) {
+			y += WS_BUTTON_HEIGHT + gap;
+			l->exportVideo.x = l->rightX;
+			l->remove.x = l->exportVideo.x + l->exportVideo.w + gap;
+		}
+		l->exportVideo.y = l->remove.y = y;
+	}
 	y += WS_BUTTON_HEIGHT + WS_BLOCK_MARGIN;
 	l->clockY = y;
 	l->clockX = l->rightX;
@@ -159,6 +191,9 @@ void Demos_Layout( demosLayout_t *l, float width, float height ) {
 	l->port.y += l->left.y;
 	l->detailsY += l->left.y;
 	l->play.y += l->left.y;
+	l->keep.y += l->left.y;
+	l->exportVideo.y += l->right.y;
+	l->remove.y += l->right.y;
 	l->previewY += l->right.y;
 	l->viewport.y += l->right.y;
 	l->placeholderY += l->right.y;

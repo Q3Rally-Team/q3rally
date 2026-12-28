@@ -214,3 +214,66 @@ void CG_Replay_DrawFade( void ) {
 	black[3] = a > 1.0f ? 1.0f : a;
 	WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, black );
 }
+
+/*
+===========================================================================
+Match replays (client/cl_replays.c records every match): what the demo
+archive shows of this one, and R on the end screen to keep it.
+===========================================================================
+*/
+
+/* "RACE RESULT" -> "Race" */
+static void CG_Replay_ModeName( const char *title, char *out, int size ) {
+	const char *end = title ? strstr( title, " RESULT" ) : NULL;
+	int i, n = end ? end - title : ( title ? (int)strlen( title ) : 0 );
+	qboolean start = qtrue;
+
+	if ( n >= size ) n = size - 1;
+	for ( i = 0; i < n; i++ ) {
+		char c = title[i];
+		out[i] = start ? toupper( c ) : tolower( c );
+		start = c == ' ' ? qtrue : qfalse;
+	}
+	out[i] = 0;
+	if ( !Q_stricmp( out, "Racing dm" ) ) Q_strncpyz( out, "Racing DM", size );
+	else if ( !Q_stricmp( out, "Team racing dm" ) ) Q_strncpyz( out, "Team Racing DM", size );
+}
+
+/* the end screen's result, into cl_replayInfo (track, mode, place) */
+void CG_Replay_NoteResult( const char *title, const char *pos, const char *of ) {
+	static char last[MAX_INFO_STRING];
+	char info[MAX_INFO_STRING], track[64], mode[48], place[24];
+	const char *msg = CG_ConfigString( CS_MESSAGE );
+
+	if ( !msg || !msg[0] ) msg = COM_SkipPath( cgs.mapname );
+	Q_strncpyz( track, msg, sizeof( track ) );
+	Q_CleanStr( track );
+	COM_StripExtension( track, track, sizeof( track ) );
+	CG_Replay_ModeName( title, mode, sizeof( mode ) );
+	place[0] = 0;
+	if ( cg.snap && cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR && pos && pos[0] )
+		Com_sprintf( place, sizeof( place ), "%s%s%s", pos, of && of[0] ? " " : "", of ? of : "" );
+	info[0] = 0;
+	Info_SetValueForKey( info, "track", track );
+	Info_SetValueForKey( info, "mode", mode );
+	if ( place[0] ) Info_SetValueForKey( info, "place", place );
+	if ( !strcmp( info, last ) )
+		return;
+	Q_strncpyz( last, info, sizeof( last ) );
+	trap_Cvar_Set( "cl_replayInfo", info );
+}
+
+/* R on the end screen (the engine shows cgame every key first): keep it */
+qboolean CG_Replay_KeyEvent( int key ) {
+	char rec[8];
+
+	if ( ( key != 'r' && key != 'R' ) || !cg.snap || cg.snap->ps.pm_type != PM_INTERMISSION )
+		return qfalse;
+	if ( trap_Key_GetKey( "savereplay" ) > 0 )
+		return qfalse;		/* a key of its own: the binding does it */
+	trap_Cvar_VariableStringBuffer( "cl_replayRecording", rec, sizeof( rec ) );
+	if ( !atoi( rec ) )
+		return qfalse;
+	trap_SendConsoleCommand( "savereplay\n" );
+	return qtrue;
+}

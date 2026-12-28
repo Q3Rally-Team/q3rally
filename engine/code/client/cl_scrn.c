@@ -344,8 +344,8 @@ void SCR_DrawDemoRecording( void ) {
 	if ( !clc.demorecording ) {
 		return;
 	}
-	if ( clc.spDemoRecording ) {
-		return;
+	if ( clc.spDemoRecording || CL_Replays_Recording() ) {
+		return;		/* a match replay records quietly */
 	}
 
 	pos = FS_FTell( clc.demofile );
@@ -549,6 +549,11 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 		case CA_ACTIVE:
 			// always supply STEREO_CENTER as vieworg offset is now done by the engine.
 			CL_CGameRendering(stereoFrame);
+			if ( CL_Export_Running() ) {
+				CL_TakeVideoFrame();		/* the picture, without what follows */
+				CL_Export_DrawOverlay();
+				break;
+			}
 			SCR_DrawDemoRecording();
 #ifdef USE_VOIP
 			SCR_DrawVoipMeter();

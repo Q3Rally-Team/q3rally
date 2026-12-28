@@ -675,7 +675,8 @@ void CL_StopRecord_f( void ) {
 	clc.demofile = 0;
 	clc.demorecording = qfalse;
 	clc.spDemoRecording = qfalse;
-	Com_Printf ("Stopped demo.\n");
+	if ( !CL_Replays_Stopped() )
+		Com_Printf ("Stopped demo.\n");
 }
 
 /* 
@@ -713,8 +714,12 @@ Begins recording a demo from the current position
 static char recordingDemoPath[MAX_OSPATH];
 static char savedDemoPath[MAX_OSPATH];
 
+const char *CL_RecordingDemoPath( void ) {
+	return recordingDemoPath;
+}
+
 static char		demoName[MAX_QPATH];	// compiler bug workaround
-void CL_Record_f( void ) {
+qboolean CL_RecordDemo( const char *requested, qboolean quiet ) {
 	char		name[MAX_OSPATH];
 	byte		bufData[MAX_MSGLEN];
 	msg_t	buf;
@@ -724,31 +729,25 @@ void CL_Record_f( void ) {
 	entityState_t	nullstate;
 	char		*s;
 
-	if ( Cmd_Argc() > 2 ) {
-		Com_Printf ("record <demoname>\n");
-		return;
-	}
-
 	if ( clc.demorecording ) {
 		if (!clc.spDemoRecording) {
 			Com_Printf ("Already recording.\n");
 		}
-		return;
+		return qfalse;
 	}
 
 	if ( clc.state != CA_ACTIVE ) {
 		Com_Printf ("You must be in a level to record.\n");
-		return;
+		return qfalse;
 	}
 
   // sync 0 doesn't prevent recording, so not forcing it off .. everyone does g_sync 1 ; record ; g_sync 0 ..
-	if ( NET_IsLocalAddress( clc.serverAddress ) && !Cvar_VariableValue( "g_synchronousClients" ) ) {
+	if ( !quiet && NET_IsLocalAddress( clc.serverAddress ) && !Cvar_VariableValue( "g_synchronousClients" ) ) {
 		Com_Printf (S_COLOR_YELLOW "WARNING: You should set 'g_synchronousClients 1' for smoother demo recording\n");
 	}
 
-	if ( Cmd_Argc() == 2 ) {
-		s = Cmd_Argv(1);
-		Q_strncpyz( demoName, s, sizeof( demoName ) );
+	if ( requested ) {
+		Q_strncpyz( demoName, requested, sizeof( demoName ) );
 #ifdef LEGACY_PROTOCOL
 		if(clc.compat)
 			Com_sprintf(name, sizeof(name), "demos/%s.%s%d", demoName, DEMOEXT, com_legacyprotocol->integer);
@@ -773,21 +772,22 @@ void CL_Record_f( void ) {
 		}
         if ( number > 9999 ) {
             Com_Printf( "No free demo filename available.\n" );
-            return;
+            return qfalse;
         }
 	}
 
 	// open the demo file
 
-	Com_Printf ("recording to %s.\n", name);
+	if ( !quiet ) Com_Printf ("recording to %s.\n", name);
 	clc.demofile = FS_FOpenFileWrite( name );
 	if ( !clc.demofile ) {
 		Com_Printf ("ERROR: couldn't open.\n");
-		return;
+		return qfalse;
 	}
     demoWriteFailed = qfalse;
     savedDemoPath[0] = 0;
 	Q_strncpyz(recordingDemoPath, name, sizeof(recordingDemoPath));
+	CL_Replays_RecordStarted( name );	/* its label, its length */
 	clc.demorecording = qtrue;
 	if (Cvar_VariableValue("ui_recordSPDemo")) {
 	  clc.spDemoRecording = qtrue;
@@ -846,19 +846,36 @@ void CL_Record_f( void ) {
 
 	// write it to the demo file
 	len = LittleLong( clc.serverMessageSequence - 1 );
-	if ( !CL_DemoWrite( &len, 4 ) ) return;
+	if ( !CL_DemoWrite( &len, 4 ) ) return qfalse;
 
 	len = LittleLong (buf.cursize);
-	if ( !CL_DemoWrite( &len, 4 ) ) return;
+	if ( !CL_DemoWrite( &len, 4 ) ) return qfalse;
 	CL_DemoWrite( buf.data, buf.cursize );
 
 	// the rest of the demo file will be copied from net messages
+	return qtrue;
+}
+
+void CL_Record_f( void ) {
+	if ( Cmd_Argc() > 2 ) {
+		Com_Printf ("record <demoname>\n");
+		return;
+	}
+	/* a match replay going (cl_replays.c): it ends here, the player's own starts */
+	if ( CL_Replays_Recording() )
+		CL_StopRecord_f();
+	CL_RecordDemo( Cmd_Argc() == 2 ? Cmd_Argv( 1 ) : NULL, qfalse );
 }
 
 static void CL_StopRecordPrompt_f(void) {
+    qboolean replay;
     if (!clc.demorecording) { CL_StopRecord_f(); return; }
+    /* stopping a match replay by hand: it is kept, then named */
+    replay = CL_Replays_Recording();
+    if (replay) CL_Replays_KeepCurrent();
     Q_strncpyz(savedDemoPath, recordingDemoPath, sizeof(savedDemoPath));
     CL_StopRecord_f();
+    if (replay && CL_Replays_LastPath()[0]) Q_strncpyz(savedDemoPath, CL_Replays_LastPath(), sizeof(savedDemoPath));
     if (demoWriteFailed || clc.demofile || clc.demorecording || !uivm) return;
     Cvar_Set("cl_lastDemoName", COM_SkipPath(savedDemoPath));
     VM_Call(uivm, UI_SET_ACTIVE_MENU, UIMENU_DEMOSAVE);
@@ -875,6 +892,13 @@ static void CL_DemoSaveName_f(void) {
     if (FS_FileExists(target)) { Com_Printf("Demo filename already exists.\n"); return; }
     FS_Rename(savedDemoPath, target);
     if (FS_FileExists(target)) {
+        char fromInfo[MAX_OSPATH], toInfo[MAX_OSPATH];
+        /* a match replay's label goes along (cl_replays.c) */
+        COM_StripExtension(savedDemoPath, fromInfo, sizeof(fromInfo));
+        Q_strcat(fromInfo, sizeof(fromInfo), ".txt");
+        COM_StripExtension(target, toInfo, sizeof(toInfo));
+        Q_strcat(toInfo, sizeof(toInfo), ".txt");
+        if (FS_FileExists(fromInfo) && !FS_FileExists(toInfo)) FS_Rename(fromInfo, toInfo);
         Q_strncpyz(savedDemoPath, target, sizeof(savedDemoPath));
         Com_Printf("Demo saved as %s\n", target);
     }
@@ -931,6 +955,7 @@ void CL_DemoCompleted( void )
 	char buffer[ MAX_STRING_CHARS ];
 
 	CL_BenchmarkCompleted();	// Q3Rally: report a benchmark run (turns timedemo off)
+	CL_Export_DemoCompleted();	// Q3Rally: a video export went through
 
 	if( cl_timedemo && cl_timedemo->integer )
 	{
@@ -3167,13 +3192,19 @@ void CL_Frame ( int msec ) {
 			float fps = MIN(cl_aviFrameRate->value * com_timescale->value, 1000.0f);
 			float frameDuration = MAX(1000.0f / fps, 1.0f) + clc.aviVideoFrameRemainder;
 
-			CL_TakeVideoFrame( );
+			/* an export takes its frame in SCR_DrawScreenField, before the
+			 * progress line is drawn */
+			if ( !CL_Export_Running() )
+				CL_TakeVideoFrame( );
 
 			msec = (int)frameDuration;
 			clc.aviVideoFrameRemainder = frameDuration - msec;
 		}
 	}
 	
+	CL_Replays_Frame();	/* match replays (cl_replays.c) */
+	CL_Export_Frame();	/* a video export (cl_export.c) */
+
 	if( cl_autoRecordDemo->integer ) {
 		if( clc.state == CA_ACTIVE && !clc.demorecording && !clc.demoplaying ) {
 			// If not recording a demo, and we should be, start one
@@ -3921,6 +3952,8 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("vid_restart", CL_Vid_Restart_f);
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("record", CL_Record_f);
+	CL_Replays_Init();
+	CL_Export_Init();
 	Cmd_AddCommand ("demo", CL_PlayDemo_f);
 	CL_BenchmarkInit();
     Cvar_Get( "cl_demoPlayer", "0", CVAR_ROM );

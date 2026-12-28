@@ -1133,6 +1133,14 @@ void		Sys_ShowIP(void);
 
 FILE	*Sys_FOpen( const char *ospath, const char *mode );
 qboolean Sys_Mkdir( const char *path );
+
+/* Q3Rally: a child process (sys_unix.c, sys_win32.c); the command line's
+ * arguments already quoted for the platform */
+typedef struct sysProcess_s sysProcess_t;
+sysProcess_t *Sys_ProcessOpenWrite( const char *commandLine );	/* its stdin ours */
+qboolean Sys_ProcessWrite( sysProcess_t *p, const void *data, int length );
+int Sys_ProcessClose( sysProcess_t *p );							/* exit code, -1 failed */
+int Sys_ProcessRun( const char *commandLine, char *output, int outputSize );	/* waits; stdout+stderr */
 FILE	*Sys_Mkfifo( const char *ospath );
 char	*Sys_Cwd( void );
 void	Sys_SetDefaultInstallPath(const char *path);

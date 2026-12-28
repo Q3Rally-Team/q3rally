@@ -43,7 +43,29 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def runtime_plan(target: str, build: Path, version: str, qvm_dir: Path | None = None) -> tuple[list[File], str]:
+# tools/ffmpeg/build_ffmpeg.sh: the video export's ffmpeg and what has to come with it (GPL)
+FFMPEG_DOCUMENTS = ("README.txt", "COPYING-ffmpeg.txt", "LICENSE-ffmpeg.md", "COPYING-x264.txt")
+
+
+def ffmpeg_plan(platform: str, directory: Path, base: str) -> list[File]:
+    """The lean ffmpeg (tools/ffmpeg/ beside baseq3r) for the demo archive's video export."""
+    directory = directory.resolve(strict=True)
+    program = "ffmpeg.exe" if platform == "windows" else "ffmpeg"
+    names = (program,) + FFMPEG_DOCUMENTS
+    extra = sorted(path.name for path in directory.iterdir() if path.name not in names)
+    if extra:
+        raise ValueError(f"Unexpected files in the ffmpeg folder: {', '.join(extra)}")
+    for name in names:
+        path = directory / name
+        if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+            raise ValueError(f"Missing ffmpeg file: {name}")
+    if platform != "windows" and not (directory / program).stat().st_mode & 0o111:
+        raise ValueError("The ffmpeg program is not executable")
+    return [File(base + "tools/ffmpeg/" + name, directory / name, name == program and platform != "windows") for name in names]
+
+
+def runtime_plan(target: str, build: Path, version: str, qvm_dir: Path | None = None,
+                 ffmpeg: Path | None = None) -> tuple[list[File], str]:
     match = TARGET.fullmatch(target)
     if not match or (match[1] == "windows" and match[2] not in ("x86", "x86_64")) or (match[1] == "linux" and match[2] == "universal"):
         raise ValueError(f"Unsupported target: {target}")
@@ -115,6 +137,10 @@ def runtime_plan(target: str, build: Path, version: str, qvm_dir: Path | None = 
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing compiled VM: {path}")
         files.append(File(asset_prefix + "/vm/" + name, path))
+    if ffmpeg is not None:
+        # fs_basepath: the folder of the executable; on macOS the app bundle's
+        # Contents/MacOS (fs_apppath), where baseq3r is as well
+        files.extend(ffmpeg_plan(platform, ffmpeg, asset_prefix.removesuffix("baseq3r")))
     names = [safe_name(file.name).lower() for file in files]
     if len(names) != len(set(names)):
         raise ValueError(f"Duplicate runtime paths for {target}")
@@ -194,6 +220,9 @@ def package(path: Path, target: str, version: str, files: list[File], prefix: st
                   "Windows/Linux: run the q3rally executable in this directory.\n"
                   "macOS: open Q3Rally.app.\n"
                   "Keep the baseq3r data, renderer libraries and runtime dependencies together.\n"
+                  + ("tools/ffmpeg is the video export of the demo archive (FFmpeg with x264, GPL;\n"
+                     "see tools/ffmpeg/README.txt for its licences and source code).\n"
+                     if any(file.name.endswith("tools/ffmpeg/README.txt") for file in files) else "") +
                   "This package contains no personal settings, profiles or demos\n"
                   "(demos/benchmark is the recording the graphics benchmark plays).\n"
                   "Q3Rally is licensed under the GNU GPL version 2 (COPYING-engine.txt;\n"
@@ -216,6 +245,10 @@ def main(argv=None) -> int:
     parser.add_argument("--policy", type=Path, default=ROOT / "tools/release_policy.json")
     parser.add_argument("--target", action="append", default=[], metavar="PLATFORM-ARCH=BUILD_DIRECTORY")
     parser.add_argument("--qvm-dir", type=Path, help="Optional common directory of platform-independent QVMs")
+    parser.add_argument("--ffmpeg", action="append", default=[], metavar="PLATFORM-ARCH=FFMPEG_DIRECTORY",
+                        help="The video export's ffmpeg for a target (tools/ffmpeg/build_ffmpeg.sh), "
+                             "required for every target unless --no-ffmpeg")
+    parser.add_argument("--no-ffmpeg", action="store_true", help="Test packages without the video export's ffmpeg")
     parser.add_argument("--output", type=Path, help="Default: dist/releases/vVERSION")
     parser.add_argument("--report", type=Path, help="Write JSON audit/preflight report (also on failure)")
     parser.add_argument("--audit-only", action="store_true")
@@ -234,16 +267,29 @@ def main(argv=None) -> int:
             report["errors"].append({"source": "release", "kind": "required", "reference": "default.cfg"})
         report["version"], report["targets"] = version, []
         plans = {}
+        ffmpeg = {}
+        for spec in args.ffmpeg:
+            name, separator, directory = spec.partition("=")
+            if not separator or name in ffmpeg or not TARGET.fullmatch(name):
+                report["errors"].append({"source": name, "kind": "runtime", "reference": "Use unique PLATFORM-ARCH=FFMPEG_DIRECTORY values"})
+                continue
+            ffmpeg[name] = Path(directory)
         for spec in args.target:
             name, separator, directory = spec.partition("=")
             try:
                 if not separator or name in plans:
                     raise ValueError("Use unique PLATFORM-ARCH=BUILD_DIRECTORY targets")
-                files, prefix = runtime_plan(name, Path(directory), version, args.qvm_dir)
+                if name not in ffmpeg and not args.no_ffmpeg:
+                    raise ValueError("Missing --ffmpeg for this target (tools/ffmpeg/build_ffmpeg.sh), or use --no-ffmpeg")
+                files, prefix = runtime_plan(name, Path(directory), version, args.qvm_dir, ffmpeg.get(name))
                 plans[name] = files, prefix
-                report["targets"].append({"target": name, "file_count": len(files), "client_version_verified": True})
+                report["targets"].append({"target": name, "file_count": len(files), "client_version_verified": True,
+                                          "ffmpeg": name in ffmpeg})
             except (ValueError, OSError, KeyError) as error:
                 report["errors"].append({"source": name, "kind": "runtime", "reference": str(error)})
+        for name in ffmpeg:
+            if name not in plans and not any(error["source"] == name for error in report["errors"]):
+                report["errors"].append({"source": name, "kind": "runtime", "reference": "--ffmpeg for a target that is not built"})
         if args.report:
             if args.report.name in ("release.json", "SHA256SUMS") or args.report.suffix.lower() != ".json":
                 raise ValueError("Use a separate .json audit report path, not a release catalog")

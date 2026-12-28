@@ -22,6 +22,7 @@ uniform vec4   u_HazeParams;	// x = density, y = ground density, z = 1 / ground 
 uniform vec4   u_HazeSun;		// xyz = to the sun, w = glow
 uniform vec4   u_Color;			// rgb = sun colour, a = how far the sky is
 uniform vec4   u_HazeWeather;	// x = how much the clouds of rain or snow cover the sky, y = time
+uniform vec4   u_ViewRect;		// the view in the depth buffer: xy = lower left corner, zw = size
 
 varying vec2   var_ScreenTex;
 
@@ -45,8 +46,11 @@ void main()
 	float d = texture2D(u_TextureMap, var_ScreenTex).r;
 	bool  sky = d >= 0.99999;
 
-	vec3  dir = u_ViewForward + (1.0 - 2.0 * var_ScreenTex.x) * u_ViewInfo.z * u_ViewLeft
-	          + (2.0 * var_ScreenTex.y - 1.0) * u_ViewInfo.w * u_ViewUp;
+	// the view ray from the place in the view, which can be a part of the
+	// screen (the demo archive preview)
+	vec2  view = (var_ScreenTex - u_ViewRect.xy) / max(u_ViewRect.zw, vec2(1e-4));
+	vec3  dir = u_ViewForward + (1.0 - 2.0 * view.x) * u_ViewInfo.z * u_ViewLeft
+	          + (2.0 * view.y - 1.0) * u_ViewInfo.w * u_ViewUp;
 	float len = length(dir);
 	vec3  ray = dir / len;
 

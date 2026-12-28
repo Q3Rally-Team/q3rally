@@ -51,6 +51,14 @@ DEMOS MENU
 /* The virtual UI is 640x480. Keep the demo screen aligned with the other
  * modern frontend surfaces and leave the image itself open behind them. */
 
+/* what the .txt beside a recording says (client/cl_replays.c) */
+typedef struct {
+    char            label[72];		/* "Floodlight Speedway \xb7 Race \xb7 P1 / 3" */
+    char            date[20];
+    int             length;			/* seconds, 0 unknown */
+    qboolean        autoReplay;		/* replay_*: one of the last few, not kept */
+} demoMeta_t;
+
 typedef struct {
     menuframework_s menu;
     menulist_s      list;
@@ -66,16 +74,152 @@ typedef struct {
     qboolean        dragThumb;
     float           dragY, dragScroll;
     int             lastClick, lastClickRow;
+    int             savedSelection;     /* the one in ui_demoSelected */
+    qboolean        scrollTo;           /* bring the selection into view */
+    float           portH;              /* the list's height, last layout */
 
     int             numDemos;
     char            names[NAMEBUFSIZE];
     char            *demolist[MAX_DEMOS];
+    /* match replays (client/cl_replays.c): the .txt beside a recording */
+    demoMeta_t      meta[MAX_DEMOS];
 } demos_t;
 
 static demos_t s_demos;
 static vec4_t demosTextColor = UI_FRONTEND_COLOR_TEXT;		/* the save dialog */
 static vec4_t demosMutedColor = UI_FRONTEND_COLOR_MUTED;
 
+
+/* the .txt a match replay has beside it: track, mode, place, date */
+static void Demos_ReadInfo( int i ) {
+    char path[MAX_QPATH], info[MAX_INFO_STRING], track[64], mode[48], place[24], *c;
+    fileHandle_t f;
+    int len;
+
+    memset( &s_demos.meta[i], 0, sizeof( s_demos.meta[i] ) );
+    s_demos.meta[i].autoReplay = !Q_stricmpn( s_demos.demolist[i], "replay_", 7 );
+    COM_StripExtension( va( "demos/%s", s_demos.demolist[i] ), path, sizeof( path ) );
+    Q_strcat( path, sizeof( path ), ".txt" );
+    len = trap_FS_FOpenFile( path, &f, FS_READ );
+    if ( len <= 0 || !f ) {
+        if ( f ) trap_FS_FCloseFile( f );
+        return;
+    }
+    if ( len >= (int)sizeof( info ) ) len = sizeof( info ) - 1;
+    trap_FS_Read( info, len, f );
+    trap_FS_FCloseFile( f );
+    info[len] = 0;
+    { char *nl = strchr( info, '\n' ); if ( nl ) *nl = 0; nl = strchr( info, '\r' ); if ( nl ) *nl = 0; }
+    /* Info_ValueForKey's buffers are reused: copies */
+    Q_strncpyz( track, Info_ValueForKey( info, "track" ), sizeof( track ) );
+    Q_strncpyz( mode, Info_ValueForKey( info, "mode" ), sizeof( mode ) );
+    Q_strncpyz( place, Info_ValueForKey( info, "place" ), sizeof( place ) );
+    if ( !track[0] ) Q_strncpyz( track, Info_ValueForKey( info, "mapfile" ), sizeof( track ) );
+    Com_sprintf( s_demos.meta[i].label, sizeof( s_demos.meta[i].label ), "%s%s%s%s%s", track,
+                 mode[0] ? " \xb7 " : "", mode, place[0] ? " \xb7 " : "", place );
+    Q_strncpyz( s_demos.meta[i].date, Info_ValueForKey( info, "date" ), sizeof( s_demos.meta[i].date ) );
+    s_demos.meta[i].length = atoi( Info_ValueForKey( info, "length" ) );
+    for ( c = s_demos.meta[i].date; *c; c++ ) if ( *c == '-' ) *c = '/';	/* the font has no hyphen */
+}
+
+/* the newest match replays first, then the other recordings by name */
+static void Demos_SortList( void ) {
+    int i, j;
+
+    for ( i = 1; i < s_demos.numDemos; i++ ) {
+        for ( j = i; j > 0; j-- ) {
+            int a = j - 1, b = j;
+            char *name;
+            demoMeta_t meta;
+            int c = s_demos.meta[a].date[0] && s_demos.meta[b].date[0] ? strcmp( s_demos.meta[b].date, s_demos.meta[a].date ) :
+                    s_demos.meta[b].date[0] ? 1 : s_demos.meta[a].date[0] ? -1 : 0;
+            if ( c <= 0 ) break;
+            name = s_demos.demolist[a]; s_demos.demolist[a] = s_demos.demolist[b]; s_demos.demolist[b] = name;
+            meta = s_demos.meta[a]; s_demos.meta[a] = s_demos.meta[b]; s_demos.meta[b] = meta;
+        }
+    }
+}
+
+static void Demos_FetchList( void ) {
+    int i;
+
+    s_demos.numDemos = UI_FetchDemoList( s_demos.names, sizeof( s_demos.names ),
+                                         (const char **)s_demos.demolist, MAX_DEMOS, NULL );
+    for ( i = 0; i < s_demos.numDemos; i++ ) Demos_ReadInfo( i );
+    Demos_SortList();
+    s_demos.list.numitems = s_demos.numDemos;
+    s_demos.infoSelection = -1;
+}
+
+/* the recording with this name selected and in view; qfalse: not there */
+static qboolean Demos_SelectName( const char *name ) {
+    int i;
+
+    if ( !name || !name[0] ) return qfalse;
+    for ( i = 0; i < s_demos.numDemos; i++ ) {
+        if ( Q_stricmp( s_demos.demolist[i], name ) ) continue;
+        s_demos.list.curvalue = i;
+        s_demos.scrollTo = qtrue;
+        return qtrue;
+    }
+    return qfalse;
+}
+
+/* Keep: the selected match replay stays (demokeep drops its replay_ prefix) */
+static void Demos_KeepSelected( void ) {
+    char kept[MAX_QPATH];
+    int index = s_demos.list.curvalue;
+
+    if ( index < 0 || index >= s_demos.numDemos || !s_demos.meta[index].autoReplay ) return;
+    Q_strncpyz( kept, s_demos.demolist[index] + 7, sizeof( kept ) );
+    /* a file being previewed can't be renamed everywhere */
+    if ( trap_Cvar_VariableValue( "cl_demoPlayer" ) ) trap_Cmd_ExecuteText( EXEC_NOW, "demopreviewstop\n" );
+    trap_Cmd_ExecuteText( EXEC_NOW, va( "demokeep \"%s\"\n", s_demos.demolist[index] ) );
+    Demos_FetchList();
+    Demos_SelectName( kept );
+}
+
+static void Demos_StopPreview( void ) {
+    if ( trap_Cvar_VariableValue( "cl_demoPlayer" ) ) trap_Cmd_ExecuteText( EXEC_NOW, "demopreviewstop\n" );
+}
+
+/* Delete, once confirmed */
+static void Demos_DeleteConfirmed( qboolean yes ) {
+    int index = s_demos.list.curvalue;
+
+    if ( !yes || index < 0 || index >= s_demos.numDemos ) return;
+    Demos_StopPreview();
+    trap_Cmd_ExecuteText( EXEC_NOW, va( "demodelete \"%s\"\n", s_demos.demolist[index] ) );
+    if ( !Q_stricmp( s_demos.playing, s_demos.demolist[index] ) ) {
+        s_demos.playing[0] = 0;
+        trap_Cvar_Set( "ui_demoPlayerName", "" );
+    }
+    Demos_FetchList();
+    if ( index >= s_demos.numDemos ) index = s_demos.numDemos - 1;
+    s_demos.list.curvalue = index < 0 ? 0 : index;
+    s_demos.savedSelection = -1;
+}
+
+static void Demos_DeleteSelected( void ) {
+    if ( s_demos.list.curvalue < 0 || s_demos.list.curvalue >= s_demos.numDemos ) return;
+    UI_ConfirmMenu( "DELETE RECORDING?", NULL, Demos_DeleteConfirmed );
+}
+
+/* Export video: the recording full screen into an MP4 (client/cl_export.c) */
+static qboolean Demos_CanExport( void ) {
+    char found[8];
+    trap_Cvar_VariableStringBuffer( "cl_videoEncoderFound", found, sizeof( found ) );
+    return found[0] ? qtrue : qfalse;
+}
+
+static void Demos_ExportSelected( void ) {
+    int index = s_demos.list.curvalue;
+
+    if ( index < 0 || index >= s_demos.numDemos || !Demos_CanExport() ) return;
+    Demos_StopPreview();
+    trap_Cvar_Set( "ui_demoSelected", s_demos.demolist[index] );
+    trap_Cmd_ExecuteText( EXEC_APPEND, va( "demoexport \"%s\"\n", s_demos.demolist[index] ) );
+}
 
 static void Demos_PlaySelected( void ) {
     char cleanName[MAX_QPATH];
@@ -90,6 +234,7 @@ static void Demos_PlaySelected( void ) {
                           cleanName, sizeof( cleanName ) );
     Q_strncpyz( s_demos.playing, cleanName, sizeof(s_demos.playing) );
     trap_Cvar_Set("ui_demoPlayerName", cleanName);
+    trap_Cvar_Set( "cl_exportNotice", "" );
     trap_Cvar_Set( "cl_freezeDemo", "0" );
     trap_Cmd_ExecuteText( EXEC_APPEND, va( "demopreview \"%s\"\n", cleanName ) );
 }
@@ -153,6 +298,19 @@ static qboolean Demos_Seeking( void ) {
     return trap_Cvar_VariableValue( "cl_demoSeeking" ) != 0.0f;
 }
 
+/* a length: "3:15" ("1:02:03"); with a separator for the details; "" unknown */
+static const char *Demos_Length( int seconds, qboolean separator ) {
+    static char text[2][24];
+    static int which;
+    char *out = text[which ^= 1];
+
+    out[0] = 0;
+    if ( seconds <= 0 ) return out;
+    if ( seconds >= 3600 ) Com_sprintf( out, sizeof( text[0] ), "%d:%02d:%02d%s", seconds / 3600, seconds / 60 % 60, seconds % 60, separator ? " \xb7 " : "" );
+    else Com_sprintf( out, sizeof( text[0] ), "%d:%02d%s", seconds / 60, seconds % 60, separator ? " \xb7 " : "" );
+    return out;
+}
+
 /* selectRecording(): name and size of the selected recording */
 static void Demos_Details( char *out, int size ) {
     int index = s_demos.list.curvalue;
@@ -167,8 +325,15 @@ static void Demos_Details( char *out, int size ) {
         s_demos.infoBytes = trap_FS_FOpenFile( va( "demos/%s", s_demos.demolist[index] ), &f, FS_READ );
         if ( s_demos.infoBytes >= 0 ) trap_FS_FCloseFile( f );
     }
-    Com_sprintf( out, size, "%s / %.1f MB", s_demos.demolist[index],
-                 ( s_demos.infoBytes > 0 ? s_demos.infoBytes : 0 ) / 1048576.0f );
+    if ( s_demos.meta[index].date[0] )
+        Com_sprintf( out, size, "%s \xb7 %s \xb7 %s%.1f MB%s", s_demos.meta[index].date,
+                     s_demos.meta[index].label[0] ? s_demos.meta[index].label : s_demos.demolist[index],
+                     Demos_Length( s_demos.meta[index].length, qtrue ),
+                     ( s_demos.infoBytes > 0 ? s_demos.infoBytes : 0 ) / 1048576.0f,
+                     s_demos.meta[index].autoReplay ? va( " \xb7 one of the last %d, Keep saves it", (int)trap_Cvar_VariableValue( "cl_matchReplays" ) ) : "" );
+    else
+        Com_sprintf( out, size, "%s / %.1f MB", s_demos.demolist[index],
+                     ( s_demos.infoBytes > 0 ? s_demos.infoBytes : 0 ) / 1048576.0f );
 }
 
 static void Demos_BuildLayout( void ) {
@@ -177,10 +342,29 @@ static void Demos_BuildLayout( void ) {
     int seconds;
 
     memset( l, 0, sizeof( *l ) );
+    /* the choice outlives the UI's restarts (a preview loads a map) */
+    if ( s_demos.list.curvalue != s_demos.savedSelection && s_demos.list.curvalue >= 0 &&
+         s_demos.list.curvalue < s_demos.numDemos ) {
+        s_demos.savedSelection = s_demos.list.curvalue;
+        trap_Cvar_Set( "ui_demoSelected", s_demos.demolist[s_demos.list.curvalue] );
+    }
+    if ( s_demos.scrollTo ) {
+        float rowH = 2.0f * WS_LU( 0.4f * WS_REM ) + 19.0f, portH = s_demos.portH;
+        float top = s_demos.list.curvalue * rowH;
+        if ( portH > 0.0f ) {	/* after the first layout */
+            s_demos.scrollTo = qfalse;
+            if ( top < s_demos.scroll || top + rowH > s_demos.scroll + portH )
+                s_demos.scroll = top - ( portH - rowH ) * 0.5f;
+        }
+    }
     l->count = s_demos.numDemos;
     l->scroll = s_demos.scroll;
+    l->keepShown = s_demos.list.curvalue >= 0 && s_demos.list.curvalue < s_demos.numDemos &&
+                   s_demos.meta[s_demos.list.curvalue].autoReplay;
+    l->actionsShown = s_demos.list.curvalue >= 0 && s_demos.list.curvalue < s_demos.numDemos;
     Demos_Details( l->details, sizeof( l->details ) );
     trap_Cvar_VariableStringBuffer( "cl_demoError", message, sizeof( message ) );
+    if ( !message[0] ) trap_Cvar_VariableStringBuffer( "cl_exportNotice", message, sizeof( message ) );
     if ( !message[0] ) trap_Cvar_VariableStringBuffer( "cl_demoNotice", message, sizeof( message ) );
     /* playback(): the placeholder, the clock, the message and the pause label */
     l->placeholder = !Demos_Playing() || Demos_Seeking();
@@ -189,6 +373,15 @@ static void Demos_BuildLayout( void ) {
     seconds = (int)trap_Cvar_VariableValue( "cl_demoTime" );
     if ( seconds < 0 ) seconds = 0;
     Com_sprintf( l->clock, sizeof( l->clock ), "%d:%02d", seconds / 60, seconds % 60 );
+    /* and its length, when its label knows it */
+    {
+        int i;
+        for ( i = 0; i < s_demos.numDemos && s_demos.playing[0]; i++ ) {
+            if ( Q_stricmp( s_demos.demolist[i], s_demos.playing ) || s_demos.meta[i].length <= 0 ) continue;
+            Q_strcat( l->clock, sizeof( l->clock ), va( " / %s", Demos_Length( s_demos.meta[i].length, qfalse ) ) );
+            break;
+        }
+    }
     if ( message[0] ) Q_strncpyz( l->message, message, sizeof( l->message ) );
     else if ( Demos_Seeking() ) Q_strncpyz( l->message, "Seeking...", sizeof( l->message ) );
     else if ( Demos_Playing() ) Q_strncpyz( l->message, trap_Cvar_VariableValue( "cl_freezeDemo" ) ? "Paused" : "Playing",
@@ -196,6 +389,7 @@ static void Demos_BuildLayout( void ) {
     Q_strncpyz( l->pause, trap_Cvar_VariableValue( "cl_freezeDemo" ) ? "Resume" : "Pause", sizeof( l->pause ) );
     Demos_Layout( l, WS_ViewportWidth(), WS_ViewportHeight() );
     s_demos.scroll = l->scroll;
+    s_demos.portH = l->port.h;
 }
 
 static void Demos_TrackThumb( void ) {
@@ -232,8 +426,11 @@ static void Demos_DrawOptions( void ) {
             float a = y > top ? y : top, b = y + l->optionHeight < bottom ? y + l->optionHeight : bottom;
             WS_FillRect( WS_Round( l->port.x ), WS_Round( a ), WS_Round( l->optionWidth ), WS_Round( b ) - WS_Round( a ), demosChecked );
         }
-        WS_DrawText( &body, l->port.x + WS_LU( 0.6f * WS_REM ), y + WS_LU( 0.4f * WS_REM ), s_demos.demolist[i],
-                     strlen( s_demos.demolist[i] ), wsWhite );
+        {
+            const char *row = s_demos.meta[i].label[0] ? s_demos.meta[i].label : s_demos.demolist[i];
+            WS_DrawText( &body, l->port.x + WS_LU( 0.6f * WS_REM ), y + WS_LU( 0.4f * WS_REM ), row, strlen( row ),
+                         s_demos.meta[i].autoReplay ? wsSummary : wsWhite );
+        }
     }
     WS_SetFade( 0.0f, 0.0f, 0.0f );
     WS_SetClipX( 0.0f, 0.0f );
@@ -271,6 +468,7 @@ static void Demos_Draw( void ) {
     Demos_DrawOptions();
     WS_DrawLines( &detail, l->leftX, l->detailsY, l->details, &l->detailLines, wsSummary );
     Library_DrawButton( &l->play, "Play demo", qfalse, s_demos.numDemos <= 0 );
+    if ( l->keepShown ) Library_DrawButton( &l->keep, DEMOS_KEEP_LABEL, qtrue, qfalse );
 
     /* right: the preview and the transport */
     WS_DrawSection( &l->right, qfalse );
@@ -281,6 +479,10 @@ static void Demos_Draw( void ) {
     }
     for ( i = 0; i < 5; i++ ) {
         Library_DrawButton( &l->transport[i], i == 2 ? l->pause : demosTransport[i], i != 2, idle );
+    }
+    if ( l->actionsShown ) {
+        Library_DrawButton( &l->exportVideo, DEMOS_EXPORT_LABEL, qtrue, !Demos_CanExport() );
+        Library_DrawButton( &l->remove, DEMOS_DELETE_LABEL, qtrue, qfalse );
     }
     WS_DrawText( &body, l->clockX, l->clockY, l->clock, strlen( l->clock ), wsWhite );
     if ( l->message[0] ) WS_DrawText( &body, l->messageX, l->clockY, l->message, strlen( l->message ), wsSummary );
@@ -299,6 +501,9 @@ static void Demos_Click( float x, float y ) {
 
     if ( Library_Inside( &l->back, x, y ) ) { Demos_Action( ID_BACK ); return; }
     if ( Library_Inside( &l->play, x, y ) ) { Demos_PlaySelected(); return; }
+    if ( l->keepShown && Library_Inside( &l->keep, x, y ) ) { Demos_KeepSelected(); return; }
+    if ( l->actionsShown && Library_Inside( &l->exportVideo, x, y ) ) { Demos_ExportSelected(); return; }
+    if ( l->actionsShown && Library_Inside( &l->remove, x, y ) ) { Demos_DeleteSelected(); return; }
     if ( Library_Inside( &l->port, x, y ) ) {
         if ( l->scrollbar && x >= l->port.x + l->port.w - RIVALS_SCROLLBAR ) {
             if ( y < l->port.y + RIVALS_ARROW ) s_demos.scroll -= 40.0f;
@@ -376,6 +581,10 @@ static sfxHandle_t Demos_MenuKey( int key ) {
     case K_KP_ENTER:
         Demos_PlaySelected();
         return 0;
+    case K_DEL:
+    case K_KP_DEL:
+        Demos_DeleteSelected();
+        return 0;
     }
     return 0;
 }
@@ -393,10 +602,22 @@ static void Demos_MenuInit( void ) {
     s_demos.menu.fullscreen = qtrue;
 
     s_demos.list.itemnames = (const char **)s_demos.demolist;
-    s_demos.numDemos = UI_FetchDemoList( s_demos.names, sizeof( s_demos.names ),
-                                         (const char **)s_demos.demolist, MAX_DEMOS, NULL );
-    s_demos.list.numitems = s_demos.numDemos;
+    Demos_FetchList();
+    s_demos.savedSelection = -1;
+    /* is there an ffmpeg for Export video? (once a session) */
+    if ( !trap_Cvar_VariableValue( "ui_videoEncoderChecked" ) ) {
+        trap_Cvar_Set( "ui_videoEncoderChecked", "1" );
+        trap_Cmd_ExecuteText( EXEC_APPEND, "videoencodercheck\n" );
+    }
     s_demos.list.curvalue = 0;	/* demosEnd(): the first recording */
+    /* unless one was chosen: the UI comes back after the preview loaded its
+     * map, and must not jump to the first one */
+    {
+        char chosen[MAX_QPATH];
+        trap_Cvar_VariableStringBuffer( "ui_demoSelected", chosen, sizeof( chosen ) );
+        if ( !chosen[0] ) Q_strncpyz( chosen, s_demos.playing, sizeof( chosen ) );
+        Demos_SelectName( chosen );
+    }
 
     /* ui_demosPreview "selected,scroll" pins a state for screenshots (tools/ui_webstyle) */
     trap_Cvar_VariableStringBuffer( "ui_demosPreview", preview, sizeof( preview ) );

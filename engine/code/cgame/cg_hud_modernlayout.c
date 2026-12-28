@@ -1879,13 +1879,23 @@ static void MH_EndFooter( mhEndLayout_t *e ) {
 	e->readyBar.w = 360.0f;
 	e->readyBar.h = 3.0f;
 
-	/* the keys, centred on the block's height */
-	for ( i = 0; i < 3; i++ ) {
-		MH_Set( &e->keyNameT[i], &label12, e->keyName[i] ? e->keyName[i] : "" );
-		MH_Set( &e->keyActionT[i], &label12, e->keyAction[i] ? e->keyAction[i] : "" );
-		MH_Place( &e->keyNameT[i], x, bottom - ( 3.0f + 6.0f + rowH ) * 0.5f - e->keyNameT[i].box.h * 0.5f );
-		MH_Place( &e->keyActionT[i], x + e->keyNameT[i].box.w + 8.0f, e->keyNameT[i].box.y );
-		x = e->keyActionT[i].box.x + e->keyActionT[i].box.w + 28.0f;
+	/* the keys, centred on the block's height; the replay's key (the 4th)
+	 * on a line of its own above the first, clear of the podium vote */
+	{
+		float x0 = x;
+		for ( i = 0; i < MH_END_KEYS; i++ ) {
+			float ky;
+			MH_Set( &e->keyNameT[i], &label12, e->keyName[i] ? e->keyName[i] : "" );
+			MH_Set( &e->keyActionT[i], &label12, e->keyAction[i] ? e->keyAction[i] : "" );
+			ky = bottom - ( 3.0f + 6.0f + rowH ) * 0.5f - e->keyNameT[i].box.h * 0.5f;
+			if ( i == 3 ) {
+				x = x0;
+				ky -= e->keyNameT[i].box.h + 14.0f;
+			}
+			MH_Place( &e->keyNameT[i], x, ky );
+			MH_Place( &e->keyActionT[i], x + e->keyNameT[i].box.w + 8.0f, e->keyNameT[i].box.y );
+			x = e->keyActionT[i].box.x + e->keyActionT[i].box.w + 28.0f;
+		}
 	}
 }
 

@@ -669,7 +669,7 @@ void RB_MotionBlur(FBO_t *srcFbo, ivec4_t srcBox)
 
 	double		proj[16], view[16], viewProj[16], invViewProj[16], reproject[16];
 	mat4_t		reprojectF;
-	vec4_t		params, viewInfo;
+	vec4_t		params, viewInfo, viewRect;
 	int			i, dt;
 	float		strength, maxLength;
 	qboolean	blur;
@@ -721,6 +721,11 @@ void RB_MotionBlur(FBO_t *srcFbo, ivec4_t srcBox)
 		// screen rect of that car
 		GLSL_SetUniformVec4(&tr.motionBlurShader, UNIFORM_SHADOWPARAMS, backEnd.refdef.motionMaskRect);
 		GL_BindToTMU(tr.renderDepthImage, TB_LIGHTMAP);
+		// the view in the buffers (smaller than the screen in the demo
+		// archive preview): the motion is worked out in the view's own
+		// space and the samples stay inside the view
+		RB_ViewRect(srcFbo ? srcFbo->width : glConfig.vidWidth, srcFbo ? srcFbo->height : glConfig.vidHeight, viewRect);
+		GLSL_SetUniformVec4(&tr.motionBlurShader, UNIFORM_VIEWRECT, viewRect);
 
 		FBO_Blit(srcFbo, srcBox, NULL, tr.screenScratchFbo, srcBox, &tr.motionBlurShader, params, 0);
 		FBO_FastBlit(tr.screenScratchFbo, srcBox, srcFbo, srcBox, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -789,8 +794,34 @@ static vec3_t	hazeSnowColor = { 0.66f, 0.69f, 0.74f };
 #define HAZE_RAIN_DISTANCE	4500.0f
 #define HAZE_SNOW_DISTANCE	2200.0f
 
+/*
+=============
+RB_ViewRect
+
+Q3Rally: where the current view lies in a screen sized buffer, as texture
+coordinates (xy = lower left corner, zw = size). It is the whole buffer for
+the normal game view and a part of it for a smaller view, like the preview
+of the demo archive or a reduced cg_viewsize. The screen space passes read
+the depth and colour of the view through it and work out their view rays
+in the view's own 0..1 space.
+=============
+*/
+void RB_ViewRect( int width, int height, vec4_t rect )
+{
+	if ( width <= 0 || height <= 0 ) {
+		VectorSet4( rect, 0.0f, 0.0f, 1.0f, 1.0f );
+		return;
+	}
+
+	rect[0] = backEnd.viewParms.viewportX / (float)width;
+	rect[1] = backEnd.viewParms.viewportY / (float)height;
+	rect[2] = backEnd.viewParms.viewportWidth / (float)width;
+	rect[3] = backEnd.viewParms.viewportHeight / (float)height;
+}
+
 void RB_Haze( FBO_t *dstFbo, ivec4_t dstBox )
 {
+	vec4_t viewRect, depthCorners;
 	vec4_t vec, sunColor;
 	vec3_t color, weatherColor;
 	float zNear, density, groundDensity, scale, c, glow;
@@ -847,6 +878,13 @@ void RB_Haze( FBO_t *dstFbo, ivec4_t dstBox )
 		sunColor[3] = 3.0f * HAZE_RAIN_DISTANCE;	// the far sky disappears in the rain
 	}
 
-	FBO_BlitFromTexture( tr.hdrDepthImage, NULL, NULL, dstFbo, dstBox, &tr.hazeShader, sunColor,
+	// the depth of this view only: in a smaller view (the demo archive
+	// preview) the whole depth buffer would be squeezed into the view and
+	// show as a faint, shifted copy of the scene
+	RB_ViewRect( dstFbo ? dstFbo->width : glConfig.vidWidth, dstFbo ? dstFbo->height : glConfig.vidHeight, viewRect );
+	GLSL_SetUniformVec4( &tr.hazeShader, UNIFORM_VIEWRECT, viewRect );
+	VectorSet4( depthCorners, viewRect[0], viewRect[1] + viewRect[3], viewRect[0] + viewRect[2], viewRect[1] );
+
+	FBO_BlitFromTexture( tr.hdrDepthImage, depthCorners, NULL, dstFbo, dstBox, &tr.hazeShader, sunColor,
 		GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHTEST_DISABLE );
 }

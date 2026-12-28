@@ -438,6 +438,7 @@ extern	cvar_t	*cl_inGameVideo;
 
 extern	cvar_t	*cl_lanForcePackets;
 extern	cvar_t	*cl_autoRecordDemo;
+extern	cvar_t	*cl_matchReplays;
 
 extern	cvar_t	*cl_consoleKeys;
 
@@ -492,6 +493,33 @@ void CL_StartDemoLoop( void );
 void CL_NextDemo( void );
 void CL_ReadDemoMessage( void );
 void CL_StopRecord_f(void);
+qboolean CL_RecordDemo( const char *requested, qboolean quiet );
+const char *CL_RecordingDemoPath( void );
+
+//
+// cl_replays.c: every match recorded, the last few kept
+//
+void CL_Replays_Init( void );
+void CL_Replays_Frame( void );
+void CL_Replays_NewMap( void );
+qboolean CL_Replays_Recording( void );
+const char *CL_Replays_Stopped( void );
+const char *CL_Replays_LastPath( void );
+void CL_Replays_KeepCurrent( void );
+void CL_Replays_RecordStarted( const char *path );
+
+//
+// cl_export.c: a recording made into an MP4 by ffmpeg
+//
+void CL_Export_Init( void );
+void CL_Export_Frame( void );
+qboolean CL_Export_Running( void );
+void CL_Export_DemoCompleted( void );
+void CL_Export_SinkClosed( int frames );
+void CL_Export_DrawOverlay( void );
+qboolean CL_OpenVideoSink( int frameRate,
+    void (*video)( const byte *bgrBottomUp, int width, int height, int stride ),
+    void (*audio)( const byte *pcm, int size ), int *audioRate );
 
 void CL_InitDownloads(void);
 void CL_NextDownload(void);

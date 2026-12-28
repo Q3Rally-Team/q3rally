@@ -7,10 +7,18 @@ uniform vec4   u_ViewInfo;		// x = zNear, y = zFar
 uniform vec4   u_Color;			// x = blur scale, y = longest blur, z = fade-in distance, w = far distance of the car at the camera
 uniform vec4   u_ShadowParams;	// screen rect of the car at the camera (min xy, max xy)
 uniform vec2   u_InvTexRes;
+uniform vec4   u_ViewRect;		// the view in the buffers: xy = lower left corner, zw = size
 
 varying vec2   var_Tex1;
 
 #define SAMPLES 12
+
+// texture coordinates -> the view's own 0..1 space (the view can be a part
+// of the screen, like the demo archive preview)
+vec2 ViewPos(vec2 tc)
+{
+	return (tc - u_ViewRect.xy) / u_ViewRect.zw;
+}
 
 float BlurMask(vec2 tc, float depth)
 {
@@ -19,7 +27,8 @@ float BlurMask(vec2 tc, float depth)
 	float z = 2.0 * n * f / (f + n - (2.0 * depth - 1.0) * (f - n));
 
 	// the car in front of the camera moves with it: no blur on it
-	if (z < u_Color.w && all(greaterThan(tc, u_ShadowParams.xy)) && all(lessThan(tc, u_ShadowParams.zw)))
+	vec2 v = ViewPos(tc);
+	if (z < u_Color.w && all(greaterThan(v, u_ShadowParams.xy)) && all(lessThan(v, u_ShadowParams.zw)))
 		return 0.0;
 
 	return smoothstep(0.0, u_Color.z, z);
@@ -31,17 +40,22 @@ void main()
 	float depth = texture2D(u_ScreenDepthMap, var_Tex1).r;
 	float mask = BlurMask(var_Tex1, depth);
 
-	vec4 prev = u_ModelMatrix * vec4(var_Tex1 * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+	vec2 view = ViewPos(var_Tex1);
+	vec4 prev = u_ModelMatrix * vec4(view * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
 	if (mask <= 0.0 || prev.w <= 0.0)
 	{
 		gl_FragColor = color;
 		return;
 	}
 
-	vec2 velocity = (var_Tex1 - (prev.xy / prev.w * 0.5 + 0.5)) * (u_Color.x * mask);
+	// the motion in the view's space, limited there, then in texture
+	// coordinates
+	vec2 velocity = (view - (prev.xy / prev.w * 0.5 + 0.5)) * (u_Color.x * mask);
 	float len = length(velocity);
 	if (len > u_Color.y)
 		velocity *= u_Color.y / len;
+	velocity *= u_ViewRect.zw;
+	len = length(velocity);
 
 	// shorter than half a pixel: nothing to do
 	if (len * max(1.0 / u_InvTexRes.x, 1.0 / u_InvTexRes.y) < 0.5)
@@ -59,7 +73,7 @@ void main()
 	for (int i = 0; i < SAMPLES; i++)
 	{
 		float t = (float(i) + 0.5 + jitter) / float(SAMPLES) - 0.5;
-		vec2 tc = clamp(var_Tex1 + velocity * t, u_InvTexRes * 0.5, 1.0 - u_InvTexRes * 0.5);
+		vec2 tc = clamp(var_Tex1 + velocity * t, u_ViewRect.xy + u_InvTexRes * 0.5, u_ViewRect.xy + u_ViewRect.zw - u_InvTexRes * 0.5);
 		float w = BlurMask(tc, texture2D(u_ScreenDepthMap, tc).r);
 
 		sum += texture2D(u_TextureMap, tc).rgb * w;
