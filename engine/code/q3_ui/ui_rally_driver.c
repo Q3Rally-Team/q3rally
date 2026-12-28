@@ -801,11 +801,11 @@ static void Driver_DrawPopup( void ) {
 	WS_FillRect( x + 1, y + 1, w - 2, h - 2, driverPopup );
 	for ( i = 0; i < rows; i++ ) {
 		int item = first + i;
-		if ( item == current ) WS_FillRect( x + 1, y + 1 + i * WS_BODY_LINE, w - 2, WS_BODY_LINE, driverPopupLine );
+		const float *color = WS_PopupRow( x + 1, y + 1 + i * WS_BODY_LINE, w - 2, WS_BODY_LINE, item == current, driverPopupLine, wsWhite );
 		if ( s_driver.popup == POPUP_FILTER ) Q_strncpyz( text, item ? s_driver.categoryTitle[item - 1] : "All achievements", sizeof( text ) );
 		else if ( s_driver.popup == POPUP_GENDER ) Q_strncpyz( text, item ? driverGenders[item] : "Unspecified", sizeof( text ) );
 		else Q_strncpyz( text, driverCountries[s_driver.countryOrder[item]][1], sizeof( text ) );
-		WS_DrawText( &body, x + 1.0f + WS_LU( 0.65f * WS_REM ), y + 1 + i * WS_BODY_LINE, text, strlen( text ), wsWhite );
+		WS_DrawText( &body, x + 1.0f + WS_LU( 0.65f * WS_REM ), y + 1 + i * WS_BODY_LINE, text, strlen( text ), color );
 	}
 	s_driver.popupRect.x = x;
 	s_driver.popupRect.y = y;

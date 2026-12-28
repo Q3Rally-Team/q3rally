@@ -370,9 +370,10 @@ static void Rules_DrawPopup( void ) {
 	first = (int)s_rules.popupScroll;
 	WS_SetClipX( r.x + 1, r.x + r.w - 1 );
 	for ( i = 0; i < rows && first + i < s_rules.popupCount; i++ ) {
-		if ( first + i == s_rules.popupCurrent ) WS_FillRect( r.x + 1, r.y + 1 + i * s_rules.popupSize, r.w - 2, s_rules.popupSize, rulesPopupLine );
+		const float *color = WS_PopupRow( r.x + 1, r.y + 1 + i * s_rules.popupSize, r.w - 2, s_rules.popupSize,
+		                                  first + i == s_rules.popupCurrent, rulesPopupLine, wsWhite );
 		Rules_PopupText( first + i, text, sizeof( text ) );
-		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * s_rules.popupSize, text, strlen( text ), wsWhite );
+		WS_DrawText( &body, r.x + 1.0f + WS_LU( 0.65f * WS_REM ), r.y + 1 + i * s_rules.popupSize, text, strlen( text ), color );
 	}
 	WS_SetClipX( 0.0f, 0.0f );
 }

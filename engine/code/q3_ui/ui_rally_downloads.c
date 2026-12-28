@@ -509,9 +509,10 @@ static void DL_DrawType( void ) {
     WS_FillRect( x0, y1, x1 - x0, 4 * WS_BODY_LINE + 2, dlPopupLine );
     WS_FillRect( x0 + 1, y1 + 1, x1 - x0 - 2, 4 * WS_BODY_LINE, dlPopup );
     for ( i = 0; i < 4; i++ ) {
-        if ( i == s_dl.typeFilter ) WS_FillRect( x0 + 1, y1 + 1 + i * WS_BODY_LINE, x1 - x0 - 2, WS_BODY_LINE, dlPopupLine );
+        const float *color = WS_PopupRow( x0 + 1, y1 + 1 + i * WS_BODY_LINE, x1 - x0 - 2, WS_BODY_LINE,
+                                          i == s_dl.typeFilter, dlPopupLine, wsWhite );
         WS_DrawText( &body, r->x + 1.0f + WS_LU( 0.6f * WS_REM ), y1 + 1 + i * WS_BODY_LINE, dlTypeOptions[i],
-                     strlen( dlTypeOptions[i] ), wsWhite );
+                     strlen( dlTypeOptions[i] ), color );
     }
 }
 
