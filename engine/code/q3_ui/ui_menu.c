@@ -32,6 +32,7 @@ MAIN MENU
 
 #include "ui_local.h"
 #include "ui_rally_mainlayout.h"
+#include "ui_rally_countdown.h"
 #include "../game/profile_shared.h"
 
 
@@ -501,6 +502,98 @@ static void MainMenu_DrawVersion( const wsFrontPage_t *page, const char *status 
 
 /*
 ===============
+MainMenu_DrawCountdown
+
+Q3Rally v1.0 on its 25th birthday (2 March 2027, ui_rally_countdown.h): a
+countdown in the header, right-aligned under the status and version, as high
+as the h1. "Happy birthday" on the day and for a few weeks after, then
+nothing. Only where the header has room beside the h1 (not when the status
+has its own line); ui_countdown 0 hides it.
+===============
+*/
+static const char *mainMonths[12] = {
+        "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
+        "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+};
+
+static void MainMenu_DrawCountdown( const wsFrontPage_t *page, const qtime_t *now ) {
+        wsTextStyle_t label, mono, big, bigEm;
+        countdownState_t state;
+        char head[64], number[32], unit[16], clock[32], foot[64];
+        float left, right, top, bottom, size, width, y;
+        int seconds = 0;
+
+        if ( trap_Cvar_VariableValue( "ui_countdown" ) == 0 || now->tm_mon < 0 )
+                return;
+        state = UI_Countdown( now->tm_year + 1900, now->tm_mon + 1, now->tm_mday,
+                              now->tm_hour, now->tm_min, now->tm_sec, &seconds );
+        if ( state == COUNTDOWN_NONE || page->statusY != page->pad )
+                return;
+
+        WS_LabelStyle( &label );
+        mono = label;
+        left = page->contentX + page->titleW + 2.0f * WS_REM;
+        right = page->contentX + page->contentW;
+        top = page->statusY + 2.0f * WS_LABEL_LINE + 0.5f * WS_REM;
+        bottom = page->h1Y + page->h1Size;
+        size = bottom - top - 2.0f * WS_LABEL_LINE - WS_HEADING_MARGIN;
+        if ( size > 0.6f * page->h1Size )
+                size = 0.6f * page->h1Size;
+
+        if ( state == COUNTDOWN_RUNNING ) {
+                int days = seconds / 86400;
+                Com_sprintf( head, sizeof( head ), "Q3RALLY V1.0 / COUNTDOWN" );
+                Com_sprintf( number, sizeof( number ), "%d", days );
+                Q_strncpyz( unit, days == 1 ? " DAY " : " DAYS ", sizeof( unit ) );
+                Com_sprintf( clock, sizeof( clock ), "%02d:%02d:%02d",
+                             ( seconds / 3600 ) % 24, ( seconds / 60 ) % 60, seconds % 60 );
+                Com_sprintf( foot, sizeof( foot ), "%d %s %d / 25 YEARS OF Q3RALLY",
+                             Q3R_BIRTHDAY_DAY, mainMonths[Q3R_BIRTHDAY_MONTH - 1], Q3R_BIRTHDAY_YEAR );
+        } else {
+                Com_sprintf( head, sizeof( head ), "Q3RALLY V1.0 / %d %s %d",
+                             Q3R_BIRTHDAY_DAY, mainMonths[Q3R_BIRTHDAY_MONTH - 1], Q3R_BIRTHDAY_YEAR );
+                Q_strncpyz( number, "HAPPY", sizeof( number ) );
+                Q_strncpyz( unit, " BIRTHDAY.", sizeof( unit ) );
+                clock[0] = 0;
+                Com_sprintf( foot, sizeof( foot ), "25 YEARS OF Q3RALLY / %d TO %d",
+                             Q3R_FIRST_RELEASE_YEAR, Q3R_BIRTHDAY_YEAR );
+        }
+
+        /* the big line in the h1's type, smaller until it fits */
+        big.font = WS_CONDENSED;
+        big.spacing = 0.0f;
+        big.uppercase = qtrue;
+        for ( ;; ) {
+                big.size = big.lineHeight = size;
+                bigEm = big;
+                bigEm.font = WS_CONDENSED_ITALIC;
+                width = WS_StyledWidth( &big, number ) + WS_StyledWidth( &bigEm, unit ) + WS_StyledWidth( &big, clock );
+                if ( width <= right - left || size < 1.5f * WS_REM )
+                        break;
+                size *= 0.9f;
+        }
+        if ( size < 1.5f * WS_REM || WS_StyledWidth( &label, head ) > right - left ||
+             WS_StyledWidth( &mono, foot ) > right - left )
+                return;	/* no room */
+
+        y = top;
+        WS_DrawText( &label, right - WS_StyledWidth( &label, head ), y, head, strlen( head ), wsAccent );
+        y += WS_LABEL_LINE + WS_HEADING_MARGIN * 0.5f;
+        {
+                float x = right - width;
+                WS_DrawText( &big, x, y, number, strlen( number ), wsWhite );
+                x += WS_StyledWidth( &big, number );
+                WS_DrawText( &bigEm, x, y, unit, strlen( unit ), wsAccent );
+                x += WS_StyledWidth( &bigEm, unit );
+                if ( clock[0] )
+                        WS_DrawText( &big, x, y, clock, strlen( clock ), wsWhite );
+        }
+        y += size + WS_HEADING_MARGIN * 0.5f;
+        WS_DrawText( &mono, right - WS_StyledWidth( &mono, foot ), y, foot, strlen( foot ), wsMuted );
+}
+
+/*
+===============
 Main_MenuDraw
 ===============
 */
@@ -563,6 +656,7 @@ static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
         if ( !Q_stricmp( mode, "christmas" ) ) return SHOWROOM_CHRISTMAS;
         if ( !Q_stricmp( mode, "halloween" ) ) return SHOWROOM_HALLOWEEN;
         if ( !Q_stricmp( mode, "easter" ) ) return SHOWROOM_EASTER;
+        if ( !Q_stricmp( mode, "birthday" ) ) return SHOWROOM_ANNIVERSARY;
 
         if ( now->tm_mon == 11 && day >= 24 && day <= 26 ) return SHOWROOM_CHRISTMAS;
         if ( now->tm_mon == 9 && day == 31 ) return SHOWROOM_HALLOWEEN;
@@ -571,6 +665,11 @@ static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
                 int marchDay = day + ( now->tm_mon == 3 ? 31 : 0 );
                 if ( marchDay >= easter - 2 && marchDay <= easter + 1 ) return SHOWROOM_EASTER;
         }
+        /* the birthday party: balloons and a cake from the day itself and for
+         * the party weeks after it (the other holidays come first) */
+        if ( trap_Cvar_VariableValue( "ui_countdown" ) &&
+             UI_Countdown( now->tm_year + 1900, now->tm_mon + 1, day, now->tm_hour, now->tm_min, now->tm_sec, NULL ) == COUNTDOWN_BIRTHDAY )
+                return SHOWROOM_ANNIVERSARY;
         return SHOWROOM_NO_HOLIDAY;
 }
 
@@ -676,6 +775,7 @@ static void Main_MenuDraw( void ) {
         WS_DrawBackground( l->pageWidth, l->pageHeight );
         WS_DrawFrontHeader( &l->page, "Ready to ", "race.", "Main menu" );
         MainMenu_DrawVersion( &l->page, "Main menu" );
+        MainMenu_DrawCountdown( &l->page, now );
         MainMenu_DrawNav( l );
         WS_DrawShowroom( &l->room, l->vehicle, l->status, &s_main.playerinfo,
                          s_viewYaw, s_viewElevation, s_viewDistance );

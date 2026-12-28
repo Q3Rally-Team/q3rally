@@ -56,3 +56,16 @@ menu/ui/christmas_drift
 		alphaGen vertex
 	}
 }
+
+models/showroom/confetti
+{
+	nopicmip
+	cull none
+	sort 7.3
+	{
+		clampmap models/showroom/confetti.png
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
