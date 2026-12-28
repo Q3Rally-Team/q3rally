@@ -650,6 +650,7 @@ if( cgs.gametype == GT_CTF ) {
 	else if ( cgs.gametype == GT_HOTPOTATO ) {
 		CG_ParseHotPotatoStatus();
 	}
+	CG_Replay_Parse();
 
 #ifdef MISSIONPACK
 	else if( cgs.gametype == GT_1FCTF ) {
@@ -819,6 +820,9 @@ static void CG_ConfigStringModified( void ) {
 	}
 	else if ( num == CS_WEATHERNEXT ) {
 		CG_WeatherNextModified();
+	}
+	else if ( num == CS_REPLAY ) {
+		CG_Replay_Parse();
 	}
 	// Q3Rally Code END - Intro Camera
 	else if ( num == CS_SHADERSTATE ) {

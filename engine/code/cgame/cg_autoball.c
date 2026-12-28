@@ -1153,13 +1153,14 @@ static qboolean CG_Autoball_WantsTVCam( void ) {
 	return qfalse;
 }
 
-/* goal camera wanted? returns the goal index or -1 */
-static int CG_Autoball_TVGoalShot( const vec3_t ballPos, const vec3_t ballVel ) {
+/* goal camera wanted? returns the goal index or -1. live: the match's
+ * state counts (not in the end-screen replay) */
+static int CG_Autoball_TVGoalShot( const vec3_t ballPos, const vec3_t ballVel, qboolean live ) {
 	vec3_t toGoal, vel;
 	float dist, speed;
 	int i;
 
-	if ( cgs.autoballState == AUTOBALL_STATE_GOAL )
+	if ( live && cgs.autoballState == AUTOBALL_STATE_GOAL )
 		return cgs.autoballGoalTeam == TEAM_RED ? 1 : 0;	/* the goal that was hit */
 	VectorCopy( ballVel, vel );
 	vel[2] = 0.0f;
@@ -1176,21 +1177,16 @@ static int CG_Autoball_TVGoalShot( const vec3_t ballPos, const vec3_t ballVel ) 
 	return -1;
 }
 
-static qboolean CG_Autoball_TVView( void ) {
-	centity_t *ball;
+/* the sideline and goal cameras on a ball */
+static void CG_Autoball_TVShoot( centity_t *ball, qboolean live, qboolean restart ) {
 	vec3_t ballPos, pos, out, start;
 	float dt, axial, target;
 	int shot;
 	qboolean cut = qfalse;
 
-	if ( !CG_Autoball_WantsTVCam() ) {
-		ab_tvLastTime = 0;
-		return qfalse;
-	}
-	ball = CG_Autoball_FindBall();
-	if ( !ball )
-		return qfalse;
 	VectorCopy( ball->lerpOrigin, ballPos );
+	if ( restart )
+		ab_tvLastTime = 0;
 
 	dt = ( cg.time - ab_tvLastTime ) * 0.001f;
 	if ( !ab_tvLastTime || dt < 0.0f || dt > 0.5f ) {
@@ -1204,7 +1200,7 @@ static qboolean CG_Autoball_TVView( void ) {
 	ab_tvLastTime = cg.time;
 
 	/* director: switch shots, keep a goal camera for a moment */
-	shot = CG_Autoball_TVGoalShot( ballPos, ball->currentState.pos.trDelta );
+	shot = CG_Autoball_TVGoalShot( ballPos, ball->currentState.pos.trDelta, live );
 	if ( shot != ab_tvShot ) {
 		if ( ab_tvShot < 0 || shot >= 0 || cg.time - ab_tvShotSince > AB_TV_GOALCAM_HOLD ) {
 			ab_tvShot = shot;
@@ -1248,6 +1244,31 @@ static qboolean CG_Autoball_TVView( void ) {
 			ab_tvLook[i] += ( ballPos[i] - ab_tvLook[i] ) * k;
 	}
 	CG_Autoball_LookAt( pos, ab_tvLook );
+}
+
+static qboolean CG_Autoball_TVView( void ) {
+	centity_t *ball;
+
+	if ( !CG_Autoball_WantsTVCam() ) {
+		ab_tvLastTime = 0;
+		return qfalse;
+	}
+	ball = CG_Autoball_FindBall();
+	if ( !ball )
+		return qfalse;
+	CG_Autoball_TVShoot( ball, qtrue, qfalse );
+	return qtrue;
+}
+
+/* the end-screen replay (cg_replay.c): the same cameras on the ball's copy;
+ * restart: a new run */
+qboolean CG_Autoball_ReplayView( centity_t *ball, qboolean restart ) {
+	if ( cgs.gametype != GT_AUTOBALL || !ball )
+		return qfalse;
+	CG_Autoball_SetupField();
+	if ( !ab_field.valid )
+		return qfalse;
+	CG_Autoball_TVShoot( ball, qfalse, restart );
 	return qtrue;
 }
 

@@ -1911,6 +1911,17 @@ int CG_HotPotato_FuseMsec( void );
 void CG_ParseHotPotatoStatus( void );
 void CG_HotPotato_Frame( void );
 void CG_HotPotato_AddSceneEffects( void );
+
+// cg_replay.c
+void CG_Replay_Parse( void );
+qboolean CG_Replay_Active( void );
+qboolean CG_Replay_CalcView( void );
+void CG_Replay_DrawFade( void );
+centity_t *CG_CarStateEntity( centity_t *cent );
+qboolean CG_Autoball_ReplayView( centity_t *ball, qboolean restart );
+
+// cg_view.c
+qboolean CG_TVCam_Track( int id, const vec3_t origin, const vec3_t velocity, const vec3_t angles, qboolean cut );
 void CG_HotPotato_Draw2D( void );
 int CG_HotPotato_ShieldMsec( int clientNum );		/* the bomb shield's time left, 0 none */
 void CG_HotPotato_ShieldShell( refEntity_t *ent, const entityState_t *state );

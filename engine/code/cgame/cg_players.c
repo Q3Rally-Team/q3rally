@@ -3086,7 +3086,8 @@ void CG_EngineSoundFrame( void ) {
 		if ( cgs.gametype == GT_DRAG && ( es->eFlags & EF_SMOKE_DARK ) ) {
 			continue;
 		}
-		if ( es->clientNum < 0 || es->clientNum >= MAX_CLIENTS || es->clientNum == localNum ) {
+		if ( es->clientNum < 0 || es->clientNum >= MAX_CLIENTS ||
+		     ( es->clientNum == localNum && !( es->eFlags & EF_REPLAY ) ) ) {
 			continue;
 		}
 		ci = &cgs.clientinfo[es->clientNum];
@@ -4028,7 +4029,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 	qboolean		corpse;
 
 	ci = &cgs.clientinfo[cent->currentState.clientNum];
-	cent2 = &cg_entities[cent->currentState.clientNum];
+	cent2 = CG_CarStateEntity( cent );	/* a replay copy: its own wheels */
 // END
 
 	memset( &wheel_fl, 0, sizeof(wheel_fl) );
@@ -4040,7 +4041,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 
 // Q3Rally Code Start
 	vel = DotProduct(cent2->currentState.pos.trDelta, body->axis[0]);
-	if( cent->currentState.clientNum != cg.snap->ps.clientNum )
+	if( cent->currentState.clientNum != cg.snap->ps.clientNum || cent2 == cent )
 	{
 		cent2->wheelSpeeds[3] = cent2->wheelSpeeds[2] = cent2->wheelSpeeds[1] = cent2->wheelSpeeds[0] = -vel / WHEEL_RADIUS;
 	}
@@ -4552,7 +4553,7 @@ void CG_Player( centity_t *cent ) {
 	// add the car wheels
 //	CG_AddWheels(cent, &body, wheelAngle);
 	// use this so proper angles are used when dead
-	if( cent->currentState.clientNum == cg.snap->ps.clientNum )
+	if( cent->currentState.clientNum == cg.snap->ps.clientNum && !( cent->currentState.eFlags & EF_REPLAY ) )
 		CG_AddWheels( cent, &body, cg_entities[cent->currentState.clientNum].steeringAngle );
 	else
 		CG_AddWheels( cent, &body, wheelAngle );
@@ -4962,7 +4963,7 @@ if ( (cent->currentState.eFlags & EF_HEADLIGHTS) &&
             trap_R_AddRefEntityToScene( &backlight );
         }
     }
-    if ( !(cg_entities[cent->currentState.clientNum].currentState.eFlags & EF_BRAKE) ) {
+    if ( !(CG_CarStateEntity( cent )->currentState.eFlags & EF_BRAKE) ) {
         CG_RearLight( ci, &body, "tag_blite", 3, TAILLIGHT_RADIUS, TAILLIGHT_CONE, 0.15f, 0.0f, 0.0f );
     }
 }
@@ -5017,7 +5018,7 @@ skip_yellowlight:;
 	//
 	// add the brakelights
 	//
-	if ((cg_entities[cent->currentState.clientNum].currentState.eFlags & EF_BRAKE) &&
+	if ((CG_CarStateEntity( cent )->currentState.eFlags & EF_BRAKE) &&
 		!(cent->currentState.powerups & ( 1 << PW_INVIS ))){
 		brakelight.hModel = cgs.media.brakeLightGlow;
 		if (!brakelight.hModel) {
@@ -5043,7 +5044,7 @@ skip_brakelights:;
 	//
 	// add the reverselights
 	//
-	if ((cg_entities[cent->currentState.clientNum].currentState.eFlags & EF_REVERSE) &&
+	if ((CG_CarStateEntity( cent )->currentState.eFlags & EF_REVERSE) &&
 		VectorLength(cent->currentState.pos.trDelta) > 10.0f && 
 		!(cent->currentState.powerups & ( 1 << PW_INVIS ))){
 		reverselight.hModel = cgs.media.reverseLightGlow;

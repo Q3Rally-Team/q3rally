@@ -3425,6 +3425,7 @@ void CG_ModernHUD_DrawAmmoWarning( const char *text, qboolean out ) {
 
 static const vec4_t mhPurple = { 180 / 255.0f, 107 / 255.0f, 1.0f, 1.0f };	/* #b46bff: the fastest lap */
 static const vec4_t mhVeil  = { 0.0f, 0.0f, 0.0f, 0.68f };					/* over the world behind */
+static const vec4_t mhVeilReplay = { 0.0f, 0.0f, 0.0f, 0.42f };			/* over the replay behind (cg_replay.c) */
 static const vec4_t mhShowroom = { 24 / 255.0f, 23 / 255.0f, 22 / 255.0f, 1.0f };	/* behind a car */
 static const vec4_t mhLapBest = { 230 / 255.0f, 230 / 255.0f, 230 / 255.0f, 1.0f };	/* #e6e6e6 */
 static const vec4_t mhLapBar  = { 90 / 255.0f, 90 / 255.0f, 90 / 255.0f, 1.0f };	/* #5a5a5a */
@@ -6195,7 +6196,7 @@ void CG_ModernHUD_DrawEnd( void ) {
 	int i, k;
 
 	MH_EndPrepare();
-	WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, mhVeil );
+	WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, CG_Replay_Active() ? mhVeilReplay : mhVeil );
 	base = mhScale;
 	mhScale = base * mhEnd.scale;
 

@@ -264,6 +264,8 @@ struct gentity_s {
 	qboolean	physicsSleeping;
 	qboolean	physicsGrounded;
 
+	qboolean	replayCopy;		// an end-screen replay copy (g_replay.c)
+
 	// general scripted objects
 	qboolean	moveable;
 	int			mass;
@@ -1327,6 +1329,12 @@ qboolean G_Autoball_BlockDamage( gentity_t *targ, int mod );
 //
 void G_HotPotato_Init( void );
 void G_HotPotato_Frame( void );
+
+// g_replay.c
+void G_Replay_Init( void );
+void G_Replay_Frame( void );
+void G_Replay_Begin( void );
+qboolean G_Replay_Playing( void );
 int G_HotPotato_FuseSeconds( int alive );
 qboolean G_HotPotato_Shielded( int clientNum );
 void G_Spectator_BombPassed( int giver, int taker );	// g_active.c: the bomb cam follows the pass	// the bomb shield protects this car
@@ -1590,6 +1598,7 @@ extern  vmCvar_t        g_hotPotatoRandomFuse;
 extern  vmCvar_t        g_hotPotatoRandomFuseMin;
 extern  vmCvar_t        g_hotPotatoRandomFuseMax;
 extern  vmCvar_t        g_hotPotatoShields;
+extern  vmCvar_t        g_endReplay;
 extern  vmCvar_t        g_hotPotatoShieldTime;
 extern  vmCvar_t        g_autoballDemoSpeed;
 extern  vmCvar_t        g_autoballGoalPush;
