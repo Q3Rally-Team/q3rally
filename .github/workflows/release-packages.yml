@@ -16,6 +16,11 @@ jobs:
       base_version: ${{ steps.version.outputs.base_version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: f21b969dff91c44aaa512ecb4108d1a939120916
+          persist-credentials: false
+      - name: Check exact game source
+        run: test "$(git rev-parse HEAD)" = "f21b969dff91c44aaa512ecb4108d1a939120916"
       - name: Read release version from source
         id: version
         shell: python
@@ -46,16 +51,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: windows-2022, target: windows-x86_64, arch: x86_64, platform: mingw32, msystem: MINGW64, prefix: mingw-w64-x86_64}
-          - {runner: windows-2022, target: windows-x86, arch: x86, platform: mingw32, msystem: MINGW32, prefix: mingw-w64-i686}
-          - {runner: ubuntu-22.04, target: linux-x86_64, arch: x86_64, platform: linux}
-          - {runner: ubuntu-22.04, target: linux-x86, arch: x86, platform: linux}
-          - {runner: macos-15-intel, target: macos-x86_64, arch: x86_64, platform: darwin}
-          - {runner: macos-15, target: macos-arm64, arch: arm64, platform: darwin}
+          - {runner: macos-26, target: macos-arm64, arch: arm64, platform: darwin}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: f21b969dff91c44aaa512ecb4108d1a939120916
+          persist-credentials: false
+      - name: Check exact game source
+        run: test "$(git rev-parse HEAD)" = "f21b969dff91c44aaa512ecb4108d1a939120916"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
