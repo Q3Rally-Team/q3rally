@@ -68,6 +68,7 @@ typedef struct {
 typedef struct {
 	/* inputs */
 	int				screen;			/* the config page (0-15) */
+	qboolean		match;			/* in game: the server plays a match, not a race (the words) */
 	const char		*title, *description;
 	int				buttons;		/* the button items config.js shows (not Back, not Resume race) */
 	const char		*buttonLabel[CONFIG_MAX_BUTTONS];

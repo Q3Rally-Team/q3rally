@@ -41,6 +41,7 @@ static void StartServer_MenuEvent(void *item,int event){assert(item==&s_startser
 static void ServerOptions_Start(void){started++;}
 static void ServerOptions_SetPlayerItems(void){changed++;}
 static int BG_GametypeAllowsBots(int gametype){return allowsBots;}
+static int BG_GametypeIsRace(int gametype){return gametype==0;}
 static int UI_GetNumBots(void){return 2;}
 static const char *UI_GetBotInfoByNumber(int index){assert(index>=0&&index<2);return index?"Bee":"Jim";}
 static const char *Info_ValueForKey(const char *info,const char *key){return info;}

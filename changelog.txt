@@ -4,6 +4,15 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Autoball full time: the deciding goal is celebrated in full (also when
+  it reaches the capture limit), then the winners celebrate for
+  g_autoballEndDelay seconds (default 6) before the end screen: the final
+  whistle and the crowd, fireworks in their colour over their cars and
+  "RED WINS!" with the final score. The cars keep driving.
+- End screen: a team podium shows its drivers' cars in turn, the driver on
+  show in the team's colour under it.
+- Menus: "Start match", "Restart match", "Resume match" and "Leave match" in
+  the modes that are no race (deathmatch, Autoball, Hot Potato, derby ...).
 - End-screen replay: the moment that decided the match plays again behind
   the end screen, in a loop: the winner crossing the line in a race, the
   last car blown up in Derby, Last Car Standing and Hot Potato (with the
@@ -83,6 +92,12 @@ Changed:
 
 Fixed:
 
+- Headlights of other cars: the server's cars never carried the flag, and
+  it was not among the entity flags it sends either, so only your own car
+  showed its lights (not other cars, the TV cameras or the end-screen
+  replay). The award sprites over the cars are a number in three bits
+  now, which made room for the flag and fixed the assist sprite (an
+  assist showed the telefrag sprite).
 - Demo archive: a faint, shifted copy of the scene in the middle of the
   preview (on maps with haze). The haze, motion blur, ambient occlusion and
   wet ground reflections read the whole screen's depth for the smaller

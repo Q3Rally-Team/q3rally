@@ -996,7 +996,7 @@ void weapon_railgun_fire (gentity_t *ent) {
                         ent->client->ps.persistant[PERS_IMPRESSIVE_COUNT]++;
                         G_Profile_RecordImpressive( ent->client );
                         // add the sprite over the player's head
-                        ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_IMPRESSIVETELEFRAG | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
+                        ent->client->ps.eFlags &= ~EF_AWARD_MASK;
                         ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
 			ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 		}
@@ -1090,7 +1090,7 @@ void weapon_telefrag_fire (gentity_t *ent, vec3_t muzzle, vec3_t forward, vec3_t
         if (ent->client->accurateCountTelefrag >= 2) {
             ent->client->accurateCountTelefrag -= 2;
             ent->client->ps.persistant[PERS_IMPRESSIVETELEFRAG_COUNT]++;
-            ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_IMPRESSIVETELEFRAG | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP);
+            ent->client->ps.eFlags &= ~EF_AWARD_MASK;
             ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVETELEFRAG;
             ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
         }

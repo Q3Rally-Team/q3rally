@@ -1161,6 +1161,33 @@ qboolean G_Autoball_CarsFrozen( int serverTime ) {
 		serverTime < level.autoballKickoffEnd ) ? qtrue : qfalse;
 }
 
+/*
+Full time (LogExit): the final whistle and the crowd, then the winners
+celebrate for g_autoballEndDelay seconds before the end screen (the cars
+keep driving; cgame adds the fireworks and the result, cg_autoball.c).
+*/
+void G_Autoball_FullTime( void ) {
+	gentity_t *te;
+
+	te = G_TempEntity( vec3_origin, EV_GLOBAL_SOUND );
+	te->s.eventParm = G_SoundIndex( AUTOBALL_SOUND_GOAL_HORN );
+	te->r.svFlags |= SVF_BROADCAST;
+	te = G_TempEntity( vec3_origin, EV_GLOBAL_SOUND );
+	te->s.eventParm = G_SoundIndex( AUTOBALL_SOUND_CROWD );
+	te->r.svFlags |= SVF_BROADCAST;
+}
+
+/* ms from the end of the match to the end screen */
+int G_Autoball_EndDelay( void ) {
+	int seconds = g_autoballEndDelay.integer;
+
+	if ( seconds < 1 )
+		seconds = 1;
+	if ( seconds > 20 )
+		seconds = 20;
+	return seconds * 1000;
+}
+
 /* Without g_autoballWeapons only turbo pickups stay in the arena. */
 qboolean G_Autoball_ItemDisabled( gitem_t *item ) {
 	if ( g_gametype.integer != GT_AUTOBALL || g_autoballWeapons.integer || !item )
@@ -1172,11 +1199,26 @@ qboolean G_Autoball_ItemDisabled( gitem_t *item ) {
 	return qtrue;
 }
 
+/* the match is over once the goal celebration is: the capture limit
+   reached, or the time up with one team ahead (a tie plays a golden goal) */
+static qboolean G_Autoball_MatchDecided( void ) {
+	if ( g_capturelimit.integer && ( level.teamScores[TEAM_RED] >= g_capturelimit.integer ||
+		level.teamScores[TEAM_BLUE] >= g_capturelimit.integer ) )
+		return qtrue;
+	if ( g_timelimit.integer && !level.warmupTime &&
+		level.time - level.startTime >= g_timelimit.integer * 60000 &&
+		level.teamScores[TEAM_RED] != level.teamScores[TEAM_BLUE] )
+		return qtrue;
+	return qfalse;
+}
+
 qboolean G_Autoball_HoldMatchEnd( void ) {
 	gentity_t *ball;
 
+	/* the deciding goal is celebrated in full, then the match ends without
+	   another kick-off (G_Autoball_MatchFrame stays in the goal state) */
 	if ( level.autoballState == AUTOBALL_STATE_GOAL )
-		return qtrue;
+		return level.time < level.autoballStateEnd ? qtrue : qfalse;
 	if ( level.autoballState != AUTOBALL_STATE_LIVE )
 		return qfalse;
 	/* never longer than AUTOBALL_HOLD_MAX past the time limit, e.g. when a
@@ -1575,7 +1617,7 @@ static void G_Autoball_MatchFrame( void ) {
 		break;
 
 	case AUTOBALL_STATE_GOAL:
-		if ( level.time >= level.autoballStateEnd )
+		if ( level.time >= level.autoballStateEnd && !G_Autoball_MatchDecided() )
 			G_Autoball_StartKickoff( ball );
 		break;
 

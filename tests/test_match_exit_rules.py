@@ -49,7 +49,11 @@ void BeginIntermission(void) { level.intermissiontime=level.time; }
 void CheckIntermissionExit(void) {}
 void SendScoreboardMessageToAllClients(void) {}
 qboolean G_DragCheckExit(void) { return qfalse; }
-qboolean G_Autoball_HoldMatchEnd(void) { return qfalse; }
+static qboolean holdMatchEnd;
+static int fullTimes;
+qboolean G_Autoball_HoldMatchEnd(void) { return holdMatchEnd; }
+void G_Autoball_FullTime(void) { fullTimes++; }
+int G_Autoball_EndDelay(void) { return 6000; }
 void G_HotPotato_Frame(void) {}
 qboolean isRaceObserver(int cn) { return g_entities[cn].raceObserver; }
 gentity_t *G_TempEntity(vec3_t origin, int event) { static gentity_t eventEntity; return &eventEntity; }
@@ -134,7 +138,8 @@ static void reset(int mode, int count) {
     g_kothOvertime.integer=g_kothScoreWin.integer=0;
     g_maxclients.integer=level.maxclients=count;
     level.clients=clients; level.startTime=1000; level.time=50000;
-    reports = podiums = 0;
+    reports = podiums = fullTimes = 0;
+    holdMatchEnd = qfalse;
     level.winnerNumber = -1;
     reportedAssists = reportedFlagAssists = -1;
     for (i=0; i<count; ++i) {
@@ -181,8 +186,20 @@ static void testAutoball(void) {
     goal.count = TEAM_BLUE;
 
     CalculateRanks();
+    /* the deciding goal is celebrated first (G_Autoball_HoldMatchEnd) */
+    holdMatchEnd = qtrue;
     G_Autoball_ScoreGoal(&ball, &goal);
-    assert(reports == 1 && reportedAssists == 1);
+    assert(reports == 0 && !level.intermissionQueued);
+    holdMatchEnd = qfalse;
+    CheckExitRules();
+    assert(reports == 1 && reportedAssists == 1 && fullTimes == 1 && level.intermissionQueued);
+    /* then the winners celebrate g_autoballEndDelay before the end screen */
+    level.time += 1000;
+    CheckExitRules();
+    assert(!level.intermissiontime);
+    level.time += 5000;
+    CheckExitRules();
+    assert(level.intermissiontime);
 }
 
 static void testFlagCapture(int mode, team_t homeTeam, powerup_t enemyFlag) {

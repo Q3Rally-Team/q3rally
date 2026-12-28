@@ -91,7 +91,7 @@ float Offline_Header( offlineHeader_t *h, float width, float height, qboolean ho
 	h->h1Size = h->desktop ? WS_Clamp( 3.0f * REM, 0.06f * width, 5.5f * REM ) : WS_Clamp( 3.0f * REM, 0.08f * width, 7.0f * REM );
 	h1.font = WS_CONDENSED; h1.size = h->h1Size; h1.spacing = 0.0f; h1.lineHeight = h->h1Size; h1.uppercase = qtrue;
 	h1em = h1; h1em.font = WS_CONDENSED_ITALIC;
-	titleW = WS_StyledWidth( &h1, "Your next " ) + WS_StyledWidth( &h1em, "race." );
+	titleW = WS_StyledWidth( &h1, "Your next " ) + WS_StyledWidth( &h1em, "match." );	/* the longer of race / match */
 	if ( WS_StyledWidth( &label, labelText ) > titleW ) titleW = WS_StyledWidth( &label, labelText );
 	h->labelY = h->padY;
 	h->h1Y = h->padY + LU( WS_LABEL_LINE ) + WS_HEADING_MARGIN;

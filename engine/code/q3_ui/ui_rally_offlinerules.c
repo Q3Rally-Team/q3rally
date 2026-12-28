@@ -110,13 +110,15 @@ static void Rules_Build( void ) {
 	l->playersScroll = s_rules.playersScroll;
 	l->pageScroll = s_rules.pageScroll;
 	l->hosting = UI_WebOfflineNumber( 14, 0 ) != 0;
+	l->match = !UI_WebOfflineNumber( 17, 0 );
+	l->startLabel = l->hosting ? "Start server" : l->match ? "Start match" : "Start race";
 	s_rules.dedicated = UI_WebOfflineNumber( 15, 0 ) != 0;
 	allowsBots = UI_WebOfflineNumber( 12, 0 ) != 0;
 	mode = UI_WebOfflineNumber( 1, 0 );
 	selected = UI_WebOfflineNumber( 2, 0 );
 	Offline_Text( 3, mode, 0, modeName, sizeof( modeName ) );
 	Offline_Text( 1, selected, 0, title, sizeof( title ) );
-	Q_strncpyz( l->title, title[0] ? title : "Your race", sizeof( l->title ) );
+	Q_strncpyz( l->title, title[0] ? title : l->match ? "Your match" : "Your race", sizeof( l->title ) );
 	Q_strncpyz( l->modeName, modeName, sizeof( l->modeName ) );
 	drag = !Q_stricmp( modeName, "Drag Race" );
 	l->ruleHelp = drag ? rulesDragRules : "Zero means no limit.";
@@ -409,7 +411,8 @@ static void Rules_Draw( void ) {
 	WS_DrawBackground( h->pageWidth, l->pageHeight );
 	WS_DrawLabel( h->contentX, h->labelY, l->hosting ? "Q3RALLY / HOST A SERVER" : "Q3RALLY / OFFLINE", NULL );
 	WS_DrawText( &h1, h->contentX, h->h1Y, "YOUR NEXT ", 10, wsWhite );
-	WS_DrawText( &h1em, h->contentX + WS_StyledWidth( &h1, "Your next " ), h->h1Y, "RACE.", 5, wsAccent );
+	WS_DrawText( &h1em, h->contentX + WS_StyledWidth( &h1, "Your next " ), h->h1Y,
+	             l->match ? "MATCH." : "RACE.", l->match ? 6 : 5, wsAccent );
 	WS_DrawButton( &h->back, "Back to tracks", qtrue, qfalse );
 	WS_DrawText( &mono, h->contentX, h->stepY, "01 / TRACK & MODE", 17, rulesMuted );
 	WS_DrawText( &mono, h->stepRulesX, h->stepY, "02 / RULES & DRIVERS", 20, wsAccent );
@@ -417,15 +420,15 @@ static void Rules_Draw( void ) {
 	/* the summary */
 	WS_DrawSection( &l->summary, qfalse );
 	/* the summary's padding is the sections' at the sides */
-	WS_DrawLabel( l->leftX, l->summaryLabelY, "YOUR RACE", NULL );
+	WS_DrawLabel( l->leftX, l->summaryLabelY, l->match ? "YOUR MATCH" : "YOUR RACE", NULL );
 	WS_Transform( &l->titleStyle, l->title, text, sizeof( text ) );
 	WS_DrawLines( &l->titleStyle, l->leftX, l->titleY, text, &l->titleLines, wsWhite );
 	WS_DrawText( &body, l->leftX, l->modeY, l->modeName, strlen( l->modeName ), wsWhite );
-	Library_DrawButton( &l->start, l->hosting ? "Start server" : "Start race", qfalse, UI_WebOfflineNumber( 0, 0 ) <= 0 );
+	Library_DrawButton( &l->start, l->startLabel, qfalse, UI_WebOfflineNumber( 0, 0 ) <= 0 );
 
 	/* the rules */
 	WS_DrawSection( &l->left, qfalse );
-	WS_DrawText( &l->h2Style, l->leftX, l->rulesH2Y, "RACE RULES", 10, wsWhite );
+	WS_DrawText( &l->h2Style, l->leftX, l->rulesH2Y, l->match ? "MATCH RULES" : "RACE RULES", l->match ? 11 : 10, wsWhite );
 	WS_DrawLines( &body, l->leftX, l->ruleHelpY, l->ruleHelp, &l->ruleHelpLines, wsWhite );
 	clip = h->desktop ? &l->options : NULL;
 	for ( i = 0; i < l->fields; i++ ) {

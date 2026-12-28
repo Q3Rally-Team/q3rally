@@ -175,9 +175,10 @@ them (`level.teamTimes`):
   lap; instead of the lap chart the team averages: a row a team, a dot a
   driver home on the time axis and the average as a tick, with the gap to
   the winners.
-- The podium of teams, each card in the team's colour with its best
-  finisher's car and the drivers under it (their places); YOUR TEAM on
-  yours. Highlights: the fastest lap, the team player (the furthest under
+- The podium of teams, each card in the team's colour with its drivers'
+  cars in turn (three seconds each, the driver on show in the team's
+  colour) and the drivers under it (their places), as on the team modes'
+  podiums (team deathmatch, CTF, Autoball ...); YOUR TEAM on yours. Highlights: the fastest lap, the team player (the furthest under
   the team's average) and the biggest gain.
 - The classification with the teams' averages over it and each driver's
   team as a square.

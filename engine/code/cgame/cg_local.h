@@ -1937,6 +1937,7 @@ void CG_Autoball_GoalExplosion( vec3_t origin, int team );
 void CG_Autoball_ApplyShake( void );
 void CG_Autoball_BallTrail( centity_t *cent );
 void CG_Autoball_AddSceneEffects( void );
+int CG_Autoball_FullTimeWinner( void );	/* 0, or the winners (TEAM_FREE a draw) until the end screen */
 void CG_Autoball_ClearScoreboards( void );
 void CG_Autoball_AddScoreboard( const vec3_t origin, float yaw, int sides, float dist,
 	float width, float height, float range );

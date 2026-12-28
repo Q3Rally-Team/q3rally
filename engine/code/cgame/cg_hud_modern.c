@@ -3032,6 +3032,26 @@ static qboolean MH_AutoballGoal( void ) {
 }
 
 /* a centerprint (also target_print): the first line big, the next ones under it */
+/* autoball full time, until the end screen: "RED WINS!" in the team's
+ * colour (or "DRAW"), the final score under it */
+static qboolean MH_AutoballFullTime( void ) {
+	static char line[MH_TEXT_MAX];
+	static int since;
+	const char *sub[1];
+	int winner = CG_Autoball_FullTimeWinner();
+	float alpha;
+
+	if ( !winner ) { since = 0; return qfalse; }
+	if ( !since || since > cg.time ) since = cg.time;
+	alpha = ( cg.time - since ) / 300.0f;
+	if ( alpha > 1.0f ) alpha = 1.0f;
+	Com_sprintf( line, sizeof( line ), "FULL TIME \xb7 %d : %d", cgs.scores1, cgs.scores2 );
+	sub[0] = line;
+	MH_DrawMessage( winner == TEAM_RED ? "RED WINS!" : winner == TEAM_BLUE ? "BLUE WINS!" : "DRAW", 72.0f,
+	                winner == TEAM_FREE ? mhWhite : MH_TeamColor( winner ), 1, sub, alpha );
+	return qtrue;
+}
+
 static qboolean MH_CenterPrint( void ) {
 	static char lines[1 + MH_SUB_MAX][MH_TEXT_MAX];
 	const char *sub[MH_SUB_MAX], *s;
@@ -3062,6 +3082,7 @@ void CG_ModernHUD_DrawMessages( void ) {
 	MH_Prepare();
 	if ( MH_Countdown() ) return;
 	if ( MH_WrongWay() ) return;
+	if ( MH_AutoballFullTime() ) return;
 	if ( MH_AutoballGoal() ) return;
 	MH_CenterPrint();
 }
@@ -3455,6 +3476,7 @@ static struct {
 	char			doneLabel[40], teamName[MH_END_TEAMS][12], teamTime[MH_END_TEAMS][16], spreadValue[MH_END_TEAMS][16];
 	char			memberPos[3][MH_END_MEMBERS][8], memberName[3][MH_END_MEMBERS][40];
 	qboolean		memberMe[3][MH_END_MEMBERS];
+	int				memberClient[3][MH_END_MEMBERS];	/* a team podium shows their cars in turn */
 	/* drag */
 	qboolean		drag;
 	const float		*doneNoteColor;
@@ -3663,6 +3685,7 @@ static void MH_EndTeams( const cgRaceResult_t *all, const int *order, int count,
 				Com_sprintf( mhEnd.memberPos[i][m], sizeof( mhEnd.memberPos[i][m] ), "P%d", k + 1 );
 				MH_Plain( cgs.clientinfo[order[k]].name, mhEnd.memberName[i][m], sizeof( mhEnd.memberName[i][m] ) );
 				mhEnd.memberMe[i][m] = order[k] == cg.snap->ps.clientNum;
+				mhEnd.memberClient[i][m] = order[k];
 				e->podiumMemberPos[i][m] = mhEnd.memberPos[i][m];
 				e->podiumMemberName[i][m] = mhEnd.memberName[i][m];
 				m++;
@@ -5556,6 +5579,7 @@ static void MH_EndCombat( void ) {
 					Com_sprintf( mhEnd.memberPos[k][n], sizeof( mhEnd.memberPos[k][n] ), "P%d", i + 1 );
 					MH_Plain( cgs.clientinfo[c].name, mhEnd.memberName[k][n], sizeof( mhEnd.memberName[k][n] ) );
 					mhEnd.memberMe[k][n] = c == cg.snap->ps.clientNum;
+					mhEnd.memberClient[k][n] = c;
 					e->podiumMemberPos[k][n] = mhEnd.memberPos[k][n];
 					e->podiumMemberName[k][n] = mhEnd.memberName[k][n];
 					n++;
@@ -5977,6 +6001,23 @@ static void MH_EndElimination( const cgRaceResult_t *all, const int *order, int 
 	}
 }
 
+
+/* a team podium shows its drivers' cars in turn (MH_PODIUM_CYCLE ms each,
+ * in the order listed under it); the member on show, or -1 (one driver, or
+ * not a team podium) */
+#define MH_PODIUM_CYCLE		3000
+static int MH_PodiumShown( int k ) {
+	int n, i, valid[MH_END_MEMBERS], count = 0;
+	if ( !mhEnd.e.teamPodium || mhEnd.tourney || k < 0 || k > 2 ) return -1;
+	n = mhEnd.e.podiumMembers[k];
+	for ( i = 0; i < n && i < MH_END_MEMBERS; i++ ) {
+		int c = mhEnd.memberClient[k][i];
+		if ( c >= 0 && c < MAX_CLIENTS && cgs.clientinfo[c].infoValid ) valid[count++] = i;
+	}
+	if ( count < 2 ) return -1;
+	return valid[( cg.time / MH_PODIUM_CYCLE + k ) % count];
+}
+
 static void MH_EndPrepare( void ) {
 	mhEndLayout_t *e = &mhEnd.e;
 	const cgRaceResult_t *all = CG_RaceResult( 0 ), *mine, *winner;
@@ -6299,14 +6340,16 @@ void CG_ModernHUD_DrawEnd( void ) {
 	for ( k = 0; k < e->podiumCount; k++ ) {
 		const wsRect_t *c = &e->podiumCar[k];
 		float yaw = AngleMod( 150.0f + k * 40.0f + cg.time * 0.018f );
+		int car = mhEnd.client[k], shown = MH_PodiumShown( k );
 		if ( mhEnd.tourney && mhEnd.podCarValid[k] ) {
 			CG_DrawShowroomModel( MH_Snap( c->x ), MH_Snap( c->y ), MH_Snap( c->x + c->w ) - MH_Snap( c->x ),
 			                      MH_Snap( c->y + c->h ) - MH_Snap( c->y ), &mhEnd.podCar[k], yaw );
 			continue;
 		}
-		if ( mhEnd.client[k] < 0 ) continue;
+		if ( shown >= 0 ) car = mhEnd.memberClient[k][shown];
+		if ( car < 0 ) continue;
 		CG_DrawShowroomCar( MH_Snap( c->x ), MH_Snap( c->y ), MH_Snap( c->x + c->w ) - MH_Snap( c->x ),
-		                    MH_Snap( c->y + c->h ) - MH_Snap( c->y ), mhEnd.client[k], yaw );
+		                    MH_Snap( c->y + c->h ) - MH_Snap( c->y ), car, yaw );
 	}
 	for ( k = 0; k < e->podiumCount; k++ ) {
 		MH_Str( &e->podiumPlaceT[k], mhEnd.teams ? MH_TeamColor( TEAM_RED + mhEnd.podiumTeam[k] ) : k == 0 ? mhAccent : mhWhite, 1.0f );
@@ -6317,8 +6360,11 @@ void CG_ModernHUD_DrawEnd( void ) {
 		MH_Str( &e->podiumGapT[k], mhAccent, 1.0f );
 		if ( e->podiumMembers[k] ) MH_FillRect( &e->podiumRule[k], mhLine, 1.0f );
 		for ( i = 0; i < e->podiumMembers[k]; i++ ) {
-			MH_Str( &e->podiumMemberPosT[k][i], mhMuted, 1.0f );
-			MH_Str( &e->podiumMemberNameT[k][i], mhEnd.memberMe[k][i] ? mhAccent : mhWhite, 1.0f );
+			/* the driver whose car is on show: in the team's colour */
+			qboolean shown = i == MH_PodiumShown( k );
+			MH_Str( &e->podiumMemberPosT[k][i], shown ? MH_TeamColor( TEAM_RED + mhEnd.podiumTeam[k] ) : mhMuted, 1.0f );
+			MH_Str( &e->podiumMemberNameT[k][i], shown ? MH_TeamColor( TEAM_RED + mhEnd.podiumTeam[k] ) :
+			        mhEnd.memberMe[k][i] ? mhAccent : mhWhite, 1.0f );
 		}
 	}
 

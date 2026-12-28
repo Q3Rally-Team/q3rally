@@ -323,7 +323,9 @@ static void Offline_TrackDraw( void ) {
 	WS_DrawBackground( l->pageWidth, l->pageHeight );
 	WS_DrawLabel( l->contentX, l->labelY, l->hosting ? "Q3RALLY / HOST A SERVER" : "Q3RALLY / OFFLINE", NULL );
 	WS_DrawText( &h1, l->contentX, l->h1Y, "YOUR NEXT ", 10, wsWhite );
-	WS_DrawText( &h1em, l->contentX + WS_StyledWidth( &h1, "Your next " ), l->h1Y, "RACE.", 5, wsAccent );
+	/* the chosen mode is a race, or a match */
+	WS_DrawText( &h1em, l->contentX + WS_StyledWidth( &h1, "Your next " ), l->h1Y,
+	             UI_WebOfflineNumber( 17, 0 ) ? "RACE." : "MATCH.", UI_WebOfflineNumber( 17, 0 ) ? 5 : 6, wsAccent );
 	WS_DrawButton( &l->back, l->hosting ? "Back to server browser" : "Back to main menu", qtrue, qfalse );
 	WS_DrawText( &mono, l->contentX, l->stepY, "01 / TRACK & MODE", 17, wsAccent );
 	WS_DrawText( &mono, l->stepRulesX, l->stepY, "02 / RULES & DRIVERS", 20, offlineMuted );

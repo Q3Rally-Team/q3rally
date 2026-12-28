@@ -54,6 +54,8 @@ typedef struct {
 typedef struct {
 	/* inputs */
 	qboolean	hosting;
+	const char	*startLabel;	/* "Start server", "Start race" or "Start match" */
+	qboolean	match;			/* the mode is no race: "match" in the headings */
 	char		title[96];			/* #offline-race-title */
 	char		modeName[64];		/* #offline-race-mode */
 	const char	*ruleHelp, *gridHelp;

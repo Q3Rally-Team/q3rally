@@ -198,6 +198,7 @@ static void Config_Build( void ) {
 	}
 
 	l->screen = page;
+	l->match = page >= 10 && page < CONFIG_PAGE_BENCHMARK && !InGame_IsRace();
 	l->title = s_config.title;
 	l->description = s_config.description;
 	l->buttons = l->fields = 0;

@@ -2626,7 +2626,8 @@ static void ServerOptions_DrawAction( void *self ) {
         button = (menutext_s *)self;
         focus = ( Menu_ItemAtCursor( button->generic.parent ) == button );
         if ( button == &s_serveroptions.go ) {
-                Frontend_DrawShowcaseAction( &button->generic, "START RACE", 1.0f );
+                Frontend_DrawShowcaseAction( &button->generic,
+                        BG_GametypeIsRace( s_serveroptions.gametype ) ? "START RACE" : "START MATCH", 1.0f );
                 return;
         }
         Frontend_DrawShowcaseSecondary( &button->generic, button->string, 1.0f, focus );
@@ -4149,6 +4150,9 @@ int UI_WebOfflineNumber( int field, int index ) {
     case 14: return UI_WebOfflineScreen() == 9 ? s_startserver.multiplayer : s_serveroptions.multiplayer;
     case 15: return UI_WebOfflineScreen() == 10 ? s_serveroptions.dedicated.curvalue : 0;
     case 16: return ARRAY_LEN( gametype_remap );
+    /* the chosen mode is a race ("Start race"), else a match ("Start match") */
+    case 17: return BG_GametypeIsRace( UI_WebOfflineScreen() == 10 ? s_serveroptions.gametype :
+                     gametype_remap[s_startserver.gametype.curvalue] );
     }
     return 0;
 }

@@ -3143,37 +3143,37 @@ static void CG_PlayerSprites( centity_t *cent ) {
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_IMPRESSIVE ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_IMPRESSIVE ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalImpressive );
 		return;
 	}
     
-    if ( cent->currentState.eFlags & EF_AWARD_IMPRESSIVETELEFRAG ) {
+    if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_IMPRESSIVETELEFRAG ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalImpressiveTelefrag );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_EXCELLENT ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_EXCELLENT ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalExcellent );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_GAUNTLET ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_GAUNTLET ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalGauntlet );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_DEFEND ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_DEFEND ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalDefend );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_ASSIST ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_ASSIST ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalAssist );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_CAP ) {
+	if ( ( cent->currentState.eFlags & EF_AWARD_MASK ) == EF_AWARD_CAP ) {
 		CG_PlayerFloatSprite( cent, cgs.media.medalCapture );
 		return;
 	}
