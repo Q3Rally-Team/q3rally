@@ -124,7 +124,7 @@ endif
 export CROSS_COMPILING
 
 ifndef VERSION
-VERSION=v0.9.1
+VERSION=v0.9.2
 endif
 
 ifndef CLIENTBIN
@@ -3017,6 +3017,7 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_rally_gfxloading.o \
   $(B)/$(BASEGAME)/ui/ui_rally_gfxlayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_frontpage.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_countdown.o \
   $(B)/$(BASEGAME)/ui/ui_rally_mainlayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_creditslayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_rivalslayout.o \
